@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Portuguese Vokab</title>
-<meta name="claude:search" content="Vokabeltrainer für Portugiesisch mit Anmeldung und Registrierung. Man bekommt ein portugiesisches Wort und tippt alle deutschen Übersetzungen in einzelne Felder. Falsche Vokabeln landen im Fehler-Speicher und verschwinden nach zwei richtigen Antworten in Folge. Weißer Hintergrund mit mittelblauen Buttons und Eingabefeldern. Ähnlich wie Karteikarten oder Vokabel-Apps.">
+<meta name="claude:search" content="Vokabeltrainer für Portugiesisch mit Anmeldung per E-Mail, Registrierung, Passwort vergessen und Konto löschen. Man bekommt ein portugiesisches Wort und tippt alle deutschen Übersetzungen in einzelne Felder. Falsche Vokabeln landen im Fehler-Speicher und verschwinden nach zwei richtigen Antworten in Folge. Weißer Hintergrund mit mittelblauen Buttons und Eingabefeldern. Ähnlich wie Karteikarten oder Vokabel-Apps.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
@@ -34,14 +34,15 @@ body{
 h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;line-height:1.15}
 h1{font-size:1.9rem}
 h2{font-size:1.4rem}
+h3{font-size:1.05rem}
 p{margin:0}
 .muted{color:var(--muted)}
 .small{font-size:.875rem}
 
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .brand{font-family:var(--font-head);font-weight:700;font-size:1.15rem;color:var(--blue-dark);letter-spacing:.01em}
-.who{display:flex;align-items:center;gap:12px;min-width:0}
-.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:10rem}
+.who{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:8rem}
 
 .card{border:1.5px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:16px;min-width:0}
 
@@ -54,9 +55,14 @@ p{margin:0}
 .btn.ghost{background:#fff;color:var(--blue-dark)}
 .btn.ghost:hover{background:var(--blue-soft)}
 .btn.small{padding:7px 12px;font-size:.875rem}
+.btn.danger{background:#fff;border-color:var(--bad);color:var(--bad)}
+.btn.danger:hover{background:var(--bad-soft)}
+.btn.danger.solid{background:var(--bad);color:#fff}
+.btn.danger.solid:hover{background:#a53434;border-color:#a53434}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn:disabled:hover{background:var(--blue);border-color:var(--blue)}
 .btn.ghost:disabled:hover{background:#fff;border-color:var(--blue)}
+.linkbtn{appearance:none;border:0;background:none;color:var(--blue-dark);font:500 .9rem var(--font-body);text-decoration:underline;cursor:pointer;padding:4px 0;align-self:flex-start}
 :focus-visible{outline:3px solid #9cc2ee;outline-offset:2px}
 
 .bar{
@@ -75,6 +81,29 @@ label{font-weight:500;font-size:.9rem}
 .tab{appearance:none;border:2px solid var(--blue);background:#fff;color:var(--blue-dark);font:600 1rem var(--font-body);padding:10px;border-radius:10px;cursor:pointer}
 .tab[aria-selected="true"]{background:var(--blue);color:#fff}
 .err{color:var(--bad);font-size:.9rem;min-height:1.3em}
+
+/* Pfad mit 10 Stufen um die Karte: links runter, unten entlang, rechts wieder hoch */
+.wrap.wide{max-width:780px}
+.stage{--n:56px;position:relative;display:grid;grid-template-columns:var(--n) minmax(0,1fr) var(--n);grid-template-rows:auto var(--n);column-gap:22px;row-gap:18px}
+.stage>.card{grid-column:2;grid-row:1}
+.trail{position:absolute;left:calc(var(--n)/2 - 3px);right:calc(var(--n)/2 - 3px);top:calc(var(--n)/2);bottom:calc(var(--n)/2 - 3px);border:6px solid var(--line);border-top:0;border-radius:0 0 calc(var(--n)/2) calc(var(--n)/2);pointer-events:none}
+.col{display:flex;flex-direction:column;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.col.left{grid-column:1;grid-row:1 / span 2}
+.col.right{grid-column:3;grid-row:1 / span 2}
+.bottom{grid-column:2;grid-row:2;display:flex;justify-content:space-evenly;align-items:center;position:relative;z-index:1}
+.node{position:relative;width:var(--n);height:var(--n);flex:none;border-radius:50%;border:3px solid var(--blue);background:#fff;color:var(--blue-dark);font:700 1.15rem var(--font-head);cursor:pointer;display:grid;place-items:center;padding:0;transition:background .15s}
+.node:hover:not(:disabled){background:var(--blue-soft)}
+.node.aktuell{background:var(--blue);color:#fff;box-shadow:0 0 0 5px var(--blue-soft)}
+.node.aktuell:hover:not(:disabled){background:var(--blue-dark)}
+.node.fertig{background:var(--blue-dark);border-color:var(--blue-dark);color:#fff}
+.node.fertig:hover:not(:disabled){background:var(--blue)}
+.node.fertig::after{content:'\2713';position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font:700 .72rem/20px var(--font-body);text-align:center}
+.node.gesperrt{border:3px dashed #b9c8de;color:#9fb0c7;background:#fff;cursor:not-allowed}
+.pw{position:relative}
+.pw .bar{padding-right:6.4rem}
+.pwtoggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);appearance:none;border:0;background:var(--blue-soft);color:var(--blue-dark);font:600 .8rem var(--font-body);padding:7px 10px;border-radius:8px;cursor:pointer}
+.pwtoggle:hover{background:var(--line)}
+.info{background:var(--blue-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;color:var(--blue-dark)}
 
 .progress{height:12px;border-radius:99px;background:var(--blue-soft);border:1.5px solid var(--line);overflow:hidden}
 .progress>i{display:block;height:100%;background:var(--blue);border-radius:99px}
@@ -103,57 +132,39 @@ label{font-weight:500;font-size:.9rem}
 .pip.on{background:var(--blue)}
 .empty{text-align:center;padding:12px 0;color:var(--muted)}
 .note{font-size:.8rem;color:var(--muted)}
-@media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:16px}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.95rem}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.danger-zone{border:1.5px solid #efc3c3;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+@media (max-width:560px){.stage{--n:38px;column-gap:8px;row-gap:14px}.node{font-size:.95rem;border-width:2.5px}.node.aktuell{box-shadow:0 0 0 3px var(--blue-soft)}.node.fertig::after{width:16px;height:16px;right:-4px;top:-4px;font-size:.6rem;line-height:16px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
-</head><body><div class="wrap" id="app"></div>
+</head><body><div class="wrap" id="app"><p class="muted">Lade …</p></div>
 
+<script src="vokabeln.js"></script>
 <script>
-/* ---------- Vokabeln (Beispielliste, hier einfach erweitern) ---------- */
-const VOCAB = [
-  {id:1,  pt:'olá',      de:['hallo']},
-  {id:2,  pt:'obrigado', de:['danke','dankeschön']},
-  {id:3,  pt:'casa',     de:['haus','zuhause']},
-  {id:4,  pt:'água',     de:['wasser']},
-  {id:5,  pt:'pão',      de:['brot']},
-  {id:6,  pt:'gato',     de:['katze','kater']},
-  {id:7,  pt:'cão',      de:['hund']},
-  {id:8,  pt:'livro',    de:['buch']},
-  {id:9,  pt:'amigo',    de:['freund','kumpel']},
-  {id:10, pt:'comer',    de:['essen']},
-  {id:11, pt:'beber',    de:['trinken']},
-  {id:12, pt:'falar',    de:['sprechen','reden']},
-  {id:13, pt:'grande',   de:['groß','gross']},
-  {id:14, pt:'pequeno',  de:['klein']},
-  {id:15, pt:'bom',      de:['gut']},
-  {id:16, pt:'mau',      de:['schlecht','böse']},
-  {id:17, pt:'rua',      de:['straße','gasse']},
-  {id:18, pt:'cidade',   de:['stadt']},
-  {id:19, pt:'tempo',    de:['zeit','wetter']},
-  {id:20, pt:'trabalho', de:['arbeit','job']},
-  {id:21, pt:'escola',   de:['schule']},
-  {id:22, pt:'mulher',   de:['frau','ehefrau']},
-  {id:23, pt:'homem',    de:['mann','mensch']},
-  {id:24, pt:'criança',  de:['kind']},
-  {id:25, pt:'noite',    de:['nacht','abend']},
-  {id:26, pt:'dia',      de:['tag']},
-  {id:27, pt:'fazer',    de:['machen','tun']},
-  {id:28, pt:'ter',      de:['haben','besitzen']},
-  {id:29, pt:'deixar',   de:['lassen','verlassen']},
-  {id:30, pt:'ainda',    de:['noch','immer noch']}
-];
-const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
+/* =====================================================================
+   EINSTELLUNG: Firebase (echte Konten, E-Mail zum Zurücksetzen, Speicherung online)
+   Trage hier die Daten aus der Firebase-Konsole ein (Projekteinstellungen > Web-App):
+   const FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", projectId:"...", appId:"..." };
+   Solange hier null steht, läuft die Seite im Testmodus: Konten nur in diesem Browser, kein E-Mail-Versand.
+   ===================================================================== */
+const FIREBASE_CONFIG = window.PV_FIREBASE_CONFIG || null;
+const USE_FB = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
+const FB_VERSION = '10.12.2';
 
-/* ---------- Speicher (localStorage, mit Reserve im Arbeitsspeicher) ---------- */
+/* ---------- Vokabeln: kommen aus der Datei vokabeln.js (nur Vokabeln, 10 Stufen mit je 15) ---------- */
+const STUFEN = (typeof VOCAB_DATA !== 'undefined') ? VOCAB_DATA.stufen : [];
+const VOCAB = STUFEN.flatMap(st => st.vokabeln);
+const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/* ---------- Hilfen ---------- */
 const mem = {};
 function load(k){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : (mem[k] ?? null); }catch(e){ return mem[k] ?? null; } }
 function save(k,v){ mem[k]=v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-
-let users = load('pv_users') || {};
-const persist = () => save('pv_users', users);
-
-/* ---------- Passwort-Hash (PBKDF2, falls verfügbar) ---------- */
 function hex(buf){ return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
 async function hashPw(pw, salt){
   try{
@@ -168,50 +179,135 @@ async function hashPw(pw, salt){
   }
 }
 function newSalt(){ const a = new Uint8Array(16); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256)); return hex(a); }
-
-/* ---------- Zustand ---------- */
-const S = { view:'auth', tab:'login', user:null, mode:null, item:null, checked:false, lastId:null, msg:'', err:'' };
-const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => s.trim().toLowerCase().replace(/\s+/g,' ');
-const data = () => { const d = users[S.user].data; if(!d.due) d.due = {}; return d; };
-const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1)); // Zufallszahl von a bis b
-
-function blankData(){ return { done:[], wrong:{}, due:{}, right:0, miss:0 }; }
-
-/* ---------- Anmelden / Registrieren ---------- */
-async function register(name, pw, pw2){
-  const key = name.trim().toLowerCase();
-  if(key.length < 3) return 'Der Benutzername braucht mindestens 3 Zeichen.';
-  if(pw.length < 6) return 'Das Passwort braucht mindestens 6 Zeichen.';
-  if(pw !== pw2) return 'Die beiden Passwörter sind nicht gleich.';
-  if(users[key]) return 'Diesen Benutzernamen gibt es schon. Melde dich an oder wähle einen anderen.';
-  const salt = newSalt();
-  users[key] = { name:name.trim(), salt, hash: await hashPw(pw, salt), data: blankData() };
-  persist(); startSession(key); return '';
+function blankData(){ return { done:[], wrong:{}, right:0, miss:0, stufen:{} }; }
+function fixData(d){
+  d = d || {};
+  const ids = new Set(VOCAB.map(v => v.id)); // Fortschritt zu gelöschten Vokabeln fällt weg
+  const wrong = {}; Object.keys(d.wrong || {}).forEach(k => { if(ids.has(Number(k))) wrong[k] = d.wrong[k]; });
+  return { done:(d.done || []).filter(id => ids.has(id)), wrong, right:d.right||0, miss:d.miss||0, stufen:d.stufen||{} };
 }
-async function login(name, pw){
-  const key = name.trim().toLowerCase();
-  const u = users[key];
-  if(!u || u.hash !== await hashPw(pw, u.salt)) return 'Benutzername oder Passwort stimmt nicht.';
-  startSession(key); return '';
+/* Persönliche Stufen-Dateien (im Hintergrund, pro Nutzer): jede Vokabel ist
+   'normal' (noch nicht beantwortet), 'gestrichelt' (falsch, gestrichelt unterstrichen)
+   oder 'unterstrichen' (richtig, komplett unterstrichen). Wird bei jedem Öffnen und nach jeder Antwort neu aufgebaut. */
+function syncStufen(d){
+  d.stufen = {};
+  STUFEN.forEach(st => {
+    d.stufen[st.name] = st.vokabeln.map(v => ({
+      id:v.id, pt:v.pt, de:v.de,
+      markierung: (v.id in d.wrong) ? 'gestrichelt' : (d.done.includes(v.id) ? 'unterstrichen' : 'normal')
+    }));
+  });
 }
-function startSession(key){ S.user = key; save('pv_session', key); S.view='home'; S.err=''; render(); }
-function logout(){ S.user=null; save('pv_session', null); S.view='auth'; S.tab='login'; S.err=''; render(); }
+
+/* ---------- Speicher A: Testmodus (nur in diesem Browser) ---------- */
+let users = load('pv_users') || {};
+const saveUsers = () => save('pv_users', users);
+const Local = {
+  profile(key){ const u = users[key]; u.data = fixData(u.data); return { id:key, name:u.name, email:u.email || key, data:u.data }; },
+  async init(){ const key = load('pv_session'); return (key && users[key]) ? this.profile(key) : null; },
+  async register(name, email, pw){
+    const key = email.toLowerCase();
+    if(users[key]) throw {code:'exists'};
+    const salt = newSalt();
+    users[key] = { name, email, salt, hash: await hashPw(pw, salt), data: blankData() };
+    saveUsers(); save('pv_session', key); return this.profile(key);
+  },
+  async login(email, pw){
+    const key = email.trim().toLowerCase(), u = users[key];
+    if(!u || u.hash !== await hashPw(pw, u.salt)) throw {code:'bad'};
+    save('pv_session', key); return this.profile(key);
+  },
+  async logout(){ save('pv_session', null); },
+  async reset(){ throw {code:'nomail'}; },
+  async saveData(id, data){ if(users[id]){ users[id].data = data; saveUsers(); } },
+  async remove(id, pw){
+    const u = users[id];
+    if(!u || u.hash !== await hashPw(pw, u.salt)) throw {code:'bad'};
+    delete users[id]; saveUsers(); save('pv_session', null);
+  }
+};
+
+/* ---------- Speicher B: Firebase (Konten und Daten online) ---------- */
+function loadScript(src){ return new Promise((res,rej)=>{ const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej({code:'network'}); document.head.appendChild(s); }); }
+const FB = {
+  async init(){
+    if(!window.firebase){
+      const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
+      await loadScript(base + 'firebase-app-compat.js');
+      await Promise.all([loadScript(base + 'firebase-auth-compat.js'), loadScript(base + 'firebase-firestore-compat.js')]);
+    }
+    firebase.initializeApp(FIREBASE_CONFIG);
+    this.auth = firebase.auth(); this.db = firebase.firestore();
+    try{ this.auth.languageCode = 'de'; }catch(e){}
+    const user = await new Promise(res => { const off = this.auth.onAuthStateChanged(u => { off(); res(u); }); });
+    return user ? this.load(user) : null;
+  },
+  ref(id){ return this.db.collection('users').doc(id); },
+  async load(user){
+    const snap = await this.ref(user.uid).get();
+    const data = fixData(snap.exists ? snap.data().data : null);
+    const name = user.displayName || (snap.exists && snap.data().name) || user.email.split('@')[0];
+    if(!snap.exists) await this.ref(user.uid).set({ name, email:user.email, data });
+    return { id:user.uid, name, email:user.email, data };
+  },
+  async register(name, email, pw){
+    const c = await this.auth.createUserWithEmailAndPassword(email, pw);
+    try{ await c.user.updateProfile({ displayName:name }); }catch(e){}
+    const data = blankData();
+    await this.ref(c.user.uid).set({ name, email, data });
+    return { id:c.user.uid, name, email, data };
+  },
+  async login(email, pw){ const c = await this.auth.signInWithEmailAndPassword(email.trim(), pw); return this.load(c.user); },
+  async logout(){ await this.auth.signOut(); },
+  async reset(email){ await this.auth.sendPasswordResetEmail(email.trim()); },
+  async saveData(id, data){ await this.ref(id).set({ data }, { merge:true }); },
+  async remove(id, pw){
+    const u = this.auth.currentUser;
+    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw));
+    await this.ref(id).delete();
+    await u.delete();
+  }
+};
+const B = USE_FB ? FB : Local;
+
+function errText(e){
+  const c = (e && e.code) || '';
+  const map = {
+    exists:'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.',
+    bad:'E-Mail oder Passwort stimmt nicht.',
+    'auth/email-already-in-use':'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.',
+    'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.',
+    'auth/wrong-password':'E-Mail oder Passwort stimmt nicht.',
+    'auth/user-not-found':'E-Mail oder Passwort stimmt nicht.',
+    'auth/invalid-email':'Das ist keine gültige E-Mail-Adresse.',
+    'auth/weak-password':'Das Passwort ist zu schwach. Nimm mindestens 6 Zeichen.',
+    'auth/too-many-requests':'Zu viele Versuche. Warte einen Moment und versuche es dann noch einmal.',
+    'auth/network-request-failed':'Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.',
+    network:'Der Online-Dienst konnte nicht geladen werden. Prüfe dein Internet und lade die Seite neu.',
+    'auth/requires-recent-login':'Aus Sicherheitsgründen musst du dich neu anmelden und es dann noch einmal versuchen.',
+    'permission-denied':'Der Speicher hat den Zugriff abgelehnt. Prüfe die Firestore-Regeln.',
+    nomail:'Im Testmodus kann die Seite keine E-Mails verschicken. Das geht, sobald Firebase eingerichtet ist.'
+  };
+  return map[c] || 'Etwas ist schiefgegangen. Versuche es noch einmal.';
+}
+
+/* ---------- Zustand ---------- */
+const S = { view:'auth', tab:'login', profile:null, data:null, mode:null, item:null, checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
+const $app = document.getElementById('app');
+const data = () => S.data;
+function pwField(id, name, ac, label){
+  return `<div class="field"><label for="${id}">${label}</label><div class="pw"><input class="bar" id="${id}" name="${name}" type="password" autocomplete="${ac}"><button class="pwtoggle" type="button" data-act="togglepw" data-target="${id}" aria-pressed="false" aria-label="Passwort anzeigen">Anzeigen</button></div></div>`;
+}
+function persist(){
+  if(!S.profile) return;
+  Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
+}
+function enter(profile){ S.profile = profile; S.data = profile.data; syncStufen(S.data); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; render(); }
 
 /* ---------- Lernlogik ---------- */
-/* Beim Lernen kommen falsche Vokabeln nach 3 bis 10 weiteren Vokabeln wieder (d.due = Zähler pro Vokabel). */
-function nextLearn(){
-  const d = data();
-  const pending = Object.keys(d.wrong).map(Number).filter(id => id in d.due);
-  const ready = pending.filter(id => d.due[id] <= 0);
-  const fresh = VOCAB.find(v => !d.done.includes(v.id));
-  let id = null;
-  if(ready.length) id = ready[Math.floor(Math.random()*ready.length)];
-  else if(!fresh && pending.length) id = pending.sort((a,b) => d.due[a]-d.due[b])[0];
-  if(id !== null) return VOCAB.find(v => v.id === id) || null;
-  return fresh || null;
-}
+function nextLearn(){ return VOCAB.find(v => !data().done.includes(v.id)) || null; }
 function nextWrong(){
   const ids = Object.keys(data().wrong).map(Number);
   if(!ids.length) return null;
@@ -219,11 +315,7 @@ function nextWrong(){
   const pickId = pool[Math.floor(Math.random()*pool.length)];
   return VOCAB.find(v => v.id === pickId) || null;
 }
-function startQuiz(mode){
-  S.mode = mode; S.view='quiz'; S.msg='';
-  if(mode === 'learn'){ const d = data(); Object.keys(d.wrong).forEach(k => { if(!(k in d.due)) d.due[k] = rnd(3,10); }); persist(); }
-  pickNext();
-}
+function startQuiz(mode){ S.mode = mode; S.view='quiz'; S.msg=''; pickNext(); }
 function pickNext(){
   S.item = S.mode === 'learn' ? nextLearn() : nextWrong();
   S.checked = false; S.msg=''; render();
@@ -240,28 +332,26 @@ function evaluate(answers){
 }
 function applyResult(correct){
   const d = data(), id = S.item.id;
-  const learn = S.mode === 'learn';
-  if(learn && !d.done.includes(id)) d.done.push(id);
-  if(learn) Object.keys(d.due).forEach(k => { if(Number(k) !== id) d.due[k]--; });
+  if(S.mode === 'learn' && !d.done.includes(id)) d.done.push(id);
   if(correct){
     d.right++;
     if(id in d.wrong){
       d.wrong[id]++;
-      if(d.wrong[id] >= NEEDED){ delete d.wrong[id]; delete d.due[id]; S.msg = 'Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.'; }
-      else{ if(learn) d.due[id] = rnd(3,10); S.msg = `Noch ${NEEDED - d.wrong[id]}× in Folge richtig, dann ist sie aus dem Fehler-Speicher.${learn ? ' Sie kommt bald nochmal dran.' : ''}`; }
+      if(d.wrong[id] >= NEEDED){ delete d.wrong[id]; S.msg = 'Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.'; }
+      else S.msg = `Noch ${NEEDED - d.wrong[id]}× in Folge richtig, dann ist sie aus dem Fehler-Speicher.`;
     }
   }else{
-    d.miss++; d.wrong[id] = 0; if(learn) d.due[id] = rnd(3,10);
-    S.msg = `Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.${learn ? ' Sie kommt in 3 bis 10 Vokabeln nochmal dran.' : ''}`;
+    d.miss++; d.wrong[id] = 0;
+    S.msg = `Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`;
   }
-  S.lastId = id; persist();
+  S.lastId = id; syncStufen(d); persist();
 }
 
 /* ---------- Ansichten ---------- */
 function topbar(){
-  const u = users[S.user];
   return `<div class="topbar"><div class="brand">Portuguese Vokab</div>
-    <div class="who"><span class="muted small" title="${esc(u.name)}">${esc(u.name)}</span>
+    <div class="who"><span class="muted small" title="${esc(S.profile.name)}">${esc(S.profile.name)}</span>
+    <button class="btn ghost small" data-act="account">Konto</button>
     <button class="btn ghost small" data-act="logout">Abmelden</button></div></div>`;
 }
 
@@ -274,24 +364,53 @@ function viewAuth(){
       <button class="tab" role="tab" aria-selected="${!reg}" data-act="tab" data-tab="login">Anmelden</button>
       <button class="tab" role="tab" aria-selected="${reg}" data-act="tab" data-tab="register">Registrieren</button>
     </div>
-    <form id="authForm" class="bars" autocomplete="on">
-      <div class="field"><label for="u">Benutzername</label><input class="bar" id="u" name="username" autocomplete="username" required></div>
-      <div class="field"><label for="p">Passwort</label><input class="bar" id="p" name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" required></div>
-      ${reg ? `<div class="field"><label for="p2">Passwort wiederholen</label><input class="bar" id="p2" name="password2" type="password" autocomplete="new-password" required></div>` : ''}
+    <form id="authForm" class="bars" autocomplete="on" novalidate>
+      ${reg ? `<div class="field"><label for="n">Name</label><input class="bar" id="n" name="name" autocomplete="nickname" placeholder="So soll dich die Seite nennen"></div>` : ''}
+      <div class="field"><label for="e">E-Mail-Adresse</label><input class="bar" id="e" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
+      ${pwField('p', 'password', reg ? 'new-password' : 'current-password', 'Passwort')}
+      ${reg ? pwField('p2', 'password2', 'new-password', 'Passwort wiederholen') : ''}
       <div class="err" id="authErr" role="alert">${esc(S.err)}</div>
-      <button class="btn" type="submit">${reg ? 'Konto erstellen' : 'Anmelden'}</button>
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>${reg ? 'Konto erstellen' : 'Anmelden'}</button>
+      ${reg ? '' : `<button class="linkbtn" type="button" data-act="forgot">Passwort vergessen?</button>`}
     </form>
-    <p class="note">Die Konten werden in diesem Browser gespeichert. Auf einem anderen Gerät musst du dich neu registrieren.</p>
+    <p class="note">${USE_FB ? 'Dein Konto und dein Fortschritt werden online gespeichert und gelten auf jedem Gerät.' : 'Testmodus: Konten gelten nur in diesem Browser, und es werden keine E-Mails verschickt.'}</p>
   </div>`;
 }
 
+function viewForgot(){
+  return `<div class="topbar"><div class="brand">Portuguese Vokab</div></div>
+  <div class="card">
+    <div><h2>Passwort vergessen</h2><p class="muted">Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir eine Mail, mit der du ein neues Passwort festlegst.</p></div>
+    <form id="forgotForm" class="bars" novalidate>
+      <div class="field"><label for="fe">E-Mail-Adresse</label><input class="bar" id="fe" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
+      <div class="err" id="forgotErr" role="alert">${esc(S.err)}</div>
+      ${S.info ? `<div class="info" role="status">${esc(S.info)}</div>` : ''}
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>Mail senden</button>
+      <button class="btn ghost" type="button" data-act="backlogin">Zurück zur Anmeldung</button>
+    </form>
+  </div>`;
+}
+
+/* Zustand einer Stufe: gesperrt (noch leer), fertig (alle 15 richtig), aktuell (erste unfertige), offen (spätere) */
+function pathNode(i, d){
+  const st = STUFEN[i], n = i + 1;
+  const fertig = st.vokabeln.length > 0 && st.vokabeln.every(v => d.done.includes(v.id) && !(v.id in d.wrong));
+  const firstOpen = STUFEN.findIndex(x => x.vokabeln.length && !x.vokabeln.every(v => d.done.includes(v.id) && !(v.id in d.wrong)));
+  const state = !st.vokabeln.length ? 'gesperrt' : fertig ? 'fertig' : (i === firstOpen ? 'aktuell' : 'offen');
+  const label = { gesperrt:'noch leer', fertig:'geschafft', aktuell:'jetzt lernen', offen:'lernen' }[state];
+  return `<button class="node ${state}" type="button" ${state === 'gesperrt' ? 'disabled' : 'data-act="learn"'} title="${esc(st.name)}: ${label}" aria-label="${esc(st.name)}: ${label}">${n}</button>`;
+}
 function viewHome(){
   const d = data(), total = VOCAB.length, done = d.done.length, wrongN = Object.keys(d.wrong).length;
   const pct = Math.round(done/total*100);
   const finished = done >= total;
+  const nd = i => pathNode(i, d);
   return `${topbar()}
+  <div class="stage" role="group" aria-label="Pfad mit 10 Stufen">
+  <div class="trail" aria-hidden="true"></div>
+  <div class="col left">${nd(0)}${nd(1)}${nd(2)}${nd(3)}</div>
   <div class="card">
-    <div><h2>Hallo, ${esc(users[S.user].name)}</h2><p class="muted">${finished ? 'Du hast alle Vokabeln einmal durch.' : 'Mach da weiter, wo du aufgehört hast.'}</p></div>
+    <div><h2>Hallo, ${esc(S.profile.name)}</h2><p class="muted">${finished ? 'Du hast alle Vokabeln einmal durch.' : 'Mach da weiter, wo du aufgehört hast.'}</p></div>
     <div class="field">
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><label>Fortschritt</label><span class="small muted" style="flex:none">${done} von ${total} Vokabeln</span></div>
       <div class="progress" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${pct}%"></i></div>
@@ -306,6 +425,33 @@ function viewHome(){
       <button class="btn ghost" data-act="wrongquiz" ${wrongN?'':'disabled'}>Nur falsche Vokabeln lernen (${wrongN})</button>
       <button class="btn ghost" data-act="wronglist">Fehler-Speicher ansehen</button>
     </div>
+    ${S.saveErr ? '<p class="err">Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.</p>' : ''}
+  </div>
+  <div class="bottom">${nd(4)}${nd(5)}</div>
+  <div class="col right">${nd(9)}${nd(8)}${nd(7)}${nd(6)}</div>
+  </div>`;
+}
+
+function viewAccount(){
+  return `${topbar()}
+  <div class="card">
+    <h2>Konto</h2>
+    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>E-Mail</dt><dd>${esc(S.profile.email)}</dd></dl>
+    <p class="note">Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.</p>
+    <div class="danger-zone">
+      <h3>Konto löschen</h3>
+      <p class="small muted">Dabei werden dein Konto, dein Fortschritt und dein Fehler-Speicher endgültig gelöscht. Das kann nicht rückgängig gemacht werden.</p>
+      ${S.confirmDelete ? `
+      <form id="deleteForm" class="bars" novalidate>
+        ${pwField('dp', 'password', 'current-password', 'Passwort zur Bestätigung')}
+        <div class="err" id="deleteErr" role="alert">${esc(S.err)}</div>
+        <div class="row">
+          <button class="btn danger solid" type="submit" ${S.busy?'disabled':''}>Endgültig löschen</button>
+          <button class="btn ghost" type="button" data-act="canceldelete">Abbrechen</button>
+        </div>
+      </form>` : `<button class="btn danger" data-act="askdelete">Konto löschen …</button>`}
+    </div>
+    <button class="btn ghost" data-act="home">Zurück</button>
   </div>`;
 }
 
@@ -356,7 +502,9 @@ function viewWrongs(){
 }
 
 function render(){
-  $app.innerHTML = S.view==='auth' ? viewAuth() : S.view==='home' ? viewHome() : S.view==='quiz' ? viewQuiz() : viewWrongs();
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, quiz:viewQuiz, wrongs:viewWrongs };
+  $app.classList.toggle('wide', S.view === 'home');
+  $app.innerHTML = views[S.view]();
   if(S.view==='quiz'){
     if(S.checked){
       document.querySelectorAll('#bars .bar').forEach((el,i)=> el.classList.add(S.flags[i] ? 'ok':'bad'));
@@ -374,14 +522,30 @@ function doCheck(){
   applyResult(S.correct);
   S.checked = true; render();
 }
+async function logout(){
+  try{ await B.logout(); }catch(e){ console.error(e); }
+  S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.info = ''; render();
+}
 $app.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if(!t) return;
   const act = t.dataset.act;
-  if(act==='tab'){ S.tab = t.dataset.tab; S.err=''; render(); }
+  if(act==='togglepw'){
+    const inp = document.getElementById(t.dataset.target), show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    t.textContent = show ? 'Verbergen' : 'Anzeigen';
+    t.setAttribute('aria-pressed', String(show));
+    t.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+  }
+  else if(act==='tab'){ S.tab = t.dataset.tab; S.err=''; render(); }
+  else if(act==='forgot'){ S.view='forgot'; S.err=''; S.info=''; render(); }
+  else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
   else if(act==='logout') logout();
+  else if(act==='account'){ S.view='account'; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
+  else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
   else if(act==='home'){ S.view='home'; render(); }
   else if(act==='learn'){
-    if(data().done.length >= VOCAB.length){ data().done = []; persist(); }
+    if(data().done.length >= VOCAB.length){ data().done = []; syncStufen(data()); persist(); }
     S.answers=[]; startQuiz('learn');
   }
   else if(act==='wrongquiz'){ S.answers=[]; startQuiz('wrong'); }
@@ -395,18 +559,61 @@ $app.addEventListener('keydown', e => {
   const i = Number(e.target.dataset.i), nxt = document.getElementById('a'+(i+1));
   if(nxt) nxt.focus(); else if(!S.checked) doCheck();
 });
+function setBusy(on){ S.busy = on; document.querySelectorAll('form button[type=submit]').forEach(b => b.disabled = on); }
+function showErr(id, text){ S.err = text; const el = document.getElementById(id); if(el) el.textContent = text; }
 $app.addEventListener('submit', async e => {
-  if(e.target.id !== 'authForm') return;
   e.preventDefault();
-  const f = e.target, name = f.username.value, pw = f.password.value;
-  S.err = S.tab==='register' ? await register(name, pw, f.password2.value) : await login(name, pw);
-  if(S.err){ const el = document.getElementById('authErr'); if(el) el.textContent = S.err; }
+  const f = e.target;
+  if(S.busy) return;
+  if(f.id === 'authForm'){
+    const email = f.email.value.trim(), pw = f.password.value;
+    if(!EMAIL_RE.test(email)) return showErr('authErr', 'Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.');
+    if(S.tab === 'register'){
+      const name = f.name.value.trim() || email.split('@')[0];
+      if(pw.length < 6) return showErr('authErr', 'Das Passwort braucht mindestens 6 Zeichen.');
+      if(pw !== f.password2.value) return showErr('authErr', 'Die beiden Passwörter sind nicht gleich.');
+      setBusy(true);
+      try{ enter(await B.register(name, email, pw)); }catch(err){ setBusy(false); showErr('authErr', errText(err)); }
+    }else{
+      if(!pw) return showErr('authErr', 'Gib dein Passwort ein.');
+      setBusy(true);
+      try{ enter(await B.login(email, pw)); }catch(err){ setBusy(false); showErr('authErr', errText(err)); }
+    }
+    setBusy(false);
+  }
+  else if(f.id === 'forgotForm'){
+    const email = f.email.value.trim();
+    if(!EMAIL_RE.test(email)) return showErr('forgotErr', 'Gib eine gültige E-Mail-Adresse ein.');
+    setBusy(true); S.info = '';
+    try{
+      await B.reset(email);
+      S.err = ''; S.info = 'Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine Mail geschickt. Schau auch im Spam-Ordner nach.'; render();
+    }catch(err){ showErr('forgotErr', errText(err)); }
+    setBusy(false);
+  }
+  else if(f.id === 'deleteForm'){
+    const pw = f.password.value;
+    if(!pw) return showErr('deleteErr', 'Gib dein Passwort zur Bestätigung ein.');
+    setBusy(true);
+    try{
+      await B.remove(S.profile.id, pw);
+      S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.confirmDelete = false; S.busy = false;
+      S.info = ''; render();
+      const el = document.getElementById('authErr'); if(el){ el.style.color = 'var(--ok)'; el.textContent = 'Dein Konto wurde gelöscht.'; }
+    }catch(err){
+      setBusy(false);
+      const wrongPw = ['bad','auth/invalid-credential','auth/wrong-password'].includes(err && err.code);
+      showErr('deleteErr', wrongPw ? 'Das Passwort stimmt nicht.' : errText(err));
+    }
+  }
 });
 
-/* ---------- Start: gemerkte Anmeldung wiederherstellen ---------- */
-(function init(){
-  const key = load('pv_session');
-  if(key && users[key]){ S.user = key; S.view = 'home'; }
+/* ---------- Start ---------- */
+(async function init(){
+  try{
+    const profile = await B.init();
+    if(profile){ enter(profile); return; }
+  }catch(err){ console.error(err); S.err = errText(err); }
   render();
 })();
 </script>
