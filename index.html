@@ -118,6 +118,7 @@ label{font-weight:500;font-size:.9rem}
 .stat span{font-size:.8rem;color:var(--muted)}
 .actions{display:flex;flex-direction:column;gap:10px}
 
+.gen{font-family:var(--font-body,inherit);font-weight:600;font-size:.45em;color:var(--blue);margin-left:.35em;vertical-align:baseline}
 .word{font-family:var(--font-head);font-weight:700;font-size:2.3rem;color:var(--blue-dark);overflow-wrap:anywhere}
 .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .bars{display:flex;flex-direction:column;gap:10px}
@@ -199,17 +200,19 @@ async function hashPw(pw, salt){
   }
 }
 function newSalt(){ const a = new Uint8Array(16); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256)); return hex(a); }
+const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?'maskulin':'feminin'}">${v.g}</span>` : '';
+const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => s.trim().toLowerCase().replace(/\s+/g,' ');
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-function blankData(){ return { done:[], wrong:{}, due:{}, streak:{}, newIn:0, right:0, miss:0, stufen:{} }; }
+function blankData(){ return { done:[], wrong:{}, due:{}, streak:{}, newIn:0, sex:'m', right:0, miss:0, stufen:{} }; }
 function fixData(d){
   d = d || {};
   const ids = new Set(VOCAB.map(v => v.id)); // Fortschritt zu gelöschten Vokabeln fällt weg
   const wrong = {}; Object.keys(d.wrong || {}).forEach(k => { if(ids.has(Number(k))) wrong[k] = d.wrong[k]; });
   const due = {}; Object.keys(d.due || {}).forEach(k => { if(ids.has(Number(k))) due[k] = d.due[k]; });
   const streak = {}; Object.keys(d.streak || {}).forEach(k => { if(ids.has(Number(k))) streak[k] = d.streak[k]; });
-  return { done:(d.done || []).filter(id => ids.has(id)), wrong, due, streak, newIn:(d.newIn||0), right:d.right||0, miss:d.miss||0, stufen:d.stufen||{} };
+  return { done:(d.done || []).filter(id => ids.has(id)), wrong, due, streak, newIn:(d.newIn||0), right:d.right||0, miss:d.miss||0, stufen:d.stufen||{}, sex:(d.sex==='f'?'f':'m') };
 }
 /* Persönliche Stufen-Dateien (im Hintergrund, pro Nutzer): jede Vokabel ist
    'normal' (noch nicht beantwortet), 'gestrichelt' (falsch, gestrichelt unterstrichen)
@@ -430,6 +433,9 @@ function topbar(){
     <button class="btn ghost small" data-act="logout">Abmelden</button></div></div>`;
 }
 
+function sexField(id, val){
+  return `<div class="field"><label for="${id}">Ich bin</label><select class="bar" id="${id}" name="sex"><option value="m" ${val==='m'?'selected':''}>männlich</option><option value="f" ${val==='f'?'selected':''}>weiblich</option></select></div>`;
+}
 function viewAuth(){
   const reg = S.tab === 'register';
   return `<div class="topbar"><div class="brand">Portuguese Vokab</div></div>
@@ -442,6 +448,7 @@ function viewAuth(){
     <form id="authForm" class="bars" autocomplete="on" novalidate>
       ${reg ? `<div class="field"><label for="n">Name</label><input class="bar" id="n" name="name" autocomplete="nickname" placeholder="So soll dich die Seite nennen"></div>` : ''}
       <div class="field"><label for="e">E-Mail-Adresse</label><input class="bar" id="e" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
+      ${reg ? sexField('sex', 'm') : ''}
       ${pwField('p', 'password', reg ? 'new-password' : 'current-password', 'Passwort')}
       ${reg ? pwField('p2', 'password2', 'new-password', 'Passwort wiederholen') : ''}
       <div class="err" id="authErr" role="alert">${esc(S.err)}</div>
@@ -533,8 +540,8 @@ function viewProgress(){
   const levels = STUFEN.filter(st => st.vokabeln.length).reverse();
   const chips = (list, got) => list.length
     ? `<div class="chips">${list.map(v => got
-        ? `<span class="chip got"><b>${esc(v.pt)}</b> ${esc(v.de.join(', '))}</span>`
-        : `<span class="chip miss"><b>${esc(v.pt)}</b></span>`).join('')}</div>`
+        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)} ${esc(v.de.join(', '))}</span>`
+        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}</span>`).join('')}</div>`
     : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
   const sections = levels.map(st => {
     const got = st.vokabeln.filter(v => d.done.includes(v.id)), miss = st.vokabeln.filter(v => !d.done.includes(v.id));
@@ -557,6 +564,8 @@ function viewAccount(){
   <div class="card">
     <h2>Konto</h2>
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>E-Mail</dt><dd>${esc(S.profile.email)}</dd></dl>
+    <div class="field"><label for="sexSel">Ich bin</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>männlich</option><option value="f" ${S.data.sex==='f'?'selected':''}>weiblich</option></select>
+    <p class="small muted">Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.</p></div>
     <p class="note">Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.</p>
     <div class="danger-zone">
       <h3>Konto löschen</h3>
@@ -593,7 +602,7 @@ function viewQuiz(){
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'learn' && S.level !== null ? ' · ' + esc(STUFEN[S.level].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
-    <div><div class="word">${esc(v.pt)}</div><p class="muted">${n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
+    <div><div class="word">${esc(ptOf(v))}${gen(v)}</div><p class="muted">${n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
     <div class="bars" id="bars">${bars}</div>
     ${result}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">Weiter</button>` : `<button class="btn" data-act="check">Prüfen</button>`}
@@ -607,7 +616,7 @@ function viewWrongs(){
   const items = ids.map(id => {
     const v = VOCAB.find(x=>x.id===id), s = d.wrong[id];
     const pips = Array.from({length:NEEDED},(_,i)=>`<span class="pip ${i<s?'on':''}"></span>`).join('');
-    return `<div class="item"><div><div class="pt">${esc(v.pt)}</div><div class="small muted">${esc(v.de.join(', '))}</div></div>
+    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}</div><div class="small muted">${esc(v.de.join(', '))}</div></div>
       <div class="pips" title="${s} von ${NEEDED} richtig in Folge">${pips}</div></div>`;
   }).join('');
   return `${topbar()}
@@ -693,6 +702,9 @@ $app.addEventListener('keydown', e => {
 });
 function setBusy(on){ S.busy = on; document.querySelectorAll('form button[type=submit]').forEach(b => b.disabled = on); }
 function showErr(id, text){ S.err = text; const el = document.getElementById(id); if(el) el.textContent = text; }
+$app.addEventListener('change', e => {
+  if(e.target.id === 'sexSel'){ S.data.sex = e.target.value === 'f' ? 'f' : 'm'; syncStufen(S.data); persist(); }
+});
 $app.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target;
@@ -705,7 +717,7 @@ $app.addEventListener('submit', async e => {
       if(pw.length < 6) return showErr('authErr', 'Das Passwort braucht mindestens 6 Zeichen.');
       if(pw !== f.password2.value) return showErr('authErr', 'Die beiden Passwörter sind nicht gleich.');
       setBusy(true);
-      try{ enter(await B.register(name, email, pw)); }catch(err){ setBusy(false); showErr('authErr', errText(err)); }
+      try{ const ses = await B.register(name, email, pw); enter(ses); S.data.sex = f.sex.value === 'f' ? 'f' : 'm'; persist(); }catch(err){ setBusy(false); showErr('authErr', errText(err)); }
     }else{
       if(!pw) return showErr('authErr', 'Gib dein Passwort ein.');
       setBusy(true);
