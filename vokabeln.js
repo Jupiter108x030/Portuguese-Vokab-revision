@@ -16,7 +16,7 @@ const VOCAB_DATA = {
       { id: 111, pt: "olá",       de: ["hallo"] },
       { id: 112, pt: "obrigado",  de: ["danke"] },
       { id: 113, pt: "por favor", de: ["bitte"] },
-      { id: 114, pt: "casa",      de: ["haus", "zuhause"] },
+      { id: 114, pt: "casa",      de: ["haus", "wohnung"] },
       { id: 115, pt: "adeus",     de: ["auf wiedersehen"] }
     ] },
     { name: "Stufe 2",  vokabeln: [] },
