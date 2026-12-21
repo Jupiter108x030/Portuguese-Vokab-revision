@@ -117,6 +117,8 @@ label{font-weight:500;font-size:.9rem}
 @keyframes zusilber{from{background:var(--blue);border-color:var(--blue);color:#fff}to{background:#cfd5dc;border-color:#a3acb7;color:#3d4754}}
 .testbar{appearance:none;width:100%;border:2px solid var(--blue-dark);background:var(--blue-soft);color:var(--blue-dark);border-radius:10px;padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font:600 1rem var(--font-body)}
 .testbar:hover{background:var(--line)}
+.testbar:disabled{opacity:.6;cursor:not-allowed}
+.testbar.goldbar:disabled:hover{background:#fdf4d7}
 .testbar small{display:block;font-weight:400;font-size:.85rem}
 .node.gesperrt{cursor:not-allowed}
 .node.gesperrt .core{border:3px dashed #b9c8de;color:#9fb0c7}
@@ -240,7 +242,8 @@ function blankData(){ return fixData(null); }
 function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
-  return { gold, right:d.right||0, miss:d.miss||0, passed:Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0)), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
+  const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
+  return { gold, right:d.right||0, miss:d.miss||0, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -266,6 +269,24 @@ function baueOrdner(d){
   }); });
   return ordner;
 }
+/* ---------- ZEITEN-ORDNER (pro Nutzer, wird mit dem Vokabel-Ordner gespeichert) ----------
+   d.zeiten hat einen Ordner für jede der 10 Stufen:
+     d.zeiten["Stufe 1"].silber = genauer Zeitpunkt (UTC, ISO-Format), zu dem der Silber-Test bestanden wurde, sonst null
+   Daraus wird berechnet, ob der Gold-Test schon erlaubt ist. */
+const GOLD_WARTEZEIT = 24 * 60 * 60 * 1000; // 24 Stunden in Millisekunden
+function baueZeiten(d, passed){
+  const zeiten = {};
+  STUFEN.forEach((st, i) => {
+    const alt = ((d.zeiten || {})[st.name] || {}).silber;
+    /* Silber aus der Version ohne Zeiten-Ordner: Zeitpunkt unbekannt, die 24 Stunden zählen ab jetzt */
+    zeiten[st.name] = { silber: i >= passed ? null : (alt && !isNaN(Date.parse(alt))) ? alt : new Date().toISOString() };
+  });
+  return zeiten;
+}
+const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
+const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
+const zeitText = ms => new Date(ms).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' }) + ' Uhr';
+function restText(ms){ const min = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(min / 60), m = min % 60; return [h ? `${h} Std.` : '', m ? `${m} Min.` : ''].filter(Boolean).join(' '); }
 function planen(e, frage){ const [lo, hi] = REGELN[e.status]; e.zuletzt = frage; e.ab = frage + lo; e.bis = frage + hi; }
 const eintraege = d => Object.values(d.stufen).flat();
 const eintrag = (d, id) => eintraege(d).find(e => e.id === id);
@@ -456,6 +477,7 @@ const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
 const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
 function startTest(goldLevel){
   const d = data(), gold = goldLevel != null, level = gold ? goldLevel : d.level;
+  if(gold && goldReady(d, level) && !goldErlaubt(d, level)){ render(); return; } // 24 Stunden noch nicht um
   if(gold ? !goldReady(d, level) : !testReady(d)) return;
   const left = {}; STUFEN[level].vokabeln.forEach(v => { left[v.id] = gold ? GOLD_RUNDEN : TEST_RUNDEN; });
   S.test = { level, gold, left, errors:0, over:false, passed:false };
@@ -481,7 +503,7 @@ function applyTest(correct){
     t.left[id] += TEST_EXTRA;
     S.msg = `Diese Vokabel kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Vokabel, und der Test ist vorbei.`;
   }
-  if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else d.passed = t.level + 1; S.fade = t.level; }
+  if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
 function pickNext(){
   if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
@@ -706,13 +728,13 @@ function viewQuiz(){
 
 /* Auswahl nach Klick auf eine silberne Stufe */
 function viewChoice(){
-  const l = S.choice, name = esc(STUFEN[l].name);
+  const l = S.choice, name = esc(STUFEN[l].name), d = data(), frei = goldErlaubt(d, l), ab = goldAb(d, l);
   return `${topbar()}
   <div class="card">
-    <div><h2>${name}</h2><p class="muted">Diese Stufe ist silber. Was möchtest du machen?</p></div>
+    <div><h2>${name}</h2><p class="muted">Diese Stufe ist silber. Was möchtest du machen?</p><p class="small muted">Silber-Test bestanden am ${zeitText(ab - GOLD_WARTEZEIT)}</p></div>
     <div class="actions">
       <button class="testbar" type="button" data-act="learnstufe" data-level="${l}"><span>Vokabeln normal lernen<small>Üben ohne Test, wie bisher.</small></span><span aria-hidden="true">›</span></button>
-      <button class="testbar goldbar" type="button" data-act="goldtest" data-level="${l}"><span>Stufe „Gold“ freischalten<small>Test: jede Vokabel ${GOLD_RUNDEN}×, beim ${TEST_MAX_FEHLER}. Fehler ist er vorbei.</small></span><span aria-hidden="true">›</span></button>
+      <button class="testbar goldbar" type="button" data-act="goldtest" data-level="${l}" ${frei ? '' : 'disabled'}><span>Stufe „Gold“ freischalten<small>${frei ? `Test: jede Vokabel ${GOLD_RUNDEN}×, beim ${TEST_MAX_FEHLER}. Fehler ist er vorbei.` : `Erst 24 Stunden nach dem Silber-Test möglich. Frei ab ${zeitText(ab)} (noch ${restText(ab - Date.now())})`}</small></span>${frei ? '<span aria-hidden="true">›</span>' : ''}</button>
     </div>
     <button class="btn ghost" data-act="home">Zurück</button>
   </div>`;
@@ -888,6 +910,9 @@ $app.addEventListener('submit', async e => {
     }
   }
 });
+
+/* Auswahl offen: Restzeit bis Gold alle 15 Sekunden erneuern, solange noch gesperrt */
+setInterval(() => { if(S.view === 'choice' && S.data && document.querySelector('.goldbar:disabled')) render(); }, 15000);
 
 /* ---------- Start ---------- */
 (async function init(){
