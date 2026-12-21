@@ -100,8 +100,24 @@ label{font-weight:500;font-size:.9rem}
 .node:hover:not(:disabled) .core{background:var(--blue-soft)}
 .node.aktuell .core{background:var(--blue);color:#fff}
 .node.aktuell:hover:not(:disabled) .core{background:var(--blue-dark)}
-.node.fertig .core{background:var(--blue-dark);border-color:var(--blue-dark);color:#fff}
-.node.fertig:hover:not(:disabled) .core{background:var(--blue)}
+/* Bestandene Stufe: silber, Ring weiß. Direkt nach dem Test verblasst beides einmal von Blau aus (.verblasst) */
+.node.silber .core{background:#cfd5dc;border-color:#a3acb7;color:#3d4754;box-shadow:inset 0 3px 5px rgba(255,255,255,.85),inset 0 -3px 5px rgba(90,102,118,.3)}
+.node.silber:hover:not(:disabled) .core{background:#dde2e7}
+.node.silber .seg{fill:#fff}
+.node.verblasst .seg{animation:ringweg 2.5s ease-in-out both}
+.node.verblasst .core{animation:zusilber 2.5s ease-in-out both}
+/* Gold-Stufe: Gold-Test bestanden */
+.node.gold .core{background:#f2c84b;border-color:#b98a14;color:#4d3800;box-shadow:inset 0 3px 5px rgba(255,255,255,.7),inset 0 -3px 5px rgba(140,98,0,.35)}
+.node.gold:hover:not(:disabled) .core{background:#f7d76f}
+.node.vergoldet .core{animation:zugold 2.5s ease-in-out both}
+@keyframes zugold{from{background:#cfd5dc;border-color:#a3acb7;color:#3d4754}to{background:#f2c84b;border-color:#b98a14;color:#4d3800}}
+.testbar.goldbar{border-color:#b98a14;background:#fdf4d7;color:#4d3800}
+.testbar.goldbar:hover{background:#f9e7ac}
+@keyframes ringweg{from{fill:var(--blue)}to{fill:#fff}}
+@keyframes zusilber{from{background:var(--blue);border-color:var(--blue);color:#fff}to{background:#cfd5dc;border-color:#a3acb7;color:#3d4754}}
+.testbar{appearance:none;width:100%;border:2px solid var(--blue-dark);background:var(--blue-soft);color:var(--blue-dark);border-radius:10px;padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font:600 1rem var(--font-body)}
+.testbar:hover{background:var(--line)}
+.testbar small{display:block;font-weight:400;font-size:.85rem}
 .node.gesperrt{cursor:not-allowed}
 .node.gesperrt .core{border:3px dashed #b9c8de;color:#9fb0c7}
 .pw{position:relative}
@@ -149,10 +165,12 @@ label{font-weight:500;font-size:.9rem}
 .chip{border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.9rem;overflow-wrap:anywhere}
 .chip b{color:var(--blue-dark);font-family:var(--font-head);font-weight:700}
 .chip.got{background:var(--blue-soft);border-color:var(--blue-soft)}
+.chip .st{color:var(--blue-dark);font-weight:600;margin-left:.3em}
+.chip .st.bad{color:var(--bad)}
 .chip.miss{background:#fff;color:var(--muted)}
 @media (max-width:560px){.stage{--n:38px;column-gap:8px;row-gap:14px}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
 </head><body><div class="wrap" id="app"><p class="muted">Lade …</p></div>
@@ -172,12 +190,25 @@ const FB_VERSION = '10.12.2';
 /* ---------- Vokabeln: kommen aus der Datei vokabeln.js (nur Vokabeln, 10 Stufen mit je 15) ---------- */
 const STUFEN = (typeof VOCAB_DATA !== 'undefined') ? VOCAB_DATA.stufen : [];
 const VOCAB = STUFEN.flatMap(st => st.vokabeln);
-/* Abstände (Anzahl anderer Vokabeln bis zur Wiederholung)
-   Vokabel im Fehler-Speicher: nach Anzahl richtiger Antworten in Folge (0 oder 1) */
-const GAP_FEHLER = { 0:[3,5], 1:[7,12] };
-/* Vokabel nicht im Fehler-Speicher: nach Anzahl richtiger Antworten in Folge */
-function gapRichtig(n){ return n <= 2 ? [7,10] : n === 3 ? [13,15] : n === 4 ? [15,20] : [27,35]; }
-const GAP_NEU = [5, 15]; // alle 5 bis 15 Vokabeln eine neue (je mehr Fehlervokabeln, desto später)
+/* ---------- LERNREGELN ----------
+   Status jeder Vokabel im Vokabel-Ordner und Abstand bis zur nächsten Abfrage:
+   [3,5] heißt: Die Vokabel ist die 3. bis 5. Frage nach ihrer letzten Abfrage. "richtig" zählt in Folge, ein Fehler setzt auf "falsch". */
+const REGELN = {
+  falsch:   [3,5],    // im Fehler-Speicher, danach noch 0-mal richtig
+  falsch1:  [7,12],   // im Fehler-Speicher, danach 1-mal richtig
+  richtig1: [7,10],
+  richtig2: [7,10],
+  richtig3: [13,15],
+  richtig4: [15,20],
+  richtig5: [27,35]   // 5-mal oder öfter richtig
+};
+const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
+const RANG = ['falsch','falsch1','richtig1','richtig2','richtig3','richtig4','richtig5'];
+/* Nächster Status nach einer Antwort. Nach falsch + 2-mal richtig verlässt die Vokabel den Fehler-Speicher mit "2-mal richtig". */
+const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', richtig1:'richtig2', richtig2:'richtig3', richtig3:'richtig4', richtig4:'richtig5', richtig5:'richtig5' };
+/* Neue Vokabel alle 5 bis 15 Fragen: 5 ohne Fehlervokabeln, jede Fehlervokabel schiebt sie um 2 nach hinten */
+const NEU_AB = 5, NEU_BIS = 15, NEU_PRO_FEHLER = 2;
+const START_VOKABELN = 7; // mit weniger bekannten Vokabeln ist ein Abstand von 7 nicht möglich, deshalb kommen die ersten 7 schneller
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
 const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -205,27 +236,41 @@ const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => s.trim().toLowerCase().replace(/\s+/g,' ');
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-function blankData(){ return { done:[], wrong:{}, due:{}, streak:{}, newIn:0, sex:'m', right:0, miss:0, stufen:{} }; }
+function blankData(){ return fixData(null); }
 function fixData(d){
   d = d || {};
-  const ids = new Set(VOCAB.map(v => v.id)); // Fortschritt zu gelöschten Vokabeln fällt weg
-  const wrong = {}; Object.keys(d.wrong || {}).forEach(k => { if(ids.has(Number(k))) wrong[k] = d.wrong[k]; });
-  const due = {}; Object.keys(d.due || {}).forEach(k => { if(ids.has(Number(k))) due[k] = d.due[k]; });
-  const streak = {}; Object.keys(d.streak || {}).forEach(k => { if(ids.has(Number(k))) streak[k] = d.streak[k]; });
-  return { done:(d.done || []).filter(id => ids.has(id)), wrong, due, streak, newIn:(d.newIn||0), right:d.right||0, miss:d.miss||0, stufen:d.stufen||{}, sex:(d.sex==='f'?'f':'m') };
+  const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
+  return { gold, right:d.right||0, miss:d.miss||0, passed:Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0)), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
 }
-/* Persönliche Stufen-Dateien (im Hintergrund, pro Nutzer): jede Vokabel ist
-   'normal' (noch nicht beantwortet), 'gestrichelt' (falsch, gestrichelt unterstrichen)
-   oder 'unterstrichen' (richtig, komplett unterstrichen). Wird bei jedem Öffnen und nach jeder Antwort neu aufgebaut. */
-function syncStufen(d){
-  d.stufen = {};
-  STUFEN.forEach(st => {
-    d.stufen[st.name] = st.vokabeln.map(v => ({
-      id:v.id, pt:v.pt, de:v.de,
-      markierung: (v.id in d.wrong) ? 'gestrichelt' : (d.done.includes(v.id) ? 'unterstrichen' : 'normal')
-    }));
-  });
+/* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
+   d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
+     status        neu | falsch | falsch1 | richtig1 | richtig2 | richtig3 | richtig4 | richtig5
+     zuletzt       Nummer der Frage, bei der sie zuletzt dran war
+     ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
+     richtig, falsch   wie oft insgesamt richtig und falsch
+   d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
+   Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
+function baueOrdner(d){
+  const alt = {}; Object.values(d.stufen || {}).forEach(l => (l || []).forEach(e => { if(e && e.status in STATUS_TEXT) alt[e.id] = e; }));
+  const ordner = {}, frage = d.frage || 0;
+  STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
+    const a = alt[v.id];
+    if(a) return { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:a.ab||0, bis:a.bis||0, richtig:a.richtig||0, falsch:a.falsch||0 };
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0 };
+    if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
+      const w = (d.wrong || {})[v.id];
+      e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
+      planen(e, frage - rnd(0, REGELN[e.status][0] - 1));
+    }
+    return e;
+  }); });
+  return ordner;
 }
+function planen(e, frage){ const [lo, hi] = REGELN[e.status]; e.zuletzt = frage; e.ab = frage + lo; e.bis = frage + hi; }
+const eintraege = d => Object.values(d.stufen).flat();
+const eintrag = (d, id) => eintraege(d).find(e => e.id === id);
+const istNeu = (d, id) => eintrag(d, id).status === 'neu';
+const istFehler = e => e.status === 'falsch' || e.status === 'falsch1';
 
 /* ---------- Speicher A: Testmodus (nur in diesem Browser) ---------- */
 let users = load('pv_users') || {};
@@ -320,7 +365,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
+const S = { test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -330,46 +375,69 @@ function persist(){
   if(!S.profile) return;
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; syncStufen(S.data); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; render(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; checkAufstieg(S.data); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; render(); }
 
 /* ---------- Lernlogik ---------- */
-/* Vokabeln, mit denen gerade gelernt wird: alle, oder nur die der angeklickten Stufe (S.level = Nummer der Stufe) */
-function scopeVocab(){ return S.level === null ? VOCAB : STUFEN[S.level].vokabeln; }
-/* Beim Lernen: Eine fällige Vokabel (d.due = Zähler, 0 = dran) kommt vor neuen Vokabeln.
-   Gibt es keine neuen mehr, kommt die Vokabel mit dem kleinsten Zähler. */
+/* Gekonnt = richtig beantwortet und nicht im Fehler-Speicher (zählt genauso wie der Ring um die Stufe) */
+const knownIn = (st, d) => (d.stufen[st.name] || []).filter(e => e.status.startsWith('richtig')).length;
+/* AUFSTIEG: d.passed = Anzahl bestandener Stufentests, d.level = erreichte Stufe (0 = Stufe 1).
+   Eine bestandene Stufe bleibt bestanden. Ist die nächste Stufe noch leer, bleibt man, bis sie Vokabeln hat. */
+function checkAufstieg(d){ d.level = Math.max(0, Math.min(d.passed, STUFEN.filter(st => st.vokabeln.length).length - 1)); }
+/* Der Test ist nur frei, wenn der Ring um die erreichte Stufe ganz voll ist */
+function testReady(d){ const st = STUFEN[d.level]; return d.passed <= d.level && st.vokabeln.length > 0 && knownIn(st, d) === st.vokabeln.length; }
+const vocabUpTo = level => STUFEN.slice(0, level + 1).flatMap(st => st.vokabeln);
+/* Vokabeln, mit denen gerade gelernt wird: die eigene Stufe und alle vorherigen, nie höhere.
+   S.level = angeklickte frühere Stufe, null = erreichte Stufe */
+const activeLevel = () => S.level === null ? data().level : Math.min(S.level, data().level);
+function scopeVocab(){ return vocabUpTo(activeLevel()); }
+/* Fehlervokabeln bis zur erreichten Stufe */
+function wrongIds(d){ const ok = new Set(vocabUpTo(d.level).map(v => v.id)); return eintraege(d).filter(e => istFehler(e) && ok.has(e.id)).map(e => e.id); }
+/* Abstand zur nächsten neuen Vokabel: je mehr Fehlervokabeln, desto später (5 bis 15) */
+const neuAbstand = fehler => Math.min(NEU_BIS, NEU_AB + NEU_PRO_FEHLER*fehler);
+/* Welche Vokabel kommt als Nächstes?
+   1. Erlaubt sind alle, deren Abstand schon erreicht ist (ab), und eine neue, wenn ihr Abstand erreicht ist.
+   2. Daraus wird zufällig gewählt, aber nur so, dass alle anderen ihren spätesten Zeitpunkt (bis) noch schaffen.
+   3. Geht das nicht für alle, haben Fehlervokabeln Vorrang, danach die dringendste.
+   4. Ist gar keine erlaubt (zu wenige Vokabeln bekannt), kommt am Anfang eine neue, sonst die, deren Abstand am weitesten ist. */
 function nextLearn(){
-  const d = data(), scope = scopeVocab(), inScope = new Set(scope.map(v => v.id));
-  const pending = Object.keys(d.due).map(Number).filter(id => inScope.has(id) && d.done.includes(id)).sort((a,b) => d.due[a]-d.due[b]);
-  const fresh = scope.find(v => !d.done.includes(v.id));
-  const find = id => VOCAB.find(v => v.id === id) || null;
-  const dueWrong = pending.find(id => d.due[id] <= 0 && id in d.wrong);   // 1. Fehlervokabeln haben Vorrang
-  if(dueWrong !== undefined) return find(dueWrong);
-  if(fresh && (d.newIn || 0) <= 0) return fresh;                           // 2. neue Vokabel, wenn ihr Zähler abgelaufen ist
-  if(pending.length && d.due[pending[0]] <= 0) return find(pending[0]);   // 3. andere fällige Wiederholung
-  if(fresh) return fresh;                                                  // 4. sonst neue Vokabel
-  return pending.length ? find(pending[0]) : null;                         // 5. nichts Neues mehr: nächste Wiederholung
-}
-/* Abstand zur nächsten neuen Vokabel: 5 bis 15, mit mehr Fehlervokabeln eher später */
-function newGap(d){
-  const inScope = new Set(scopeVocab().map(v => v.id));
-  const w = Object.keys(d.wrong).filter(k => inScope.has(Number(k))).length;
-  return rnd(Math.min(GAP_NEU[1], GAP_NEU[0] + w), GAP_NEU[1]);
-}
-/* Abstandsbereich der Vokabel je nach Fehler-Speicher und richtigen Antworten in Folge */
-function gapFor(d, id){
-  if(id in d.wrong) return GAP_FEHLER[Math.min(1, d.wrong[id])];
-  return gapRichtig(d.streak[id] == null ? 1 : d.streak[id]);
-}
-/* Abstand wählen, der bei keiner anderen Vokabel gerade frei ist, damit nie zwei gleichzeitig dran sind */
-function pickGap(d, id, lo, hi){
-  const inScope = new Set(scopeVocab().map(v => v.id));
-  const taken = new Set(Object.keys(d.due).filter(k => Number(k) !== id && inScope.has(Number(k))).map(k => d.due[k]));
-  const free = []; for(let n = lo; n <= hi; n++) if(!taken.has(n)) free.push(n);
-  const pool = free.length ? free : Array.from({length:hi-lo+1}, (_,i) => lo+i);
-  return pool[Math.floor(Math.random()*pool.length)];
+  const d = data(), n = d.frage + 1, inScope = new Set(scopeVocab().map(v => v.id));
+  const alle = eintraege(d).filter(e => inScope.has(e.id)), bekannt = alle.filter(e => e.status !== 'neu');
+  const frisch = alle.find(e => e.status === 'neu');
+  const wort = e => VOCAB.find(v => v.id === e.id);
+  if(!bekannt.length) return frisch ? wort(frisch) : null;
+  const jobs = bekannt.map(e => ({ e, ab:e.ab, bis:e.bis, rang:RANG.indexOf(e.status) }));
+  if(frisch) jobs.push({ e:frisch, ab:d.letzteNeu + neuAbstand(bekannt.filter(istFehler).length), bis:d.letzteNeu + NEU_BIS, rang:2 });
+  const erlaubt = jobs.filter(j => j.ab <= n);
+  if(!erlaubt.length){
+    if(frisch && bekannt.length < START_VOKABELN) return wort(frisch);
+    const weite = e => (n - e.zuletzt) / REGELN[e.status][0];
+    const pool = bekannt.filter(e => e.id !== S.lastId), ruhig = pool.filter(e => !istFehler(e));
+    return wort((ruhig.length ? ruhig : pool.length ? pool : bekannt).reduce((a,b) => weite(b) > weite(a) ? b : a));
+  }
+  /* Schaffen es alle anderen noch rechtzeitig, wenn x jetzt drankommt? */
+  const passt = (x, liste) => {
+    const fristen = liste.filter(j => j !== x).map(j => j.bis).sort((a,b) => a-b);
+    return fristen.every((f,i) => f >= n + 1 + i);
+  };
+  const zieh = liste => { // zufällig, näher an der Frist = wahrscheinlicher
+    const g = liste.map(j => 1 / (1 + Math.max(0, j.bis - n)) + Math.max(0, n - j.bis)); let z = Math.random() * g.reduce((a,b) => a+b, 0);
+    return liste.find((j,i) => (z -= g[i]) < 0) || liste[liste.length-1];
+  };
+  /* Erst mit allen prüfen. Sind zu viele Vokabeln unterwegs, dürfen nur die 5-mal richtigen später kommen. */
+  for(const liste of [jobs, jobs.filter(j => j.rang < 6)]){
+    const gut = erlaubt.filter(x => passt(x, liste));
+    if(gut.length) return wort(zieh(gut).e);
+  }
+  /* Engpass, Reihenfolge: Fehlervokabeln an ihrer Frist, neue Vokabel nach 15 Fragen, übrige Fehlervokabeln,
+     Vokabeln, die schon 5-mal so lange warten wie erlaubt, dann nach Frist (bei Gleichstand die seltener richtige) */
+  const wartet = j => j.e.status === 'neu' ? 0 : (n - j.e.zuletzt)/REGELN[j.e.status][1];
+  const stufe = j => j.rang < 2 ? (n >= j.bis ? 0 : 2) : j.e.status === 'neu' ? (n >= j.bis ? 1 : 4) : wartet(j) >= 5 ? 3 : 4;
+  const frist = j => Math.max(0, j.bis - n);
+  erlaubt.sort((a,b) => stufe(a)-stufe(b) || frist(a)-frist(b) || a.rang-b.rang || a.bis-b.bis);
+  return wort(erlaubt[0].e);
 }
 function nextWrong(){
-  const ids = Object.keys(data().wrong).map(Number);
+  const ids = wrongIds(data()); // gezieltes Üben: zufällig aus dem Fehler-Speicher
   if(!ids.length) return null;
   const pool = ids.length > 1 ? ids.filter(i => i !== S.lastId) : ids;
   const pickId = pool[Math.floor(Math.random()*pool.length)];
@@ -377,16 +445,47 @@ function nextWrong(){
 }
 function startQuiz(mode){
   S.mode = mode; S.view='quiz'; S.msg='';
-  if(mode === 'learn'){
-    const d = data();
-    const inScope = new Set(scopeVocab().map(v => v.id));
-    d.done.filter(id => inScope.has(id)).forEach(id => { if(!(id in d.due)){ const [lo,hi] = gapFor(d, id); d.due[id] = pickGap(d, id, lo, hi); } });
-    persist();
-  }
   pickNext();
 }
+/* ---------- Stufentest ----------
+   Jede Vokabel der Stufe kommt TEST_RUNDEN-mal in zufälliger Reihenfolge.
+   Gold-Test (nur für silberne Stufen): gleiche Regeln, aber GOLD_RUNDEN-mal pro Vokabel.
+   1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran.
+   2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
+const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
+const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
+function startTest(goldLevel){
+  const d = data(), gold = goldLevel != null, level = gold ? goldLevel : d.level;
+  if(gold ? !goldReady(d, level) : !testReady(d)) return;
+  const left = {}; STUFEN[level].vokabeln.forEach(v => { left[v.id] = gold ? GOLD_RUNDEN : TEST_RUNDEN; });
+  S.test = { level, gold, left, errors:0, over:false, passed:false };
+  S.mode = 'test'; S.level = null; S.view = 'quiz'; S.answers = []; S.lastId = null;
+  pickNext();
+}
+const testLeft = () => Object.values(S.test.left).reduce((a,b) => a+b, 0);
+/* Zufällig, aber möglichst nie dieselbe Vokabel zweimal direkt nacheinander */
+function nextTest(){
+  const left = S.test.left, total = testLeft();
+  const ids = Object.keys(left).map(Number).filter(id => left[id] > 0);
+  let pool = ids.filter(id => id !== S.lastId); if(!pool.length) pool = ids;
+  const must = pool.find(id => left[id]*2 > total);
+  const id = must !== undefined ? must : pool[Math.floor(Math.random()*pool.length)];
+  return VOCAB.find(v => v.id === id) || null;
+}
+function applyTest(correct){
+  const t = S.test, d = data(), id = S.item.id;
+  t.left[id]--;
+  if(!correct){
+    t.errors++;
+    if(t.errors >= TEST_MAX_FEHLER){ t.over = true; return; }
+    t.left[id] += TEST_EXTRA;
+    S.msg = `Diese Vokabel kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Vokabel, und der Test ist vorbei.`;
+  }
+  if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else d.passed = t.level + 1; S.fade = t.level; }
+}
 function pickNext(){
-  S.item = S.mode === 'learn' ? nextLearn() : nextWrong();
+  if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
+  S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
   S.checked = false; S.msg=''; render();
 }
 function evaluate(answers){
@@ -401,28 +500,25 @@ function evaluate(answers){
 }
 function applyResult(correct){
   const d = data(), id = S.item.id;
-  const learn = S.mode === 'learn';
-  const wasNew = learn && !d.done.includes(id);
-  if(wasNew) d.done.push(id);
+  const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
+  if(learn){
+    d.frage++; // nur beim normalen Lernen läuft der Fragen-Zähler weiter
+    if(e.status === 'neu') d.letzteNeu = d.frage;
+    /* Wird nur eine frühere Stufe geübt, bleiben die Abstände der übrigen Vokabeln stehen */
+    const inScope = new Set(scopeVocab().map(v => v.id));
+    eintraege(d).forEach(x => { if(x.status !== 'neu' && !inScope.has(x.id)){ x.zuletzt++; x.ab++; x.bis++; } });
+    if(S.level !== null && S.level < d.level) d.letzteNeu++;
+  }
   if(correct){
-    d.right++; d.streak[id] = (d.streak[id] || 0) + 1;
-    if(id in d.wrong){
-      d.wrong[id]++;
-      if(d.wrong[id] >= NEEDED){ delete d.wrong[id]; S.msg = 'Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.'; }
-      else S.msg = `Noch ${NEEDED - d.wrong[id]}× in Folge richtig, dann ist sie aus dem Fehler-Speicher.`;
-    }
+    d.right++; e.richtig++; e.status = NACH_RICHTIG[e.status];
+    if(warFehler) S.msg = istFehler(e) ? 'Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.' : 'Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.';
   }else{
-    d.miss++; d.wrong[id] = 0; d.streak[id] = 0;
+    d.miss++; e.falsch++; e.status = 'falsch';
     S.msg = `Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`;
   }
-  if(learn){
-    const inScope = new Set(scopeVocab().map(v => v.id));
-    Object.keys(d.due).forEach(k => { if(Number(k) !== id && inScope.has(Number(k))) d.due[k]--; });
-    const [lo, hi] = gapFor(d, id);
-    d.due[id] = pickGap(d, id, lo, hi);
-    d.newIn = wasNew ? newGap(d) : (d.newIn || 0) - 1;
-  }
-  S.lastId = id; syncStufen(d); persist();
+  planen(e, d.frage);
+  if(S.mode === 'test') applyTest(correct);
+  S.lastId = id; checkAufstieg(d); persist();
 }
 
 /* ---------- Ansichten ---------- */
@@ -473,7 +569,7 @@ function viewForgot(){
   </div>`;
 }
 
-/* Zustand einer Stufe: gesperrt (noch leer), fertig (alle 15 richtig), aktuell (erste unfertige), offen (spätere) */
+/* Zustand einer Stufe: gesperrt (noch leer oder noch nicht erreicht), aktuell (erreichte Stufe, blau), silber (Test bestanden), gold (Gold-Test bestanden) */
 /* Ring aus 15 Teilen: nur die gefüllten Teile werden gezeichnet (blau), leere sind unsichtbar (weiß wie der Hintergrund).
    Die Teile füllen sich am Stück auf, beginnend oben, gegen den Uhrzeigersinn. Jede neue richtige Vokabel kommt ans Ende der Füllung,
    egal wo sie in der Vokabeldatei steht. Soll es im Uhrzeigersinn gehen, hier RING_RICHTUNG auf 1 setzen. */
@@ -490,21 +586,18 @@ function ringSvg(filled){
   }
   return `<svg class="ring" viewBox="0 0 100 100" aria-hidden="true">${out}</svg>`;
 }
-/* Zustand einer Stufe: gesperrt (noch leer), fertig (alle richtig), aktuell (erste unfertige), offen (spätere) */
 function pathNode(i, d){
   const st = STUFEN[i], n = i + 1;
-  const marks = d.stufen[st.name] || [];
-  const flags = Array.from({length:SEGMENTE}, (_,k) => !!marks[k] && marks[k].markierung === 'unterstrichen');
-  const rightN = flags.filter(Boolean).length;
-  const complete = st.vokabeln.length > 0 && rightN === st.vokabeln.length;
-  const firstOpen = STUFEN.findIndex(x => x.vokabeln.length && !((d.stufen[x.name] || []).length && (d.stufen[x.name] || []).every(m => m.markierung === 'unterstrichen')));
-  const state = !st.vokabeln.length ? 'gesperrt' : complete ? 'fertig' : (i === firstOpen ? 'aktuell' : 'offen');
-  const label = state === 'gesperrt' ? 'noch leer' : `${rightN} von ${SEGMENTE} richtig`;
-  return `<button class="node ${state}" type="button" ${state === 'gesperrt' ? 'disabled' : `data-act="learnlevel" data-level="${i}"`} title="${esc(st.name)}: ${label}" aria-label="${esc(st.name)}: ${label}">${ringSvg(rightN)}<span class="core">${n}</span></button>`;
+  const rightN = knownIn(st, d);
+  const empty = !st.vokabeln.length, silver = i < d.passed && !empty, fade = silver && S.fade === i, gold = silver && !!d.gold[i];
+  const state = gold ? 'gold' + (fade ? ' vergoldet' : '') : silver ? 'silber' + (fade ? ' verblasst' : '') : empty || i > d.level ? 'gesperrt' : 'aktuell';
+  const label = gold ? 'Gold' : silver ? 'Silber, Test bestanden' : empty ? 'noch leer' : i > d.level ? 'noch nicht erreicht' : `${rightN} von ${SEGMENTE} richtig`;
+  return `<button class="node ${state}" type="button" ${state === 'gesperrt' ? 'disabled' : `data-act="learnlevel" data-level="${i}"`} title="${esc(st.name)}: ${label}" aria-label="${esc(st.name)}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
 }
 function viewHome(){
-  const d = data(), total = VOCAB.length, done = d.done.length, wrongN = Object.keys(d.wrong).length;
-  const pct = Math.round(done/total*100);
+  const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
+  const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
+  const pct = Math.round(known/curTotal*100);
   const finished = done >= total;
   const nd = i => pathNode(i, d);
   return `${topbar()}
@@ -514,9 +607,10 @@ function viewHome(){
   <div class="card">
     <div><h2>Hallo, ${esc(S.profile.name)}</h2><p class="muted">${finished ? 'Du hast alle Vokabeln einmal durch.' : 'Mach da weiter, wo du aufgehört hast.'}</p></div>
     <div class="field">
-      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><label>Fortschritt</label><button class="linkbtn" type="button" data-act="progress" style="flex:none" title="Zeigt, welche Vokabeln du schon gelernt hast und welche noch fehlen">${done} von ${total} Vokabeln ›</button></div>
-      <div class="progress" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}"><i style="width:${pct}%"></i></div>
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><label>Fortschritt ${esc(cur.name)}</label><button class="linkbtn" type="button" data-act="progress" style="flex:none" title="Zeigt, welche Vokabeln du schon gelernt hast und welche noch fehlen">${known} von ${curTotal} Vokabeln ›</button></div>
+      <div class="progress" role="progressbar" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
     </div>
+    ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>Test für ${esc(cur.name)} starten<small>Bestehe ihn, um diese Stufe abzuschließen.</small></span><span aria-hidden="true">›</span></button>` : ''}
     <div class="stats">
       <div class="stat"><b>${d.right}</b><span>richtig</span></div>
       <div class="stat"><b>${d.miss}</b><span>falsch</span></div>
@@ -534,26 +628,26 @@ function viewHome(){
   </div>`;
 }
 
-/* Übersicht: pro Stufe (neueste oben) welche Vokabeln schon beantwortet wurden (gelernt) und welche noch fehlen */
+/* Übersicht: pro Stufe (Stufe 1 oben) welche Vokabeln schon beantwortet wurden (gelernt) und welche noch fehlen */
 function viewProgress(){
   const d = data();
-  const levels = STUFEN.filter(st => st.vokabeln.length).reverse();
+  const levels = STUFEN.filter(st => st.vokabeln.length);
   const chips = (list, got) => list.length
     ? `<div class="chips">${list.map(v => got
-        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)} ${esc(v.de.join(', '))}</span>`
+        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)} ${esc(v.de.join(', '))} <small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small></span>`
         : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}</span>`).join('')}</div>`
     : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
   const sections = levels.map(st => {
-    const got = st.vokabeln.filter(v => d.done.includes(v.id)), miss = st.vokabeln.filter(v => !d.done.includes(v.id));
+    const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id));
     return `<section class="lvl">
-      <div class="lvlhead"><h3>${esc(st.name)}</h3><span class="small muted">${got.length} von ${st.vokabeln.length} gelernt</span></div>
+      <div class="lvlhead"><h3>${esc(st.name)}</h3><span class="small muted">${knownIn(st, d)} von ${st.vokabeln.length} richtig</span></div>
       <p class="eyebrow">Gelernt</p>${chips(got, true)}
       <p class="eyebrow">Noch offen</p>${chips(miss, false)}
     </section>`;
   }).join('');
   return `${topbar()}
   <div class="card">
-    <div><h2>Deine Vokabeln</h2><p class="muted">Gelernt ist jede Vokabel, die du schon einmal beantwortet hast. Die neueste Stufe steht oben.</p></div>
+    <div><h2>Deine Vokabeln</h2><p class="muted">Gelernt ist jede Vokabel, die du schon einmal beantwortet hast. Stufe 1 steht oben.</p></div>
     ${sections || '<p class="empty">Noch keine Vokabeln vorhanden.</p>'}
     <button class="btn ghost" data-act="home">Zur Übersicht</button>
   </div>`;
@@ -585,7 +679,7 @@ function viewAccount(){
 }
 
 function viewQuiz(){
-  const modeName = S.mode === 'learn' ? 'Lernen' : 'Fehler üben';
+  const modeName = S.mode === 'test' ? (S.test.gold ? 'Gold-Test' : 'Test') : S.mode === 'learn' ? 'Lernen' : 'Fehler üben';
   if(!S.item){
     const text = S.mode === 'learn' ? 'Du hast alle Vokabeln durch. Im Fehler-Speicher bleiben nur die falschen.' : 'Dein Fehler-Speicher ist leer. Stark!';
     return `${topbar()}<div class="card"><h2>${modeName}</h2><p class="empty">${text}</p><button class="btn" data-act="home">Zur Übersicht</button></div>`;
@@ -598,23 +692,60 @@ function viewQuiz(){
       ? `<div class="result ok">Richtig!</div>`
       : `<div class="result bad">Nicht ganz. Richtig wäre: ${esc(v.de.join(', '))}<small>${esc(S.msg)}</small></div>`;
   }
-  const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => !d.done.includes(v.id)).length : Object.keys(d.wrong).length;
+  const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
-    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'learn' && S.level !== null ? ' · ' + esc(STUFEN[S.level].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
     <div><div class="word">${esc(ptOf(v))}${gen(v)}</div><p class="muted">${n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
     <div class="bars" id="bars">${bars}</div>
     ${result}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">Weiter</button>` : `<button class="btn" data-act="check">Prüfen</button>`}
-    <p class="note">${S.mode==='learn' ? (left > 0 ? `Noch ${left} neue Vokabeln.` : 'Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.') : `Noch ${left} Vokabeln im Fehler-Speicher.`}</p>
+    <p class="note">${S.mode==='test' ? (testLeft() === 1 ? 'Noch 1 Frage im Test.' : `Noch ${testLeft()} Fragen im Test.`) : S.mode==='learn' ? (testReady(d) ? `Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.` : left > 0 ? `Noch ${left} neue Vokabeln.` : 'Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.') : `Noch ${left} Vokabeln im Fehler-Speicher.`}</p>
+  </div>`;
+}
+
+/* Auswahl nach Klick auf eine silberne Stufe */
+function viewChoice(){
+  const l = S.choice, name = esc(STUFEN[l].name);
+  return `${topbar()}
+  <div class="card">
+    <div><h2>${name}</h2><p class="muted">Diese Stufe ist silber. Was möchtest du machen?</p></div>
+    <div class="actions">
+      <button class="testbar" type="button" data-act="learnstufe" data-level="${l}"><span>Vokabeln normal lernen<small>Üben ohne Test, wie bisher.</small></span><span aria-hidden="true">›</span></button>
+      <button class="testbar goldbar" type="button" data-act="goldtest" data-level="${l}"><span>Stufe „Gold“ freischalten<small>Test: jede Vokabel ${GOLD_RUNDEN}×, beim ${TEST_MAX_FEHLER}. Fehler ist er vorbei.</small></span><span aria-hidden="true">›</span></button>
+    </div>
+    <button class="btn ghost" data-act="home">Zurück</button>
+  </div>`;
+}
+function viewTestEnd(){
+  const t = S.test, name = esc(STUFEN[t.level].name), next = STUFEN[t.level + 1];
+  if(t.passed && t.gold) return `${topbar()}
+  <div class="card">
+    <div><h2>Gold!</h2><p class="muted">Du hast den Gold-Test für ${name} geschafft.</p></div>
+    <div class="result ok">${name} ist jetzt eine Gold-Stufe.</div>
+    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+  </div>`;
+  if(t.passed) return `${topbar()}
+  <div class="card">
+    <div><h2>Bestanden!</h2><p class="muted">Du hast den Test für ${name} geschafft.</p></div>
+    <div class="result ok">${next && next.vokabeln.length ? `${esc(next.name)} ist jetzt frei.` : 'Das war die letzte Stufe, die es bisher gibt.'}</div>
+    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+  </div>`;
+  const v = S.item;
+  return `${topbar()}
+  <div class="card">
+    <div><h2>Nicht bestanden</h2><p class="muted">Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.</p></div>
+    <div class="result bad">${esc(ptOf(v))}: ${esc(v.de.join(', '))}<small>Deine Antwort: ${esc(S.answers.filter(a => a.trim()).join(', ') || 'leer')}</small></div>
+    <p class="muted">${t.gold ? `${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.` : `Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`}</p>
+    <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">Fehler jetzt üben</button><button class="btn ghost" data-act="home">Zur Übersicht</button></div>
   </div>`;
 }
 
 function viewWrongs(){
   const d = data();
-  const ids = Object.keys(d.wrong).map(Number);
+  const ids = wrongIds(d);
   const items = ids.map(id => {
-    const v = VOCAB.find(x=>x.id===id), s = d.wrong[id];
+    const v = VOCAB.find(x=>x.id===id), s = eintrag(d, id).status === 'falsch1' ? 1 : 0;
     const pips = Array.from({length:NEEDED},(_,i)=>`<span class="pip ${i<s?'on':''}"></span>`).join('');
     return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}</div><div class="small muted">${esc(v.de.join(', '))}</div></div>
       <div class="pips" title="${s} von ${NEEDED} richtig in Folge">${pips}</div></div>`;
@@ -631,9 +762,11 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
   $app.classList.toggle('wide', S.view === 'home');
   $app.innerHTML = views[S.view]();
+  if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
+  if(S.view === 'testend') document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
     if(S.checked){
       document.querySelectorAll('#bars .bar').forEach((el,i)=> el.classList.add(S.flags[i] ? 'ok':'bad'));
@@ -649,6 +782,7 @@ function doCheck(){
   S.flags = evaluate(S.answers);
   S.correct = S.flags.every(Boolean);
   applyResult(S.correct);
+  if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
   S.checked = true; render();
 }
 async function logout(){
@@ -674,8 +808,11 @@ $app.addEventListener('click', e => {
   else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
   else if(act==='home'){ S.view='home'; render(); }
   else if(act==='learn'){ S.level = null; S.answers=[]; startQuiz('learn'); }
-  else if(act==='learnlevel'){ S.level = Number(t.dataset.level); S.answers=[]; startQuiz('learn'); }
+  else if(act==='learnlevel' && goldReady(S.data, Number(t.dataset.level))){ S.choice = Number(t.dataset.level); S.view = 'choice'; render(); }
+  else if(act==='goldtest') startTest(Number(t.dataset.level));
+  else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); S.level = l < S.data.level ? l : null; S.answers=[]; startQuiz('learn'); }
   else if(act==='wrongquiz'){ S.level = null; S.answers=[]; startQuiz('wrong'); }
+  else if(act==='test') startTest();
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
   else if(act==='progress'){ S.view='progress'; render(); }
   else if(act==='check') doCheck();
@@ -703,7 +840,7 @@ $app.addEventListener('keydown', e => {
 function setBusy(on){ S.busy = on; document.querySelectorAll('form button[type=submit]').forEach(b => b.disabled = on); }
 function showErr(id, text){ S.err = text; const el = document.getElementById(id); if(el) el.textContent = text; }
 $app.addEventListener('change', e => {
-  if(e.target.id === 'sexSel'){ S.data.sex = e.target.value === 'f' ? 'f' : 'm'; syncStufen(S.data); persist(); }
+  if(e.target.id === 'sexSel'){ S.data.sex = e.target.value === 'f' ? 'f' : 'm'; persist(); }
 });
 $app.addEventListener('submit', async e => {
   e.preventDefault();
