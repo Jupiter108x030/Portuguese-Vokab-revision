@@ -440,7 +440,7 @@ function testReady(d){ const st = STUFEN[d.level]; return d.passed <= d.level &&
 const vocabUpTo = level => STUFEN.slice(0, level + 1).flatMap(st => st.vokabeln);
 /* Vokabeln, mit denen gerade gelernt wird: die eigene Stufe und alle vorherigen, nie höhere.
    S.level = angeklickte frühere Stufe, null = erreichte Stufe.
-   S.nurStufe = true: eine noch nicht silberne Stufe wurde angeklickt, dann kommen nur ihre eigenen Vokabeln */
+   S.nurStufe = true: eine Stufe wurde angeklickt (blau, silber oder gold), dann kommen nur ihre eigenen Vokabeln */
 const activeLevel = () => S.level === null ? data().level : Math.min(S.level, data().level);
 function scopeVocab(){ return S.nurStufe ? STUFEN[activeLevel()].vokabeln : vocabUpTo(activeLevel()); }
 /* Fehlervokabeln bis zur erreichten Stufe */
@@ -780,7 +780,7 @@ function viewChoice(){
   <div class="card">
     <div><h2>${name}</h2><p class="muted">Diese Stufe ist silber. Was möchtest du machen?</p><p class="small muted">Silber-Test bestanden am ${zeitText(ab - GOLD_WARTEZEIT)}</p></div>
     <div class="actions">
-      <button class="testbar" type="button" data-act="learnstufe" data-level="${l}"><span>Vokabeln normal lernen<small>Üben ohne Test, wie bisher.</small></span><span aria-hidden="true">›</span></button>
+      <button class="testbar" type="button" data-act="learnstufe" data-level="${l}"><span>Nur diese Stufe lernen<small>Üben ohne Test, nur mit den Vokabeln dieser Stufe.</small></span><span aria-hidden="true">›</span></button>
       <button class="testbar goldbar" type="button" data-act="goldtest" data-level="${l}" ${frei ? '' : 'disabled'}><span>Stufe „Gold“ freischalten<small>${frei ? `Test: jede Vokabel ${GOLD_RUNDEN}×, beim ${TEST_MAX_FEHLER}. Fehler ist er vorbei.` : `Erst 24 Stunden nach dem Silber-Test möglich. Frei ab ${zeitText(ab)} (noch ${restText(ab - Date.now())})`}</small></span>${frei ? '<span aria-hidden="true">›</span>' : ''}</button>
     </div>
     <button class="btn ghost" data-act="home">Zurück</button>
@@ -880,7 +880,7 @@ $app.addEventListener('click', e => {
   else if(act==='learn'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('learn'); }
   else if(act==='learnlevel' && goldReady(S.data, Number(t.dataset.level))){ S.choice = Number(t.dataset.level); S.view = 'choice'; render(); }
   else if(act==='goldtest') startTest(Number(t.dataset.level));
-  else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); S.level = l < S.data.level ? l : null; S.nurStufe = l >= S.data.passed; S.answers=[]; startQuiz('learn'); }
+  else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); S.level = l < S.data.level ? l : null; S.nurStufe = true; S.answers=[]; startQuiz('learn'); }
   else if(act==='wrongquiz'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('wrong'); }
   else if(act==='test') startTest();
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
