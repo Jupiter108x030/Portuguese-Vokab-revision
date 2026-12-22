@@ -19,7 +19,7 @@ const VOCAB_DATA = {
       { id: 112, pt: "obrigado",  pt_f: "obrigada", de: ["danke"] },
       { id: 113, pt: "por favor", de: ["bitte"] },
       { id: 114, pt: "casa",      de: ["haus", "wohnung"], g: "f" },
-      { id: 115, pt: "adeus",     de: ["auf wiedersehen"], g: "m" }
+      { id: 115, pt: "adeus",     de: ["auf wiedersehen", "tschüss"], g: "m" }
     ] },
     { name: "Stufe 2", vokabeln: [
       { id: 201, pt: "bom dia",   de: ["guten morgen", "guten tag"] },
@@ -28,12 +28,12 @@ const VOCAB_DATA = {
       { id: 204, pt: "sim",       de: ["ja"] },
       { id: 205, pt: "não",       de: ["nein"] },
       { id: 206, pt: "desculpa",  de: ["entschuldigung"] },
-      { id: 207, pt: "de nada",   de: ["gern geschehen"] },
+      { id: 207, pt: "de nada",   de: ["gerne"] },
       { id: 208, pt: "nome",      de: ["name"], g: "m" },
       { id: 209, pt: "água",      de: ["wasser"], g: "f" },
       { id: 210, pt: "pão",       de: ["brot"], g: "m" },
       { id: 211, pt: "café",      de: ["kaffee"], g: "m" },
-      { id: 212, pt: "um",        de: ["eins"] },
+      { id: 212, pt: "um",        de: ["eins", "ein"] },
       { id: 213, pt: "dois",      de: ["zwei"] },
       { id: 214, pt: "três",      de: ["drei"] },
       { id: 215, pt: "tudo bem",  de: ["alles gut"] }
