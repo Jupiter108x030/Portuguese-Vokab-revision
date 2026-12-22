@@ -203,11 +203,15 @@ const REGELN = {
   richtig2: [10,15],
   richtig3: [15,17],
   richtig4: [20,25],
-  richtig5: [30,50]   // 5-mal oder öfter richtig
+  richtig5: [40,75]   // 5-mal oder öfter richtig
 };
 const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
 /* PRIORITÄTEN: Wollen mehrere gleichzeitig drankommen, gewinnt die kleinere Zahl */
 const PRIO = { falsch:0, falsch1:0, richtig1:1, richtig2:1, neu:2, richtig3:3, richtig4:4, richtig5:5 };
+/* ZWEITE PRIORITÄT (Stufe): Bei gleich wichtigem Status haben höhere Stufen Vorrang vor niedrigeren.
+   Wird es eng, zählt jede höhere Stufe so, als wäre die Vokabel STUFEN_VORRANG Fragen früher fällig.
+   So kommen niedrige Stufen später, aber nie gar nicht mehr dran. */
+const STUFEN_VORRANG = 5;
 /* Nächster Status nach einer Antwort. Nach falsch + 2-mal richtig verlässt die Vokabel den Fehler-Speicher mit "2-mal richtig". */
 const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', richtig1:'richtig2', richtig2:'richtig3', richtig3:'richtig4', richtig4:'richtig5', richtig5:'richtig5' };
 /* Neue Vokabel alle 5 bis 10 Fragen: 5 ohne Fehlervokabeln, jede Fehlervokabel schiebt sie um 1 nach hinten */
@@ -446,14 +450,17 @@ const neuAbstand = fehler => Math.min(NEU_BIS, NEU_AB + NEU_PRO_FEHLER*fehler);
 /* Welche Vokabel kommt als Nächstes?
    1. Erlaubt sind alle, deren Abstand schon erreicht ist (ab), und eine neue, wenn ihr Abstand erreicht ist.
    2. Die Prioritäten (PRIO) werden von oben nach unten durchgegangen: Es bleiben nur Vokabeln übrig, bei denen
-      alle anderen dieser und der höheren Prioritäten ihren spätesten Zeitpunkt (bis) noch schaffen. Daraus wird zufällig gewählt.
-   3. Klappt das ab einer Priorität nicht mehr, kommt sofort deren dringendste Vokabel, die niedrigeren warten.
+      alle anderen dieser und der höheren Prioritäten ihren spätesten Zeitpunkt (bis) noch schaffen.
+      Davon kommt die mit dem wichtigsten Status, bei gleich wichtigem Status die aus der höchsten Stufe, bei Gleichstand zufällig.
+   3. Klappt das ab einer Priorität nicht mehr, kommt sofort deren dringendste Vokabel (Frist und Stufe zusammen, siehe STUFEN_VORRANG), die niedrigeren warten.
    Ausnahme: Nach 10 Fragen ohne neue Vokabel kommt garantiert eine neue, noch vor allen anderen.
    4. Ist gar keine erlaubt (zu wenige Vokabeln bekannt), kommt am Anfang eine neue, sonst die, deren Abstand am weitesten ist. */
 function nextLearn(){
   const d = data(), n = d.frage + 1, inScope = new Set(scopeVocab().map(v => v.id));
   const alle = eintraege(d).filter(e => inScope.has(e.id)), bekannt = alle.filter(e => e.status !== 'neu');
-  const frisch = alle.find(e => e.status === 'neu');
+  const stufeVon = {}; STUFEN.forEach((st, i) => st.vokabeln.forEach(v => { stufeVon[v.id] = i; }));
+  const stufe = e => stufeVon[e.id];
+  const frisch = alle.filter(e => e.status === 'neu').reduce((a,b) => !a || stufe(b) > stufe(a) ? b : a, null); // neue zuerst aus der höchsten Stufe
   const wort = e => VOCAB.find(v => v.id === e.id);
   if(!bekannt.length) return frisch ? wort(frisch) : null;
   if(frisch && n >= d.letzteNeu + NEU_BIS) return wort(frisch); // Garantie: spätestens die 10. Frage nach der letzten neuen ist wieder eine neue
@@ -475,16 +482,21 @@ function nextLearn(){
     const g = liste.map(j => 1 / (1 + Math.max(0, j.bis - n)) + Math.max(0, n - j.bis)); let z = Math.random() * g.reduce((a,b) => a+b, 0);
     return liste.find((j,i) => (z -= g[i]) < 0) || liste[liste.length-1];
   };
+  const dringend = j => j.bis - STUFEN_VORRANG * stufe(j.e); // kleiner = kommt früher
   let gut = erlaubt;
   for(let p = 0; p <= 5; p++){
     const liste = jobs.filter(j => j.prio <= p || j.e === frisch), // der Platz für die garantierte neue ist immer eingeplant
       weiter = gut.filter(x => passt(x, liste));
     if(!weiter.length){
-      gut.sort((a,b) => (a.prio === p ? 0 : 1)-(b.prio === p ? 0 : 1) || a.prio-b.prio || a.bis-b.bis);
+      gut.sort((a,b) => (a.prio === p ? 0 : 1)-(b.prio === p ? 0 : 1) || a.prio-b.prio || dringend(a)-dringend(b));
       return wort(gut[0].e);
     }
     gut = weiter;
   }
+  const besterStatus = Math.min(...gut.map(j => j.prio)); // Priorität 1: Status
+  gut = gut.filter(j => j.prio === besterStatus);
+  const hoechsteStufe = Math.max(...gut.map(j => stufe(j.e))); // Priorität 2: Stufe
+  gut = gut.filter(j => stufe(j.e) === hoechsteStufe);
   return wort(zieh(gut).e);
 }
 function nextWrong(){
