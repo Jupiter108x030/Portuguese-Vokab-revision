@@ -30,7 +30,7 @@ body{
   padding-left:max(16px,env(safe-area-inset-left,0px));
   padding-right:max(16px,env(safe-area-inset-right,0px));
 }
-.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:20px;min-width:0}
+.wrap{max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:20px;min-width:0}
 h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;line-height:1.15}
 h1{font-size:1.9rem}
 h2{font-size:1.4rem}
@@ -138,8 +138,8 @@ label{font-weight:500;font-size:.9rem}
 .actions{display:flex;flex-direction:column;gap:10px}
 
 .gen{font-family:var(--font-body,inherit);font-weight:600;font-size:.45em;color:var(--blue);margin-left:.35em;vertical-align:baseline}
-.zeichen{display:flex;flex-wrap:wrap;gap:6px}
-.zeichen button{appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--blue-dark);border-radius:8px;min-width:40px;height:40px;padding:0;font:600 1.05rem var(--font-body);cursor:pointer}
+.zeichen{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+.zeichen button{appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--blue-dark);border-radius:8px;min-width:0;height:40px;padding:0;font:600 1.05rem var(--font-body);cursor:pointer}
 .zeichen button:hover{background:var(--blue-soft)}
 .result .gen{font-size:.85em;color:inherit}
 .person{font-size:max(.45em,.75rem);white-space:nowrap}
@@ -177,6 +177,7 @@ label{font-weight:500;font-size:.9rem}
 .chip .st.bad{color:var(--bad)}
 .chip.miss{background:#fff;color:var(--muted)}
 @media (max-width:560px){.stage{--n:38px;column-gap:8px;row-gap:14px}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:640px){.zeichen{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
