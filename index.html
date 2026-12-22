@@ -186,7 +186,14 @@ label{font-weight:500;font-size:.9rem}
    const FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", projectId:"...", appId:"..." };
    Solange hier null steht, läuft die Seite im Testmodus: Konten nur in diesem Browser, kein E-Mail-Versand.
    ===================================================================== */
-const FIREBASE_CONFIG = window.PV_FIREBASE_CONFIG || null;
+const FIREBASE_CONFIG = { 
+  apiKey: "AIzaSyB6CQH3VL1xItg1oRYriVC2b1NFd_QQZpM",
+  authDomain: "portuguese-vokab.firebaseapp.com",
+  projectId: "portuguese-vokab",
+  storageBucket: "portuguese-vokab.firebasestorage.app",
+  messagingSenderId: "568642010295",
+  appId: "1:568642010295:web:26e69acf3f3a97dc4be132"
+};
 const USE_FB = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 const FB_VERSION = '10.12.2';
 
