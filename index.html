@@ -138,6 +138,7 @@ label{font-weight:500;font-size:.9rem}
 .actions{display:flex;flex-direction:column;gap:10px}
 
 .gen{font-family:var(--font-body,inherit);font-weight:600;font-size:.45em;color:var(--blue);margin-left:.35em;vertical-align:baseline}
+.person{font-size:max(.45em,.75rem);white-space:nowrap}
 .word{font-family:var(--font-head);font-weight:700;font-size:2.3rem;color:var(--blue-dark);overflow-wrap:anywhere}
 .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .bars{display:flex;flex-direction:column;gap:10px}
@@ -246,6 +247,7 @@ async function hashPw(pw, salt){
 }
 function newSalt(){ const a = new Uint8Array(16); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256)); return hex(a); }
 const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?'maskulin':'feminin'}">${v.g}</span>` : '';
+const person = v => v.p ? ` <span class="gen person">${esc(v.p)}</span>` : ''; // nur Personalpronomen, z. B. 1. P. Sg.
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => s.trim().toLowerCase().replace(/\s+/g,' ');
@@ -710,8 +712,8 @@ function viewProgress(){
   const levels = STUFEN.filter(st => st.vokabeln.length);
   const chips = (list, got) => list.length
     ? `<div class="chips">${list.map(v => got
-        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)} ${esc(v.de.join(', '))} <small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small></span>`
-        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)} <small>${STATUS_TEXT.neu}</small></span>`).join('')}</div>`
+        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} ${esc(v.de.join(', '))} <small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small></span>`
+        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} <small>${STATUS_TEXT.neu}</small></span>`).join('')}</div>`
     : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
   const sections = levels.map(st => {
     const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id));
@@ -772,7 +774,7 @@ function viewQuiz(){
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? 'nur ' : '') + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
-    <div><div class="word">${esc(ptOf(v))}${gen(v)}</div><p class="muted">${n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
+    <div><div class="word">${esc(ptOf(v))}${gen(v)}${person(v)}</div><p class="muted">${n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
     <div class="bars" id="bars">${bars}</div>
     ${result}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">Weiter</button>` : `<button class="btn" data-act="check">Prüfen</button>`}
@@ -811,7 +813,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>Nicht bestanden</h2><p class="muted">Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.</p></div>
-    <div class="result bad">${esc(ptOf(v))}: ${esc(v.de.join(', '))}<small>Deine Antwort: ${esc(S.answers.filter(a => a.trim()).join(', ') || 'leer')}</small></div>
+    <div class="result bad">${esc(ptOf(v))}${person(v)}: ${esc(v.de.join(', '))}<small>Deine Antwort: ${esc(S.answers.filter(a => a.trim()).join(', ') || 'leer')}</small></div>
     <p class="muted">${t.gold ? `${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.` : `Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">Fehler jetzt üben</button><button class="btn ghost" data-act="home">Zur Übersicht</button></div>
   </div>`;
@@ -823,7 +825,7 @@ function viewWrongs(){
   const items = ids.map(id => {
     const v = VOCAB.find(x=>x.id===id), s = eintrag(d, id).status === 'falsch1' ? 1 : 0;
     const pips = Array.from({length:NEEDED},(_,i)=>`<span class="pip ${i<s?'on':''}"></span>`).join('');
-    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}</div><div class="small muted">${esc(v.de.join(', '))}</div></div>
+    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}${person(v)}</div><div class="small muted">${esc(v.de.join(', '))}</div></div>
       <div class="pips" title="${s} von ${NEEDED} richtig in Folge">${pips}</div></div>`;
   }).join('');
   return `${topbar()}
