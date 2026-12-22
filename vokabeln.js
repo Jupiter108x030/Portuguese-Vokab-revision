@@ -1,7 +1,7 @@
 // Nur Vokabeln: 10 Stufen mit je genau 15 Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
-// p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês stehen mit der Verbform der 3. Person.
+// p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
 const VOCAB_DATA = {
   stufen: [
@@ -10,10 +10,10 @@ const VOCAB_DATA = {
       { id: 102, pt: "tu",        de: ["du"], p: "2. P. Sg." },
       { id: 103, pt: "ele",       de: ["er"], g: "m", p: "3. P. Sg." },
       { id: 104, pt: "ela",       de: ["sie"], g: "f", p: "3. P. Sg." },
-      { id: 105, pt: "você",      de: ["du", "sie"], p: "3. P. Sg." },
+      { id: 105, pt: "você",      de: ["du", "sie"], p: "2. P. Sg." },
       { id: 106, pt: "nós",       de: ["wir"], p: "1. P. Pl." },
       { id: 107, pt: "vós",       de: ["ihr"], p: "2. P. Pl." },
-      { id: 108, pt: "vocês",     de: ["ihr", "sie"], p: "3. P. Pl." },
+      { id: 108, pt: "vocês",     de: ["ihr", "sie"], p: "2. P. Pl." },
       { id: 109, pt: "eles",      de: ["sie"], g: "m", p: "3. P. Pl." },
       { id: 110, pt: "elas",      de: ["sie"], g: "f", p: "3. P. Pl." },
       { id: 111, pt: "olá",       de: ["hallo"] },
