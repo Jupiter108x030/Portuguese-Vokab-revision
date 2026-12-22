@@ -30,7 +30,7 @@ body{
   padding-left:max(16px,env(safe-area-inset-left,0px));
   padding-right:max(16px,env(safe-area-inset-right,0px));
 }
-.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:20px;min-width:0}
+.wrap{max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:20px;min-width:0}
 h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;line-height:1.15}
 h1{font-size:1.9rem}
 h2{font-size:1.4rem}
@@ -138,6 +138,10 @@ label{font-weight:500;font-size:.9rem}
 .actions{display:flex;flex-direction:column;gap:10px}
 
 .gen{font-family:var(--font-body,inherit);font-weight:600;font-size:.45em;color:var(--blue);margin-left:.35em;vertical-align:baseline}
+.zeichen{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+.zeichen button{appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--blue-dark);border-radius:8px;min-width:0;height:40px;padding:0;font:600 1.05rem var(--font-body);cursor:pointer}
+.zeichen button:hover{background:var(--blue-soft)}
+.result .gen{font-size:.85em;color:inherit}
 .person{font-size:max(.45em,.75rem);white-space:nowrap}
 .word{font-family:var(--font-head);font-weight:700;font-size:2.3rem;color:var(--blue-dark);overflow-wrap:anywhere}
 .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
@@ -173,6 +177,7 @@ label{font-weight:500;font-size:.9rem}
 .chip .st.bad{color:var(--bad)}
 .chip.miss{background:#fff;color:var(--muted)}
 @media (max-width:560px){.stage{--n:38px;column-gap:8px;row-gap:14px}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -224,6 +229,13 @@ const STUFEN_VORRANG = 5;
 const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', richtig1:'richtig2', richtig2:'richtig3', richtig3:'richtig4', richtig4:'richtig5', richtig5:'richtig5' };
 /* Neue Vokabel alle 5 bis 10 Fragen: 5 ohne Fehlervokabeln, jede Fehlervokabel schiebt sie um 1 nach hinten */
 const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
+/* ABFRAGERICHTUNG: Welche Vokabel drankommt, entscheiden nur die Regeln oben. Erst danach wird die Richtung gewählt.
+   Das zählt für jede Vokabel einzeln: Von je RICHTUNG_BLOCK Abfragen derselben Vokabel geht genau eine, zufällig ausgeloste,
+   vom Deutschen ins Portugiesische, die anderen vom Portugiesischen ins Deutsche.
+   Beim allerersten Mal wird eine neue Vokabel immer vom Portugiesischen ins Deutsche abgefragt, das zählt im ersten Block mit. Der Abstand zwischen den Abfragen ist egal.
+   Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest) und zählen hier nicht mit. */
+const RICHTUNG_BLOCK = 4;
+const SONDERZEICHEN = ['á','â','ã','à','é','ê','í','ó','ô','õ','ú','ç'];
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
 const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -250,7 +262,8 @@ const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?'maskulin':'femini
 const person = v => v.p ? ` <span class="gen person">${esc(v.p)}</span>` : ''; // nur Personalpronomen, z. B. 1. P. Sg.
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => s.trim().toLowerCase().replace(/\s+/g,' ');
+const norm = s => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+const ohneAkzent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
 function blankData(){ return fixData(null); }
 function fixData(d){
@@ -265,6 +278,7 @@ function fixData(d){
      zuletzt       Nummer der Frage, bei der sie zuletzt dran war
      ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
      richtig, falsch   wie oft insgesamt richtig und falsch
+     ausPt, ausDe  wie oft aus dem Portugiesischen und aus dem Deutschen abgefragt (ohne Tests)
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
 function baueOrdner(d){
@@ -273,11 +287,11 @@ function baueOrdner(d){
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
-    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0 };
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0 };
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
       e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
@@ -404,7 +418,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
+const S = { nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -526,46 +540,80 @@ function startQuiz(mode){
 /* ---------- Stufentest ----------
    Jede Vokabel der Stufe kommt TEST_RUNDEN-mal in zufälliger Reihenfolge.
    Gold-Test (nur für silberne Stufen): gleiche Regeln, aber GOLD_RUNDEN-mal pro Vokabel.
-   1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran.
+   Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test wird die dritte Frage 50/50 ausgelost.
+   Welche Richtung zuerst kommt, ist zufällig, aber immer bei der Hälfte der Vokabeln anders herum, also nie bei allen gleich.
+   1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran, wieder einmal pro Richtung.
    2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
 const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
 const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
+const mischen = liste => { const l = [...liste]; for(let i = l.length - 1; i > 0; i--){ const j = rnd(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+/* Richtungen für n Fragen zu einer Vokabel: abwechselnd ab der ersten, eine überzählige letzte wird 50/50 ausgelost */
+function testRichtungen(n, erste){
+  const zweite = erste === 'de' ? 'pt' : 'de';
+  return Array.from({ length:n }, (_, i) => i === n - 1 && n % 2 ? (Math.random() < 0.5 ? 'de' : 'pt') : i % 2 ? zweite : erste);
+}
 function startTest(goldLevel){
   const d = data(), gold = goldLevel != null, level = gold ? goldLevel : d.level;
   if(gold && goldReady(d, level) && !goldErlaubt(d, level)){ render(); return; } // 24 Stunden noch nicht um
   if(gold ? !goldReady(d, level) : !testReady(d)) return;
-  const left = {}; STUFEN[level].vokabeln.forEach(v => { left[v.id] = gold ? GOLD_RUNDEN : TEST_RUNDEN; });
+  const left = {}, start = rnd(0, 1); // left[id] = Richtungen der Fragen, die zu dieser Vokabel noch kommen
+  mischen(STUFEN[level].vokabeln).forEach((v, i) => { left[v.id] = testRichtungen(gold ? GOLD_RUNDEN : TEST_RUNDEN, (i + start) % 2 ? 'de' : 'pt'); });
   S.test = { level, gold, left, errors:0, over:false, passed:false };
   S.mode = 'test'; S.level = null; S.nurStufe = false; S.view = 'quiz'; S.answers = []; S.lastId = null;
   pickNext();
 }
-const testLeft = () => Object.values(S.test.left).reduce((a,b) => a+b, 0);
+const testLeft = () => Object.values(S.test.left).reduce((a,b) => a + b.length, 0);
 /* Zufällig, aber möglichst nie dieselbe Vokabel zweimal direkt nacheinander */
 function nextTest(){
   const left = S.test.left, total = testLeft();
-  const ids = Object.keys(left).map(Number).filter(id => left[id] > 0);
+  const ids = Object.keys(left).map(Number).filter(id => left[id].length);
   let pool = ids.filter(id => id !== S.lastId); if(!pool.length) pool = ids;
-  const must = pool.find(id => left[id]*2 > total);
+  const must = pool.find(id => left[id].length*2 > total);
   const id = must !== undefined ? must : pool[Math.floor(Math.random()*pool.length)];
   return VOCAB.find(v => v.id === id) || null;
 }
 function applyTest(correct){
   const t = S.test, d = data(), id = S.item.id;
-  t.left[id]--;
+  t.left[id].shift();
   if(!correct){
     t.errors++;
     if(t.errors >= TEST_MAX_FEHLER){ t.over = true; return; }
-    t.left[id] += TEST_EXTRA;
+    t.left[id].push(...testRichtungen(TEST_EXTRA, rnd(0, 1) ? 'de' : 'pt'));
     S.msg = `Diese Vokabel kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Vokabel, und der Test ist vorbei.`;
   }
   if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
+/* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch.
+   War im laufenden Block noch keine aus dem Deutschen, ist jede der übrigen Abfragen gleich wahrscheinlich, die letzte also sicher */
+function waehleRichtung(id){
+  const { status, ausPt, ausDe } = eintrag(data(), id), n = ausPt + ausDe;
+  if(status === 'neu') return 'pt'; // zum ersten Mal
+  if(ausDe > Math.floor(n / RICHTUNG_BLOCK)) return 'pt';
+  return Math.random() < 1 / (RICHTUNG_BLOCK - n % RICHTUNG_BLOCK) ? 'de' : 'pt';
+}
 function pickNext(){
   if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
   S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
-  S.checked = false; S.msg=''; render();
+  if(S.item) S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung(S.item.id);
+  S.checked = false; S.msg=''; S.hinweis=''; render();
+}
+/* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „você“ bei „du“).
+   Alle Akzente müssen stimmen, sonst ist die Antwort falsch. Lag es nur daran, sagt das der Hinweis. */
+function evaluatePt(answer){
+  const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer), ziel = ptOf(v);
+  if(!n) return false;
+  const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!v.p || x.g === v.g || !x.g || !v.g) && v.de.every(w => x.de.includes(w)));
+  const moeglich = [v, ...auchRichtig], treffer = moeglich.find(x => norm(ptOf(x)) === n);
+  if(!treffer){
+    const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
+    if(fast) S.hinweis = `Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`;
+    return false;
+  }
+  if(treffer !== v) S.hinweis = `Gesucht war „${ziel}“, „${ptOf(treffer)}“ passt hier aber auch.`;
+  return true;
 }
 function evaluate(answers){
+  if(S.richtung === 'de') return answers.map(evaluatePt);
   const targets = VOCAB.find(v=>v.id===S.item.id).de.map(norm);
   const used = new Set();
   return answers.map(a => {
@@ -578,6 +626,7 @@ function evaluate(answers){
 function applyResult(correct){
   const d = data(), id = S.item.id;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
+  if(S.mode !== 'test') e[S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
   if(learn){
     d.frage++; // nur beim normalen Lernen läuft der Fragen-Zähler weiter
     if(e.status === 'neu') d.letzteNeu = d.frage;
@@ -762,20 +811,21 @@ function viewQuiz(){
     const text = S.mode === 'learn' ? 'Du hast alle Vokabeln durch. Im Fehler-Speicher bleiben nur die falschen.' : 'Dein Fehler-Speicher ist leer. Stark!';
     return `${topbar()}<div class="card"><h2>${modeName}</h2><p class="empty">${text}</p><button class="btn" data-act="home">Zur Übersicht</button></div>`;
   }
-  const v = VOCAB.find(x => x.id === S.item.id), n = v.de.length;
-  const bars = v.de.map((_,i) => `<input class="bar" id="a${i}" data-i="${i}" placeholder="Übersetzung ${i+1}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[i]||'')}">`).join('');
+  const v = VOCAB.find(x => x.id === S.item.id), n = v.de.length, ausDe = S.richtung === 'de';
+  const bars = ausDe ? `<input class="bar" id="a0" data-i="0" lang="pt" placeholder="Auf Portugiesisch" aria-label="Auf Portugiesisch" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[0]||'')}">` : v.de.map((_,i) => `<input class="bar" id="a${i}" data-i="${i}" placeholder="Übersetzung ${i+1}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[i]||'')}">`).join('');
   let result = '';
   if(S.checked){
     result = S.correct
-      ? `<div class="result ok">Richtig!</div>`
-      : `<div class="result bad">Nicht ganz. Richtig wäre: ${esc(v.de.join(', '))}<small>${esc(S.msg)}</small></div>`;
+      ? `<div class="result ok">Richtig!${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
+      : `<div class="result bad">Nicht ganz. Richtig wäre: ${ausDe ? esc(ptOf(v)) + gen(v) : esc(v.de.join(', '))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
   }
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? 'nur ' : '') + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
-    <div><div class="word">${esc(ptOf(v))}${gen(v)}${person(v)}</div><p class="muted">${n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
+    <div><p class="eyebrow">${ausDe ? 'Deutsch → Portugiesisch' : 'Portugiesisch → Deutsch'}</p><div class="word">${ausDe ? esc(v.de.join(', ')) + (v.p ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div><p class="muted">${ausDe ? 'Wie heißt das auf Portugiesisch?' : n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
     <div class="bars" id="bars">${bars}</div>
+    ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="Sonderzeichen einfügen">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">Weiter</button>` : `<button class="btn" data-act="check">Prüfen</button>`}
     <p class="note">${S.mode==='test' ? (testLeft() === 1 ? 'Noch 1 Frage im Test.' : `Noch ${testLeft()} Fragen im Test.`) : S.mode==='learn' ? (testReady(d) ? `Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.` : left > 0 ? `Noch ${left} neue Vokabeln.` : 'Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.') : `Noch ${left} Vokabeln im Fehler-Speicher.`}</p>
@@ -813,7 +863,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>Nicht bestanden</h2><p class="muted">Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.</p></div>
-    <div class="result bad">${esc(ptOf(v))}${person(v)}: ${esc(v.de.join(', '))}<small>Deine Antwort: ${esc(S.answers.filter(a => a.trim()).join(', ') || 'leer')}</small></div>
+    <div class="result bad">${S.richtung === 'de' ? `${esc(v.de.join(', '))}${person(v)}: ${esc(ptOf(v))}` : `${esc(ptOf(v))}${person(v)}: ${esc(v.de.join(', '))}`}<small>Deine Antwort: ${esc(S.answers.filter(a => a.trim()).join(', ') || 'leer')}</small></div>
     <p class="muted">${t.gold ? `${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.` : `Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">Fehler jetzt üben</button><button class="btn ghost" data-act="home">Zur Übersicht</button></div>
   </div>`;
@@ -894,9 +944,12 @@ $app.addEventListener('click', e => {
   else if(act==='test') startTest();
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
   else if(act==='progress'){ S.view='progress'; render(); }
+  else if(act==='zeichen'){ const f = document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
   else if(act==='check') doCheck();
   else if(act==='next'){ S.answers=[]; pickNext(); }
 });
+/* Sonderzeichen-Tasten nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
+$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen]')) e.preventDefault(); });
 $app.addEventListener('keydown', e => {
   if(!e.target.classList.contains('bar') || S.view!=='quiz') return;
   const i = Number(e.target.dataset.i), nxt = document.getElementById('a'+(i+1));
