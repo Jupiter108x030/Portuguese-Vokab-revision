@@ -595,18 +595,18 @@ function pickNext(){
   S.checked = false; S.msg=''; S.hinweis=''; render();
 }
 /* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „você“ bei „du“).
-   Fehlende oder falsche Akzente zählen als richtig mit Hinweis, außer es gibt mehrere solche Wörter (avó und avô). */
+   Alle Akzente müssen stimmen, sonst ist die Antwort falsch. Lag es nur daran, sagt das der Hinweis. */
 function evaluatePt(answer){
   const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer), ziel = ptOf(v);
   if(!n) return false;
   const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!v.p || x.g === v.g || !x.g || !v.g) && v.de.every(w => x.de.includes(w)));
-  const treffer = [v, ...auchRichtig].find(x => norm(ptOf(x)) === n)
-    || [v, ...auchRichtig].find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n) && VOCAB.filter(y => ohneAkzent(norm(ptOf(y))) === ohneAkzent(n)).length === 1);
-  if(!treffer) return false;
-  const wort = ptOf(treffer), hinweise = [];
-  if(norm(wort) !== n) hinweise.push(`Achte auf die Akzente: ${wort}`);
-  if(treffer !== v) hinweise.push(`Gesucht war „${ziel}“, „${wort}“ passt hier aber auch.`);
-  S.hinweis = hinweise.join(' · ');
+  const moeglich = [v, ...auchRichtig], treffer = moeglich.find(x => norm(ptOf(x)) === n);
+  if(!treffer){
+    const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
+    if(fast) S.hinweis = `Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`;
+    return false;
+  }
+  if(treffer !== v) S.hinweis = `Gesucht war „${ziel}“, „${ptOf(treffer)}“ passt hier aber auch.`;
   return true;
 }
 function evaluate(answers){
@@ -814,7 +814,7 @@ function viewQuiz(){
   if(S.checked){
     result = S.correct
       ? `<div class="result ok">Richtig!${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
-      : `<div class="result bad">Nicht ganz. Richtig wäre: ${ausDe ? esc(ptOf(v)) + gen(v) : esc(v.de.join(', '))}<small>${esc(S.msg)}</small></div>`;
+      : `<div class="result bad">Nicht ganz. Richtig wäre: ${ausDe ? esc(ptOf(v)) + gen(v) : esc(v.de.join(', '))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
   }
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
