@@ -203,7 +203,7 @@ const REGELN = {
   richtig2: [10,15],
   richtig3: [15,17],
   richtig4: [20,25],
-  richtig5: [40,75]   // 5-mal oder öfter richtig
+  richtig5: [40,Infinity] // 5-mal oder öfter richtig: frühestens nach 40 Fragen, nach oben kein Limit
 };
 const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
 /* PRIORITÄTEN: Wollen mehrere gleichzeitig drankommen, gewinnt die kleinere Zahl */
@@ -216,7 +216,6 @@ const STUFEN_VORRANG = 5;
 const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', richtig1:'richtig2', richtig2:'richtig3', richtig3:'richtig4', richtig4:'richtig5', richtig5:'richtig5' };
 /* Neue Vokabel alle 5 bis 10 Fragen: 5 ohne Fehlervokabeln, jede Fehlervokabel schiebt sie um 1 nach hinten */
 const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
-const START_VOKABELN = REGELN.richtig1[0]; // mit weniger bekannten Vokabeln ist dieser Abstand nicht möglich, deshalb kommen die ersten schneller
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
 const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -454,7 +453,9 @@ const neuAbstand = fehler => Math.min(NEU_BIS, NEU_AB + NEU_PRO_FEHLER*fehler);
       Davon kommt die mit dem wichtigsten Status, bei gleich wichtigem Status die aus der höchsten Stufe, bei Gleichstand zufällig.
    3. Klappt das ab einer Priorität nicht mehr, kommt sofort deren dringendste Vokabel (Frist und Stufe zusammen, siehe STUFEN_VORRANG), die niedrigeren warten.
    Ausnahme: Nach 10 Fragen ohne neue Vokabel kommt garantiert eine neue, noch vor allen anderen.
-   4. Ist gar keine erlaubt (zu wenige Vokabeln bekannt), kommt am Anfang eine neue, sonst die, deren Abstand am weitesten ist. */
+   5-mal richtige haben keine Frist: Sie kommen frühestens nach 40 Fragen und nur, wenn gerade nichts Wichtigeres erlaubt ist.
+   4. Ist gar keine erlaubt, kommt als Ausnahme eine neue, auch vor ihrem Abstand. Nur wenn es keine neue mehr gibt,
+      kommt die, deren Abstand am weitesten ist. */
 function nextLearn(){
   const d = data(), n = d.frage + 1, inScope = new Set(scopeVocab().map(v => v.id));
   const alle = eintraege(d).filter(e => inScope.has(e.id)), bekannt = alle.filter(e => e.status !== 'neu');
@@ -468,21 +469,21 @@ function nextLearn(){
   if(frisch) jobs.push({ e:frisch, ab:d.letzteNeu + neuAbstand(bekannt.filter(istFehler).length), bis:d.letzteNeu + NEU_BIS, prio:PRIO.neu });
   const erlaubt = jobs.filter(j => j.ab <= n);
   if(!erlaubt.length){
-    if(frisch && bekannt.length < START_VOKABELN) return wort(frisch);
+    if(frisch) return wort(frisch); // Ausnahme: lieber eine neue als eine bekannte zu früh
     const weite = e => (n - e.zuletzt) / REGELN[e.status][0];
     const pool = bekannt.filter(e => e.id !== S.lastId), ruhig = pool.filter(e => !istFehler(e));
     return wort((ruhig.length ? ruhig : pool.length ? pool : bekannt).reduce((a,b) => weite(b) > weite(a) ? b : a));
   }
   /* Schaffen es alle anderen noch rechtzeitig, wenn x jetzt drankommt? */
   const passt = (x, liste) => {
-    const fristen = liste.filter(j => j !== x).map(j => j.bis).sort((a,b) => a-b);
+    const fristen = liste.filter(j => j !== x && j.bis !== Infinity).map(j => j.bis).sort((a,b) => a-b);
     return fristen.every((f,i) => f >= n + 1 + i);
   };
   const zieh = liste => { // zufällig, näher an der Frist = wahrscheinlicher
     const g = liste.map(j => 1 / (1 + Math.max(0, j.bis - n)) + Math.max(0, n - j.bis)); let z = Math.random() * g.reduce((a,b) => a+b, 0);
     return liste.find((j,i) => (z -= g[i]) < 0) || liste[liste.length-1];
   };
-  const dringend = j => j.bis - STUFEN_VORRANG * stufe(j.e); // kleiner = kommt früher
+  const dringend = j => (j.bis === Infinity ? j.ab : j.bis) - STUFEN_VORRANG * stufe(j.e); // kleiner = kommt früher, ohne Frist zählt die Wartezeit
   let gut = erlaubt;
   for(let p = 0; p <= 5; p++){
     const liste = jobs.filter(j => j.prio <= p || j.e === frisch), // der Platz für die garantierte neue ist immer eingeplant
@@ -495,6 +496,8 @@ function nextLearn(){
   }
   const besterStatus = Math.min(...gut.map(j => j.prio)); // Priorität 1: Status
   gut = gut.filter(j => j.prio === besterStatus);
+  /* Ohne Frist (5-mal richtig): am längsten wartende zuerst, höhere Stufen mit Vorsprung. So bleibt keine niedrige Stufe für immer liegen */
+  if(gut[0].bis === Infinity) return wort(gut.reduce((a,b) => dringend(b) < dringend(a) ? b : a).e);
   const hoechsteStufe = Math.max(...gut.map(j => stufe(j.e))); // Priorität 2: Stufe
   gut = gut.filter(j => stufe(j.e) === hoechsteStufe);
   return wort(zieh(gut).e);
