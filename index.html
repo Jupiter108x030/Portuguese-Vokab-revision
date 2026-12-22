@@ -230,7 +230,8 @@ const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', ric
 const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
 /* ABFRAGERICHTUNG: Welche Vokabel drankommt, entscheiden nur die Regeln oben. Erst danach wird die Richtung gewählt:
    mit ANTEIL_DE Wahrscheinlichkeit vom Deutschen ins Portugiesische, sonst vom Portugiesischen ins Deutsche.
-   Über alle Antworten eines Kontos weicht der Anteil höchstens um MAX_ABWEICHUNG ab (bei unter 20 Antworten um höchstens 1 Frage). */
+   Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest).
+   Über alle diese Antworten eines Kontos weicht der Anteil höchstens um MAX_ABWEICHUNG ab (bei unter 20 Antworten um höchstens 1 Frage). */
 const ANTEIL_DE = 0.25, MAX_ABWEICHUNG = 0.05;
 const SONDERZEICHEN = ['á','â','ã','à','é','ê','í','ó','ô','õ','ú','ç'];
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
@@ -267,7 +268,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  const rz = k => Math.max(0, Math.floor(Number((d.richtung || {})[k])) || 0); // beantwortete Fragen je Richtung: pt = aus dem Portugiesischen, de = aus dem Deutschen
+  const rz = k => Math.max(0, Math.floor(Number((d.richtung || {})[k])) || 0); // beantwortete Fragen je Richtung, ohne Tests: pt = aus dem Portugiesischen, de = aus dem Deutschen
   return { gold, richtung:{ pt:rz('pt'), de:rz('de') }, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0) }, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
@@ -537,36 +538,45 @@ function startQuiz(mode){
 /* ---------- Stufentest ----------
    Jede Vokabel der Stufe kommt TEST_RUNDEN-mal in zufälliger Reihenfolge.
    Gold-Test (nur für silberne Stufen): gleiche Regeln, aber GOLD_RUNDEN-mal pro Vokabel.
-   1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran.
+   Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test wird die dritte Frage 50/50 ausgelost.
+   Welche Richtung zuerst kommt, ist zufällig, aber immer bei der Hälfte der Vokabeln anders herum, also nie bei allen gleich.
+   1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran, wieder einmal pro Richtung.
    2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
 const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
 const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
+const mischen = liste => { const l = [...liste]; for(let i = l.length - 1; i > 0; i--){ const j = rnd(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+/* Richtungen für n Fragen zu einer Vokabel: abwechselnd ab der ersten, eine überzählige letzte wird 50/50 ausgelost */
+function testRichtungen(n, erste){
+  const zweite = erste === 'de' ? 'pt' : 'de';
+  return Array.from({ length:n }, (_, i) => i === n - 1 && n % 2 ? (Math.random() < 0.5 ? 'de' : 'pt') : i % 2 ? zweite : erste);
+}
 function startTest(goldLevel){
   const d = data(), gold = goldLevel != null, level = gold ? goldLevel : d.level;
   if(gold && goldReady(d, level) && !goldErlaubt(d, level)){ render(); return; } // 24 Stunden noch nicht um
   if(gold ? !goldReady(d, level) : !testReady(d)) return;
-  const left = {}; STUFEN[level].vokabeln.forEach(v => { left[v.id] = gold ? GOLD_RUNDEN : TEST_RUNDEN; });
+  const left = {}, start = rnd(0, 1); // left[id] = Richtungen der Fragen, die zu dieser Vokabel noch kommen
+  mischen(STUFEN[level].vokabeln).forEach((v, i) => { left[v.id] = testRichtungen(gold ? GOLD_RUNDEN : TEST_RUNDEN, (i + start) % 2 ? 'de' : 'pt'); });
   S.test = { level, gold, left, errors:0, over:false, passed:false };
   S.mode = 'test'; S.level = null; S.nurStufe = false; S.view = 'quiz'; S.answers = []; S.lastId = null;
   pickNext();
 }
-const testLeft = () => Object.values(S.test.left).reduce((a,b) => a+b, 0);
+const testLeft = () => Object.values(S.test.left).reduce((a,b) => a + b.length, 0);
 /* Zufällig, aber möglichst nie dieselbe Vokabel zweimal direkt nacheinander */
 function nextTest(){
   const left = S.test.left, total = testLeft();
-  const ids = Object.keys(left).map(Number).filter(id => left[id] > 0);
+  const ids = Object.keys(left).map(Number).filter(id => left[id].length);
   let pool = ids.filter(id => id !== S.lastId); if(!pool.length) pool = ids;
-  const must = pool.find(id => left[id]*2 > total);
+  const must = pool.find(id => left[id].length*2 > total);
   const id = must !== undefined ? must : pool[Math.floor(Math.random()*pool.length)];
   return VOCAB.find(v => v.id === id) || null;
 }
 function applyTest(correct){
   const t = S.test, d = data(), id = S.item.id;
-  t.left[id]--;
+  t.left[id].shift();
   if(!correct){
     t.errors++;
     if(t.errors >= TEST_MAX_FEHLER){ t.over = true; return; }
-    t.left[id] += TEST_EXTRA;
+    t.left[id].push(...testRichtungen(TEST_EXTRA, rnd(0, 1) ? 'de' : 'pt'));
     S.msg = `Diese Vokabel kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Vokabel, und der Test ist vorbei.`;
   }
   if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
@@ -581,7 +591,7 @@ function waehleRichtung(){
 function pickNext(){
   if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
   S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
-  S.richtung = waehleRichtung();
+  S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung();
   S.checked = false; S.msg=''; S.hinweis=''; render();
 }
 /* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „você“ bei „du“).
@@ -612,7 +622,7 @@ function evaluate(answers){
 }
 function applyResult(correct){
   const d = data(), id = S.item.id;
-  d.richtung[S.richtung]++;
+  if(S.mode !== 'test') d.richtung[S.richtung]++;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
   if(learn){
     d.frage++; // nur beim normalen Lernen läuft der Fragen-Zähler weiter
