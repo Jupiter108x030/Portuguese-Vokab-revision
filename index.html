@@ -395,7 +395,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
+const S = { nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -439,9 +439,10 @@ function checkAufstieg(d){ d.level = Math.max(0, Math.min(d.passed, STUFEN.filte
 function testReady(d){ const st = STUFEN[d.level]; return d.passed <= d.level && st.vokabeln.length > 0 && knownIn(st, d) === st.vokabeln.length; }
 const vocabUpTo = level => STUFEN.slice(0, level + 1).flatMap(st => st.vokabeln);
 /* Vokabeln, mit denen gerade gelernt wird: die eigene Stufe und alle vorherigen, nie höhere.
-   S.level = angeklickte frühere Stufe, null = erreichte Stufe */
+   S.level = angeklickte frühere Stufe, null = erreichte Stufe.
+   S.nurStufe = true: eine noch nicht silberne Stufe wurde angeklickt, dann kommen nur ihre eigenen Vokabeln */
 const activeLevel = () => S.level === null ? data().level : Math.min(S.level, data().level);
-function scopeVocab(){ return vocabUpTo(activeLevel()); }
+function scopeVocab(){ return S.nurStufe ? STUFEN[activeLevel()].vokabeln : vocabUpTo(activeLevel()); }
 /* Fehlervokabeln bis zur erreichten Stufe */
 function wrongIds(d){ const ok = new Set(vocabUpTo(d.level).map(v => v.id)); return eintraege(d).filter(e => istFehler(e) && ok.has(e.id)).map(e => e.id); }
 /* Abstand zur nächsten neuen Vokabel: je mehr Fehlervokabeln, desto später (5 bis 10) */
@@ -526,7 +527,7 @@ function startTest(goldLevel){
   if(gold ? !goldReady(d, level) : !testReady(d)) return;
   const left = {}; STUFEN[level].vokabeln.forEach(v => { left[v.id] = gold ? GOLD_RUNDEN : TEST_RUNDEN; });
   S.test = { level, gold, left, errors:0, over:false, passed:false };
-  S.mode = 'test'; S.level = null; S.view = 'quiz'; S.answers = []; S.lastId = null;
+  S.mode = 'test'; S.level = null; S.nurStufe = false; S.view = 'quiz'; S.answers = []; S.lastId = null;
   pickNext();
 }
 const testLeft = () => Object.values(S.test.left).reduce((a,b) => a+b, 0);
@@ -763,7 +764,7 @@ function viewQuiz(){
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
-    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? 'nur ' : '') + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
     <div><div class="word">${esc(ptOf(v))}${gen(v)}</div><p class="muted">${n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
     <div class="bars" id="bars">${bars}</div>
     ${result}
@@ -876,11 +877,11 @@ $app.addEventListener('click', e => {
   else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
   else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
   else if(act==='home'){ S.view='home'; render(); }
-  else if(act==='learn'){ S.level = null; S.answers=[]; startQuiz('learn'); }
+  else if(act==='learn'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('learn'); }
   else if(act==='learnlevel' && goldReady(S.data, Number(t.dataset.level))){ S.choice = Number(t.dataset.level); S.view = 'choice'; render(); }
   else if(act==='goldtest') startTest(Number(t.dataset.level));
-  else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); S.level = l < S.data.level ? l : null; S.answers=[]; startQuiz('learn'); }
-  else if(act==='wrongquiz'){ S.level = null; S.answers=[]; startQuiz('wrong'); }
+  else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); S.level = l < S.data.level ? l : null; S.nurStufe = l >= S.data.passed; S.answers=[]; startQuiz('learn'); }
+  else if(act==='wrongquiz'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('wrong'); }
   else if(act==='test') startTest();
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
   else if(act==='progress'){ S.view='progress'; render(); }
