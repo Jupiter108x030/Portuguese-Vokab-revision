@@ -69,6 +69,7 @@ p{margin:0}
   width:100%;border:2px solid var(--blue);border-radius:10px;background:#fff;color:var(--ink);
   font:500 1rem var(--font-body);padding:12px 14px;
 }
+textarea.bar{min-height:150px;resize:vertical;line-height:1.5}
 .bar::placeholder{color:#8fa6c4}
 .bar:focus{outline:3px solid #cfe2f8;outline-offset:0;border-color:var(--blue-dark)}
 .bar.ok{border-color:var(--ok);background:var(--ok-soft)}
@@ -76,6 +77,9 @@ p{margin:0}
 .bar:disabled{opacity:1}
 
 label{font-weight:500;font-size:.9rem}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--blue)}
+.check span{min-width:0;overflow-wrap:anywhere}
 .field{display:flex;flex-direction:column;gap:6px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tab{appearance:none;border:2px solid var(--blue);background:#fff;color:var(--blue-dark);font:600 1rem var(--font-body);padding:10px;border-radius:10px;cursor:pointer}
@@ -200,6 +204,11 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "568642010295",
   appId: "1:568642010295:web:26e69acf3f3a97dc4be132"
 };
+/* FEEDBACK: Nachrichten aus dem Feedback-Formular gehen über Web3Forms an das Postfach, das dort zu diesem Schlüssel gehört.
+   Der Schlüssel ist kein Geheimnis und darf hier stehen. Die E-Mail-Adresse selbst steht absichtlich nicht im Code. */
+const FEEDBACK_URL = 'https://api.web3forms.com/submit';
+const FEEDBACK_KEY = 'e2bb48e6-c078-4245-8513-916150aa3262';
+const FEEDBACK_MAX = 3000; // so viele Zeichen darf eine Nachricht haben
 const USE_FB = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 const FB_VERSION = '10.12.2';
 
@@ -412,6 +421,9 @@ function errText(e){
     network:'Der Online-Dienst konnte nicht geladen werden. Prüfe dein Internet und lade die Seite neu.',
     'auth/requires-recent-login':'Aus Sicherheitsgründen musst du dich neu anmelden und es dann noch einmal versuchen.',
     'permission-denied':'Der Speicher hat den Zugriff abgelehnt. Prüfe die Firestore-Regeln.',
+    feedback:'Das Feedback konnte nicht verschickt werden. Versuche es später noch einmal.',
+    'feedback-limit':'Gerade kommen zu viele Nachrichten an. Warte einen Moment und versuche es dann noch einmal.',
+    'feedback-netz':'Das Feedback konnte nicht verschickt werden. Prüfe dein Internet und versuche es noch einmal.',
     nomail:'Im Testmodus kann die Seite keine E-Mails verschicken. Das geht, sobald Firebase eingerichtet ist.'
   };
   return map[c] || 'Etwas ist schiefgegangen. Versuche es noch einmal.';
@@ -747,6 +759,7 @@ function viewHome(){
       <button class="btn" data-act="learn">${finished ? 'Weiter wiederholen' : (done ? 'Weiterlernen' : 'Lernen starten')}</button>
       <button class="btn ghost" data-act="wrongquiz" ${wrongN?'':'disabled'}>Nur falsche Vokabeln lernen (${wrongN})</button>
       <button class="btn ghost" data-act="wronglist">Fehler-Speicher ansehen</button>
+      <button class="btn ghost" data-act="feedback">Feedback geben</button>
     </div>
     ${S.saveErr ? '<p class="err">Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.</p>' : ''}
   </div>
@@ -803,6 +816,40 @@ function viewAccount(){
     </div>
     <button class="btn ghost" data-act="home">Zurück</button>
   </div>`;
+}
+
+/* Feedback: ohne Häkchen gehen Name und E-Mail-Adresse nicht mit */
+function viewFeedback(){
+  if(S.info) return `${topbar()}
+  <div class="card">
+    <h2>Feedback</h2>
+    <div class="result ok" role="status">${esc(S.info)}</div>
+    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+  </div>`;
+  return `${topbar()}
+  <div class="card">
+    <div><h2>Feedback</h2><p class="muted">Was gefällt dir, was fehlt, was funktioniert nicht? Schreib es hier hinein.</p></div>
+    <form id="feedbackForm" class="bars" novalidate>
+      <div class="field"><label for="fb">Deine Nachricht</label><textarea class="bar" id="fb" name="nachricht" maxlength="${FEEDBACK_MAX}"></textarea></div>
+      <label class="check"><input type="checkbox" name="kontakt"><span>Name und E-Mail-Adresse mitschicken, damit ich eine Antwort bekommen kann<small class="small muted" style="display:block">${esc(S.profile.name)}, ${esc(S.profile.email)}</small></span></label>
+      <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+      <div class="err" id="feedbackErr" role="alert"></div>
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>Absenden</button>
+      <button class="btn ghost" type="button" data-act="home">Zurück</button>
+    </form>
+    <p class="note">Deine Nachricht wird über den Dienst Web3Forms per E-Mail verschickt und dort gespeichert. Ohne Häkchen werden dein Name und deine E-Mail-Adresse nicht mitgeschickt.</p>
+  </div>`;
+}
+async function sendFeedback(nachricht, kontakt){
+  const inhalt = { access_key:FEEDBACK_KEY, subject:'Feedback zu Portuguese Vokab', Nachricht:nachricht };
+  if(kontakt){ inhalt.name = S.profile.name; inhalt.email = S.profile.email; } // an "email" geht die Antwort
+  const stopp = new AbortController(), uhr = setTimeout(() => stopp.abort(), 20000);
+  try{
+    const res = await fetch(FEEDBACK_URL, { method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json' }, body:JSON.stringify(inhalt), signal:stopp.signal });
+    const antwort = await res.json().catch(() => ({}));
+    if(!res.ok || !antwort.success) throw {code: res.status === 429 ? 'feedback-limit' : 'feedback'};
+  }catch(e){ throw e && String(e.code).startsWith('feedback') ? e : {code:'feedback-netz'}; }
+  finally{ clearTimeout(uhr); }
 }
 
 function viewQuiz(){
@@ -890,11 +937,11 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
   $app.classList.toggle('wide', S.view === 'home');
   $app.innerHTML = views[S.view]();
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
-  if(S.view === 'testend') document.getElementById('nextBtn').focus();
+  if(S.view === 'testend' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
     if(S.checked){
       document.querySelectorAll('#bars .bar').forEach((el,i)=> el.classList.add(S.flags[i] ? 'ok':'bad'));
@@ -933,6 +980,7 @@ $app.addEventListener('click', e => {
   else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
   else if(act==='logout') logout();
   else if(act==='account'){ S.view='account'; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='feedback'){ S.view='feedback'; S.info=''; render(); document.getElementById('fb').focus(); }
   else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
   else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
   else if(act==='home'){ S.view='home'; render(); }
@@ -1003,6 +1051,18 @@ $app.addEventListener('submit', async e => {
       S.err = ''; S.info = 'Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine Mail geschickt. Schau auch im Spam-Ordner nach.'; render();
     }catch(err){ showErr('forgotErr', errText(err)); }
     setBusy(false);
+  }
+  else if(f.id === 'feedbackForm'){
+    const text = f.nachricht.value.trim();
+    if(!text) return showErr('feedbackErr', 'Schreib zuerst eine Nachricht.');
+    if(f.botcheck.checked) return; // nur Bots kreuzen das unsichtbare Feld an
+    showErr('feedbackErr', ''); setBusy(true);
+    let fehler = null;
+    try{ await sendFeedback(text, f.kontakt.checked); }catch(err){ fehler = err; }
+    setBusy(false);
+    if(!f.isConnected) return; // Formular inzwischen verlassen
+    if(fehler) showErr('feedbackErr', errText(fehler)); // der Text bleibt im Feld stehen
+    else{ S.info = 'Danke! Dein Feedback ist verschickt.'; render(); }
   }
   else if(f.id === 'deleteForm'){
     const pw = f.password.value;
