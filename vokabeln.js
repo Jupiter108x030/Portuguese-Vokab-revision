@@ -61,7 +61,7 @@ const VOCAB_DATA = {
       { id: 403, pt: "mesa",      de: ["tisch"], g: "f" },
       { id: 404, pt: "cadeira",   de: ["stuhl"], g: "f" },
       { id: 405, pt: "prato",     de: ["teller"], g: "m" },
-      { id: 406, pt: "copo",      de: ["glas"], g: "m" },
+      { id: 406, pt: "copo",      de: ["glas", "becher"], g: "m" },
       { id: 407, pt: "faca",      de: ["messer"], g: "f" },
       { id: 408, pt: "garfo",     de: ["gabel"], g: "m" },
       { id: 409, pt: "colher",    de: ["löffel"], g: "f" },
