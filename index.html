@@ -231,7 +231,8 @@ const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', ric
 const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
 /* ABFRAGERICHTUNG: Welche Vokabel drankommt, entscheiden nur die Regeln oben. Erst danach wird die Richtung gewählt.
    Das zählt für jede Vokabel einzeln: Von je RICHTUNG_BLOCK Abfragen derselben Vokabel geht genau eine, zufällig ausgeloste,
-   vom Deutschen ins Portugiesische, die anderen vom Portugiesischen ins Deutsche. Der Abstand zwischen den Abfragen ist egal.
+   vom Deutschen ins Portugiesische, die anderen vom Portugiesischen ins Deutsche.
+   Beim allerersten Mal wird eine neue Vokabel immer vom Portugiesischen ins Deutsche abgefragt, das zählt im ersten Block mit. Der Abstand zwischen den Abfragen ist egal.
    Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest) und zählen hier nicht mit. */
 const RICHTUNG_BLOCK = 4;
 const SONDERZEICHEN = ['á','â','ã','à','é','ê','í','ó','ô','õ','ú','ç'];
@@ -585,7 +586,8 @@ function applyTest(correct){
 /* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch.
    War im laufenden Block noch keine aus dem Deutschen, ist jede der übrigen Abfragen gleich wahrscheinlich, die letzte also sicher */
 function waehleRichtung(id){
-  const { ausPt, ausDe } = eintrag(data(), id), n = ausPt + ausDe;
+  const { status, ausPt, ausDe } = eintrag(data(), id), n = ausPt + ausDe;
+  if(status === 'neu') return 'pt'; // zum ersten Mal
   if(ausDe > Math.floor(n / RICHTUNG_BLOCK)) return 'pt';
   return Math.random() < 1 / (RICHTUNG_BLOCK - n % RICHTUNG_BLOCK) ? 'de' : 'pt';
 }
