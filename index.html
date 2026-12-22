@@ -130,6 +130,7 @@ label{font-weight:500;font-size:.9rem}
 
 .progress{height:12px;border-radius:99px;background:var(--blue-soft);border:1.5px solid var(--line);overflow:hidden}
 .progress>i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.stat.lernzeit{margin-bottom:-6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}
 .stat b{font-family:var(--font-head);font-size:1.4rem;color:var(--blue-dark);font-variant-numeric:tabular-nums}
@@ -198,19 +199,20 @@ const VOCAB = STUFEN.flatMap(st => st.vokabeln);
 const REGELN = {
   falsch:   [3,5],    // im Fehler-Speicher, danach noch 0-mal richtig
   falsch1:  [7,12],   // im Fehler-Speicher, danach 1-mal richtig
-  richtig1: [7,10],
-  richtig2: [7,10],
-  richtig3: [13,15],
-  richtig4: [15,20],
-  richtig5: [27,35]   // 5-mal oder öfter richtig
+  richtig1: [10,15],
+  richtig2: [10,15],
+  richtig3: [15,17],
+  richtig4: [20,25],
+  richtig5: [30,50]   // 5-mal oder öfter richtig
 };
 const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
-const RANG = ['falsch','falsch1','richtig1','richtig2','richtig3','richtig4','richtig5'];
+/* PRIORITÄTEN: Wollen mehrere gleichzeitig drankommen, gewinnt die kleinere Zahl */
+const PRIO = { falsch:0, falsch1:0, richtig1:1, richtig2:1, neu:2, richtig3:3, richtig4:4, richtig5:5 };
 /* Nächster Status nach einer Antwort. Nach falsch + 2-mal richtig verlässt die Vokabel den Fehler-Speicher mit "2-mal richtig". */
 const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', richtig1:'richtig2', richtig2:'richtig3', richtig3:'richtig4', richtig4:'richtig5', richtig5:'richtig5' };
-/* Neue Vokabel alle 5 bis 15 Fragen: 5 ohne Fehlervokabeln, jede Fehlervokabel schiebt sie um 2 nach hinten */
-const NEU_AB = 5, NEU_BIS = 15, NEU_PRO_FEHLER = 2;
-const START_VOKABELN = 7; // mit weniger bekannten Vokabeln ist ein Abstand von 7 nicht möglich, deshalb kommen die ersten 7 schneller
+/* Neue Vokabel alle 5 bis 10 Fragen: 5 ohne Fehlervokabeln, jede Fehlervokabel schiebt sie um 1 nach hinten */
+const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
+const START_VOKABELN = REGELN.richtig1[0]; // mit weniger bekannten Vokabeln ist dieser Abstand nicht möglich, deshalb kommen die ersten schneller
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
 const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -243,7 +245,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0) }, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -258,7 +260,11 @@ function baueOrdner(d){
   const ordner = {}, frage = d.frage || 0;
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
-    if(a) return { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:a.ab||0, bis:a.bis||0, richtig:a.richtig||0, falsch:a.falsch||0 };
+    if(a){
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0 };
+      if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
+      return e;
+    }
     const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0 };
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
@@ -398,6 +404,28 @@ function persist(){
 }
 function enter(profile){ S.profile = profile; S.data = profile.data; checkAufstieg(S.data); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; render(); }
 
+/* ---------- LERNZEIT (pro Konto) ----------
+   d.lernzeit = gesamte Lernzeit in Millisekunden (Anzeige unter "Konto").
+   d.heute = { tag, ms } = Lernzeit des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
+   Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
+   (Lernen, Fehler üben, Tests), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
+const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
+let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
+function heutigerTag(){ const t = new Date(), z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; }
+const heuteMs = d => d.heute.tag === heutigerTag() ? d.heute.ms : 0;
+function zeitTick(){
+  const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
+  const lernt = S.data && S.view === 'quiz' && S.item && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
+  if(lernt){ S.data.lernzeit += dauer; S.data.heute = { tag:heutigerTag(), ms:heuteMs(S.data) + dauer }; zeitOffen += dauer; }
+  if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
+}
+function zeitSpeichern(){ if(zeitOffen && S.data){ zeitOffen = 0; persist(); } }
+setInterval(zeitTick, 1000);
+['keydown','pointerdown'].forEach(t => document.addEventListener(t, () => { zeitAktiv = Date.now(); }, true));
+document.addEventListener('visibilitychange', () => { if(document.hidden) zeitSpeichern(); else zeitZuletzt = Date.now(); });
+window.addEventListener('pagehide', zeitSpeichern);
+function lernzeitText(ms){ const min = Math.floor(ms / 60000), h = Math.floor(min / 60); return h ? `${h} Std. ${min % 60} Min.` : min ? `${min} Min.` : ms ? 'unter 1 Min.' : '0 Min.'; }
+
 /* ---------- Lernlogik ---------- */
 /* Gekonnt = richtig beantwortet und nicht im Fehler-Speicher (zählt genauso wie der Ring um die Stufe) */
 const knownIn = (st, d) => (d.stufen[st.name] || []).filter(e => e.status.startsWith('richtig')).length;
@@ -413,12 +441,14 @@ const activeLevel = () => S.level === null ? data().level : Math.min(S.level, da
 function scopeVocab(){ return vocabUpTo(activeLevel()); }
 /* Fehlervokabeln bis zur erreichten Stufe */
 function wrongIds(d){ const ok = new Set(vocabUpTo(d.level).map(v => v.id)); return eintraege(d).filter(e => istFehler(e) && ok.has(e.id)).map(e => e.id); }
-/* Abstand zur nächsten neuen Vokabel: je mehr Fehlervokabeln, desto später (5 bis 15) */
+/* Abstand zur nächsten neuen Vokabel: je mehr Fehlervokabeln, desto später (5 bis 10) */
 const neuAbstand = fehler => Math.min(NEU_BIS, NEU_AB + NEU_PRO_FEHLER*fehler);
 /* Welche Vokabel kommt als Nächstes?
    1. Erlaubt sind alle, deren Abstand schon erreicht ist (ab), und eine neue, wenn ihr Abstand erreicht ist.
-   2. Daraus wird zufällig gewählt, aber nur so, dass alle anderen ihren spätesten Zeitpunkt (bis) noch schaffen.
-   3. Geht das nicht für alle, haben Fehlervokabeln Vorrang, danach die dringendste.
+   2. Die Prioritäten (PRIO) werden von oben nach unten durchgegangen: Es bleiben nur Vokabeln übrig, bei denen
+      alle anderen dieser und der höheren Prioritäten ihren spätesten Zeitpunkt (bis) noch schaffen. Daraus wird zufällig gewählt.
+   3. Klappt das ab einer Priorität nicht mehr, kommt sofort deren dringendste Vokabel, die niedrigeren warten.
+   Ausnahme: Nach 10 Fragen ohne neue Vokabel kommt garantiert eine neue, noch vor allen anderen.
    4. Ist gar keine erlaubt (zu wenige Vokabeln bekannt), kommt am Anfang eine neue, sonst die, deren Abstand am weitesten ist. */
 function nextLearn(){
   const d = data(), n = d.frage + 1, inScope = new Set(scopeVocab().map(v => v.id));
@@ -426,8 +456,9 @@ function nextLearn(){
   const frisch = alle.find(e => e.status === 'neu');
   const wort = e => VOCAB.find(v => v.id === e.id);
   if(!bekannt.length) return frisch ? wort(frisch) : null;
-  const jobs = bekannt.map(e => ({ e, ab:e.ab, bis:e.bis, rang:RANG.indexOf(e.status) }));
-  if(frisch) jobs.push({ e:frisch, ab:d.letzteNeu + neuAbstand(bekannt.filter(istFehler).length), bis:d.letzteNeu + NEU_BIS, rang:2 });
+  if(frisch && n >= d.letzteNeu + NEU_BIS) return wort(frisch); // Garantie: spätestens die 10. Frage nach der letzten neuen ist wieder eine neue
+  const jobs = bekannt.map(e => ({ e, ab:e.ab, bis:e.bis, prio:PRIO[e.status] }));
+  if(frisch) jobs.push({ e:frisch, ab:d.letzteNeu + neuAbstand(bekannt.filter(istFehler).length), bis:d.letzteNeu + NEU_BIS, prio:PRIO.neu });
   const erlaubt = jobs.filter(j => j.ab <= n);
   if(!erlaubt.length){
     if(frisch && bekannt.length < START_VOKABELN) return wort(frisch);
@@ -444,18 +475,17 @@ function nextLearn(){
     const g = liste.map(j => 1 / (1 + Math.max(0, j.bis - n)) + Math.max(0, n - j.bis)); let z = Math.random() * g.reduce((a,b) => a+b, 0);
     return liste.find((j,i) => (z -= g[i]) < 0) || liste[liste.length-1];
   };
-  /* Erst mit allen prüfen. Sind zu viele Vokabeln unterwegs, dürfen nur die 5-mal richtigen später kommen. */
-  for(const liste of [jobs, jobs.filter(j => j.rang < 6)]){
-    const gut = erlaubt.filter(x => passt(x, liste));
-    if(gut.length) return wort(zieh(gut).e);
+  let gut = erlaubt;
+  for(let p = 0; p <= 5; p++){
+    const liste = jobs.filter(j => j.prio <= p || j.e === frisch), // der Platz für die garantierte neue ist immer eingeplant
+      weiter = gut.filter(x => passt(x, liste));
+    if(!weiter.length){
+      gut.sort((a,b) => (a.prio === p ? 0 : 1)-(b.prio === p ? 0 : 1) || a.prio-b.prio || a.bis-b.bis);
+      return wort(gut[0].e);
+    }
+    gut = weiter;
   }
-  /* Engpass, Reihenfolge: Fehlervokabeln an ihrer Frist, neue Vokabel nach 15 Fragen, übrige Fehlervokabeln,
-     Vokabeln, die schon 5-mal so lange warten wie erlaubt, dann nach Frist (bei Gleichstand die seltener richtige) */
-  const wartet = j => j.e.status === 'neu' ? 0 : (n - j.e.zuletzt)/REGELN[j.e.status][1];
-  const stufe = j => j.rang < 2 ? (n >= j.bis ? 0 : 2) : j.e.status === 'neu' ? (n >= j.bis ? 1 : 4) : wartet(j) >= 5 ? 3 : 4;
-  const frist = j => Math.max(0, j.bis - n);
-  erlaubt.sort((a,b) => stufe(a)-stufe(b) || frist(a)-frist(b) || a.rang-b.rang || a.bis-b.bis);
-  return wort(erlaubt[0].e);
+  return wort(zieh(gut).e);
 }
 function nextWrong(){
   const ids = wrongIds(data()); // gezieltes Üben: zufällig aus dem Fehler-Speicher
@@ -633,6 +663,7 @@ function viewHome(){
       <div class="progress" role="progressbar" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
     </div>
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>Test für ${esc(cur.name)} starten<small>Bestehe ihn, um diese Stufe abzuschließen.</small></span><span aria-hidden="true">›</span></button>` : ''}
+    <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>heute gelernt</span></div>
     <div class="stats">
       <div class="stat"><b>${d.right}</b><span>richtig</span></div>
       <div class="stat"><b>${d.miss}</b><span>falsch</span></div>
@@ -657,7 +688,7 @@ function viewProgress(){
   const chips = (list, got) => list.length
     ? `<div class="chips">${list.map(v => got
         ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)} ${esc(v.de.join(', '))} <small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small></span>`
-        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}</span>`).join('')}</div>`
+        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)} <small>${STATUS_TEXT.neu}</small></span>`).join('')}</div>`
     : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
   const sections = levels.map(st => {
     const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id));
@@ -679,7 +710,7 @@ function viewAccount(){
   return `${topbar()}
   <div class="card">
     <h2>Konto</h2>
-    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>E-Mail</dt><dd>${esc(S.profile.email)}</dd></dl>
+    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>E-Mail</dt><dd>${esc(S.profile.email)}</dd><dt>Gesamte Lernzeit</dt><dd>${lernzeitText(S.data.lernzeit)}</dd></dl>
     <div class="field"><label for="sexSel">Ich bin</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>männlich</option><option value="f" ${S.data.sex==='f'?'selected':''}>weiblich</option></select>
     <p class="small muted">Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.</p></div>
     <p class="note">Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.</p>
@@ -808,6 +839,7 @@ function doCheck(){
   S.checked = true; render();
 }
 async function logout(){
+  zeitSpeichern();
   try{ await B.logout(); }catch(e){ console.error(e); }
   S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.info = ''; render();
 }

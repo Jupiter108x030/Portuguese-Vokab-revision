@@ -47,7 +47,7 @@ const VOCAB_DATA = {
       { id: 306, pt: "filha",     de: ["tochter"], g: "f" },
       { id: 307, pt: "amigo",     de: ["freund"], g: "m" },
       { id: 308, pt: "amiga",     de: ["freundin"], g: "f" },
-      { id: 309, pt: "homem",     de: ["mann"], g: "m" },
+      { id: 309, pt: "homem",     de: ["mann", "mensch"], g: "m" },
       { id: 310, pt: "mulher",    de: ["frau"], g: "f" },
       { id: 311, pt: "menino",    de: ["junge"], g: "m" },
       { id: 312, pt: "menina",    de: ["mädchen"], g: "f" },
