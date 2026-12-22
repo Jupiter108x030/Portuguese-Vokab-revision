@@ -229,11 +229,11 @@ const STUFEN_VORRANG = 5;
 const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', richtig1:'richtig2', richtig2:'richtig3', richtig3:'richtig4', richtig4:'richtig5', richtig5:'richtig5' };
 /* Neue Vokabel alle 5 bis 10 Fragen: 5 ohne Fehlervokabeln, jede Fehlervokabel schiebt sie um 1 nach hinten */
 const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
-/* ABFRAGERICHTUNG: Welche Vokabel drankommt, entscheiden nur die Regeln oben. Erst danach wird die Richtung gewählt:
-   mit ANTEIL_DE Wahrscheinlichkeit vom Deutschen ins Portugiesische, sonst vom Portugiesischen ins Deutsche.
-   Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest).
-   Über alle diese Antworten eines Kontos weicht der Anteil höchstens um MAX_ABWEICHUNG ab (bei unter 20 Antworten um höchstens 1 Frage). */
-const ANTEIL_DE = 0.25, MAX_ABWEICHUNG = 0.05;
+/* ABFRAGERICHTUNG: Welche Vokabel drankommt, entscheiden nur die Regeln oben. Erst danach wird die Richtung gewählt.
+   Das zählt für jede Vokabel einzeln: Von je RICHTUNG_BLOCK Abfragen derselben Vokabel geht genau eine, zufällig ausgeloste,
+   vom Deutschen ins Portugiesische, die anderen vom Portugiesischen ins Deutsche. Der Abstand zwischen den Abfragen ist egal.
+   Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest) und zählen hier nicht mit. */
+const RICHTUNG_BLOCK = 4;
 const SONDERZEICHEN = ['á','â','ã','à','é','ê','í','ó','ô','õ','ú','ç'];
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
 const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
@@ -269,8 +269,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  const rz = k => Math.max(0, Math.floor(Number((d.richtung || {})[k])) || 0); // beantwortete Fragen je Richtung, ohne Tests: pt = aus dem Portugiesischen, de = aus dem Deutschen
-  return { gold, richtung:{ pt:rz('pt'), de:rz('de') }, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0) }, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0) }, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -278,6 +277,7 @@ function fixData(d){
      zuletzt       Nummer der Frage, bei der sie zuletzt dran war
      ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
      richtig, falsch   wie oft insgesamt richtig und falsch
+     ausPt, ausDe  wie oft aus dem Portugiesischen und aus dem Deutschen abgefragt (ohne Tests)
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
 function baueOrdner(d){
@@ -286,11 +286,11 @@ function baueOrdner(d){
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
-    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0 };
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0 };
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
       e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
@@ -582,17 +582,17 @@ function applyTest(correct){
   }
   if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
-/* Richtung der nächsten Frage: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch. Zufällig, außer der Anteil würde zu weit abweichen */
-function waehleRichtung(){
-  const { pt, de } = data().richtung, n = pt + de + 1, erlaubt = Math.max(1, MAX_ABWEICHUNG * n);
-  if(de + 1 - ANTEIL_DE * n > erlaubt) return 'pt';
-  if(ANTEIL_DE * n - de > erlaubt) return 'de';
-  return Math.random() < ANTEIL_DE ? 'de' : 'pt';
+/* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch.
+   War im laufenden Block noch keine aus dem Deutschen, ist jede der übrigen Abfragen gleich wahrscheinlich, die letzte also sicher */
+function waehleRichtung(id){
+  const { ausPt, ausDe } = eintrag(data(), id), n = ausPt + ausDe;
+  if(ausDe > Math.floor(n / RICHTUNG_BLOCK)) return 'pt';
+  return Math.random() < 1 / (RICHTUNG_BLOCK - n % RICHTUNG_BLOCK) ? 'de' : 'pt';
 }
 function pickNext(){
   if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
   S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
-  S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung();
+  if(S.item) S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung(S.item.id);
   S.checked = false; S.msg=''; S.hinweis=''; render();
 }
 /* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „você“ bei „du“).
@@ -623,8 +623,8 @@ function evaluate(answers){
 }
 function applyResult(correct){
   const d = data(), id = S.item.id;
-  if(S.mode !== 'test') d.richtung[S.richtung]++;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
+  if(S.mode !== 'test') e[S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
   if(learn){
     d.frage++; // nur beim normalen Lernen läuft der Fragen-Zähler weiter
     if(e.status === 'neu') d.letzteNeu = d.frage;
