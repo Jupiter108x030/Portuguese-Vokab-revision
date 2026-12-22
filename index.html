@@ -99,7 +99,6 @@ label{font-weight:500;font-size:.9rem}
 .node .core{position:absolute;inset:var(--r);border-radius:50%;border:3px solid var(--blue);background:#fff;display:grid;place-items:center;transition:background .15s}
 .node:hover:not(:disabled) .core{background:var(--blue-soft)}
 .node.aktuell .core{background:var(--blue);color:#fff}
-.node.aktuell:hover:not(:disabled) .core{background:var(--blue-dark)}
 /* Bestandene Stufe: silber, Ring weiß. Direkt nach dem Test verblasst beides einmal von Blau aus (.verblasst) */
 .node.silber .core{background:#cfd5dc;border-color:#a3acb7;color:#3d4754;box-shadow:inset 0 3px 5px rgba(255,255,255,.85),inset 0 -3px 5px rgba(90,102,118,.3)}
 .node.silber:hover:not(:disabled) .core{background:#dde2e7}
@@ -121,6 +120,7 @@ label{font-weight:500;font-size:.9rem}
 .testbar.goldbar:disabled:hover{background:#fdf4d7}
 .testbar small{display:block;font-weight:400;font-size:.85rem}
 .node.gesperrt{cursor:not-allowed}
+.node.aktuell{cursor:default}
 .node.gesperrt .core{border:3px dashed #b9c8de;color:#9fb0c7}
 .pw{position:relative}
 .pw .bar{padding-right:6.4rem}
@@ -440,7 +440,7 @@ function testReady(d){ const st = STUFEN[d.level]; return d.passed <= d.level &&
 const vocabUpTo = level => STUFEN.slice(0, level + 1).flatMap(st => st.vokabeln);
 /* Vokabeln, mit denen gerade gelernt wird: die eigene Stufe und alle vorherigen, nie höhere.
    S.level = angeklickte frühere Stufe, null = erreichte Stufe.
-   S.nurStufe = true: eine Stufe wurde angeklickt (blau, silber oder gold), dann kommen nur ihre eigenen Vokabeln */
+   S.nurStufe = true: eine silberne oder goldene Stufe wurde angeklickt, dann kommen nur ihre eigenen Vokabeln */
 const activeLevel = () => S.level === null ? data().level : Math.min(S.level, data().level);
 function scopeVocab(){ return S.nurStufe ? STUFEN[activeLevel()].vokabeln : vocabUpTo(activeLevel()); }
 /* Fehlervokabeln bis zur erreichten Stufe */
@@ -659,8 +659,8 @@ function pathNode(i, d){
   const rightN = knownIn(st, d);
   const empty = !st.vokabeln.length, silver = i < d.passed && !empty, fade = silver && S.fade === i, gold = silver && !!d.gold[i];
   const state = gold ? 'gold' + (fade ? ' vergoldet' : '') : silver ? 'silber' + (fade ? ' verblasst' : '') : empty || i > d.level ? 'gesperrt' : 'aktuell';
-  const label = gold ? 'Gold' : silver ? 'Silber, Test bestanden' : empty ? 'noch leer' : i > d.level ? 'noch nicht erreicht' : `${rightN} von ${SEGMENTE} richtig`;
-  return `<button class="node ${state}" type="button" ${state === 'gesperrt' ? 'disabled' : `data-act="learnlevel" data-level="${i}"`} title="${esc(st.name)}: ${label}" aria-label="${esc(st.name)}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
+  const label = gold ? 'Gold' : silver ? 'Silber, Test bestanden' : empty ? 'noch leer' : i > d.level ? 'noch nicht erreicht' : `${rightN} von ${SEGMENTE} richtig, einzeln übbar ab Silber`;
+  return `<button class="node ${state}" type="button" ${!silver ? 'disabled' : /* nur silberne und goldene Stufen sind anklickbar */ `data-act="learnlevel" data-level="${i}"`} title="${esc(st.name)}: ${label}" aria-label="${esc(st.name)}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
 }
 function viewHome(){
   const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
@@ -880,7 +880,7 @@ $app.addEventListener('click', e => {
   else if(act==='learn'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('learn'); }
   else if(act==='learnlevel' && goldReady(S.data, Number(t.dataset.level))){ S.choice = Number(t.dataset.level); S.view = 'choice'; render(); }
   else if(act==='goldtest') startTest(Number(t.dataset.level));
-  else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); S.level = l < S.data.level ? l : null; S.nurStufe = true; S.answers=[]; startQuiz('learn'); }
+  else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); if(!(l < S.data.passed)) return; S.level = l < S.data.level ? l : null; S.nurStufe = true; S.answers=[]; startQuiz('learn'); }
   else if(act==='wrongquiz'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('wrong'); }
   else if(act==='test') startTest();
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
