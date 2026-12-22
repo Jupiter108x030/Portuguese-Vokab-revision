@@ -723,9 +723,9 @@ function viewProgress(){
   }).join('');
   return `${topbar()}
   <div class="card">
+    <button class="btn ghost" data-act="home">Zur Übersicht</button>
     <div><h2>Deine Vokabeln</h2><p class="muted">Gelernt ist jede Vokabel, die du schon einmal beantwortet hast. Stufe 1 steht oben.</p></div>
     ${sections || '<p class="empty">Noch keine Vokabeln vorhanden.</p>'}
-    <button class="btn ghost" data-act="home">Zur Übersicht</button>
   </div>`;
 }
 
