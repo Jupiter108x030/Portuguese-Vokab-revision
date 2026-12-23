@@ -92,8 +92,9 @@ label{font-weight:500;font-size:.9rem}
 .stage>.card{grid-column:2;grid-row:1}
 .trail{position:absolute;left:calc(var(--n)/2 - 3px);right:calc(var(--n)/2 - 3px);top:calc(var(--n)/2);bottom:calc(var(--n)/2 - 3px);border:6px solid var(--line);border-top:0;border-radius:0 0 calc(var(--n)/2) calc(var(--n)/2);pointer-events:none}
 /* Bildchen aus Portugal um den Pfad: reine Deko, nicht anklickbar. Weiß gefüllt, damit die Pfadlinie dahinter verschwindet.
-   --x/--y: Mitte des Bildchens, --d: Drehung, --s: Größe im Verhältnis zu --b */
-.deko{--b:42px;position:absolute;inset:0;pointer-events:none}
+   --x/--y: Mitte des Bildchens, --d: Drehung, --s: Größe im Verhältnis zu --b.
+   --va/--vi: so weit darf ein Bildchen höchstens nach außen / nach innen neben der Linie liegen, ohne Rand oder Karte zu berühren */
+.deko{--b:42px;--va:26px;--vi:24px;position:absolute;inset:0;pointer-events:none}
 .deko svg{position:absolute;left:var(--x);top:var(--y);width:calc(var(--b)*var(--s,1));height:calc(var(--b)*var(--s,1));transform:translate(-50%,-50%) rotate(var(--d,0deg));overflow:visible;fill:#fff;stroke:#86abdc;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .deko .l{fill:none}
 .deko .p{fill:#86abdc;stroke:none}
@@ -188,7 +189,7 @@ label{font-weight:500;font-size:.9rem}
 .chip .st{color:var(--blue-dark);font-weight:600;margin-left:.3em}
 .chip .st.bad{color:var(--bad)}
 .chip.miss{background:#fff;color:var(--muted)}
-@media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -761,23 +762,23 @@ const BILDCHEN = {
   coracao:'<path d="M24 14c-2-6 1-10 6-11-1 3 1 4 3 4-1 4-5 6-9 7Z"/><path d="M24 44C10 35 5 28 5 21c0-6 4-9 9-9s8 3 10 6c2-3 5-6 10-6s9 3 9 9c0 7-5 14-19 23Z"/><path class="l" d="M24 37c-8-6-12-10-12-15 0-5 7-5 7 0 0 3-4 3-4 0M24 37c8-6 12-10 12-15 0-5-7-5-7 0 0 3 4 3 4 0M24 24v6"/>'
 };
 /* Plätze der Bildchen: [Name, Seite, Höhe, Versatz, Drehung, Größe]
-   Seite l/r = linke/rechte Reihe: Höhe 0 = Mitte der obersten Stufe, 3 = Mitte der untersten, Versatz von der Pfadlinie in Anteilen von --n (plus = nach außen).
-   Seite u = untere Reihe: Höhe 0/1/2 = vor, zwischen und nach den beiden Stufen, Versatz nach unten. "aussen" = nur auf breiten Bildschirmen */
+   Seite l/r = linke/rechte Reihe: Höhe 0 = Mitte der obersten Stufe, 3 = Mitte der untersten, Versatz neben die Pfadlinie: 0 = auf der Linie, 1 = ganz außen (--va), -1 = ganz innen an der Karte (--vi).
+   Seite u = untere Reihe: Höhe 0/1/2 = vor, zwischen und nach den beiden Stufen, Versatz ebenso (plus = nach unten). "aussen" = nur auf breiten Bildschirmen */
 const BILDCHEN_PLAETZE = [
-  ['nata','l',.38,.12,-10], ['bica','l',.64,-.1,8],
-  ['galo','l',1.37,-.08,-4,1.05], ['bola','l',1.64,.12,10],
-  ['porto','l',2.37,.12,-10], ['azulejo','l',2.64,-.08,9,.9],
-  ['travesseiro','u',0,0,-8], ['electrico','u',1,0,0], ['ginja','u',2,0,8],
-  ['garrafa','r',.37,-.08,10,1.05], ['boloRei','r',.64,.12,0],
-  ['sardinha','r',1.37,.1,-14,1.05], ['galao','r',1.64,-.1,8],
-  ['coracao','r',2.37,-.08,-6], ['azeitona','r',2.64,.12,6],
-  ['guitarra','l',.12,1.35,-24,1.25,'aussen'], ['sardinha','l',.95,1.2,12,1.1,'aussen'], ['boloRei','l',1.85,1.4,0,1.1,'aussen'], ['garrafa','l',2.75,1.2,-14,1.2,'aussen'],
-  ['bica','r',.15,1.25,10,1.15,'aussen'], ['nata','r',1.05,1.35,-8,1.2,'aussen'], ['porto','r',1.9,1.2,12,1.15,'aussen'], ['galo','r',2.75,1.35,0,1.25,'aussen']
+  ['nata','l',.36,.9,-10], ['bica','l',.65,-.8,8],
+  ['galo','l',1.35,-.9,-4,1.05], ['bola','l',1.62,.55,10],
+  ['porto','l',2.36,.3,-10], ['azulejo','l',2.66,-1,9,.9],
+  ['travesseiro','u',0,-.6,-8], ['electrico','u',1,.35,0], ['ginja','u',2,-.45,8],
+  ['garrafa','r',.35,-.95,10,1.05], ['boloRei','r',.62,.7,0],
+  ['sardinha','r',1.38,.95,-14,1.05], ['galao','r',1.65,-.6,8],
+  ['coracao','r',2.34,-.9,-6], ['azeitona','r',2.63,.8,6],
+  ['guitarra','l',.12,2.9,-24,1.25,'aussen'], ['sardinha','l',.95,2.6,12,1.1,'aussen'], ['boloRei','l',1.85,3,0,1.1,'aussen'], ['garrafa','l',2.75,2.6,-14,1.2,'aussen'],
+  ['bica','r',.15,2.7,10,1.15,'aussen'], ['nata','r',1.05,2.9,-8,1.2,'aussen'], ['porto','r',1.9,2.6,12,1.15,'aussen'], ['galo','r',2.75,2.9,0,1.25,'aussen']
 ];
 const DEKO = `<div class="deko" aria-hidden="true">${BILDCHEN_PLAETZE.map(([name, seite, h, v, dreh, gr = 1, kl = '']) => {
-  const rand = `calc(var(--n)*${(.5 - v).toFixed(2)})`;
-  const x = seite === 'l' ? rand : seite === 'r' ? `calc(100% - var(--n)*${(.5 - v).toFixed(2)})` : `calc(50% + (100% - var(--n)*4 - var(--g)*2)*${((h - 1)/3).toFixed(3)} + var(--n)*${h - 1})`;
-  const y = seite === 'u' ? `calc(100% - var(--n)*${(.5 - v).toFixed(2)})` : `calc(var(--n)/2 + (100% - var(--n))*${(h/3).toFixed(3)})`;
+  const rand = `var(--n)/2 - var(${v < 0 ? '--vi' : '--va'})*${v}`; // Abstand vom äußeren Rand des Pfads
+  const x = seite === 'l' ? `calc(${rand})` : seite === 'r' ? `calc(100% - (${rand}))` : `calc(50% + (100% - var(--n)*4 - var(--g)*2)*${((h - 1)/3).toFixed(3)} + var(--n)*${h - 1})`;
+  const y = seite === 'u' ? `calc(100% - (${rand}))` : `calc(var(--n)/2 + (100% - var(--n))*${(h/3).toFixed(3)})`;
   return `<svg class="${kl}" viewBox="0 0 48 48" style="--x:${x};--y:${y};--d:${dreh}deg;--s:${gr}">${BILDCHEN[name]}</svg>`;
 }).join('')}</div>`;
 function viewHome(){
