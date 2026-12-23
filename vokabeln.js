@@ -1,10 +1,10 @@
-// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 14 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
+// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 16 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
 // frage = Auswahlbox neben dem Eingabefeld, nur bei „ser“ und „estar“ (beide heißen „sein“). Hier steht die richtige Auswahl.
 // en = englische Übersetzungen, wenn unter „Konto“ Englisch gewählt ist. Jede ist ein eigenes Pflichtfeld, wie bei de.
-//      Steht "a|b" in einem Eintrag, wird a angezeigt und b zählt im selben Feld auch als richtig (z. B. britisch/amerikanisch). Fehlt en, gilt de.
+//      Steht "a|b" in einem Eintrag (bei en oder de), wird a angezeigt und b zählt im selben Feld auch als richtig (z. B. britisch/amerikanisch). Fehlt en, gilt de.
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
 // Stufe 12 (Einzahl) und 13 (Mehrzahl): Jeder Eintrag ist die Endung im Präsens für genau ein Pronomen. gruppe = Verben auf -ar, -er oder -ir,
 //      pron = Pronomen, de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
@@ -231,8 +231,40 @@ const VOCAB_DATA = {
       { id: 1314, pt: "elas (-ir)",   de: ["-em"],   gruppe: "ir", pron: "elas" },
       { id: 1315, pt: "vocês (-ir)",  de: ["-em"],   gruppe: "ir", pron: "vocês" }
     ] },
-    { name: "Stufe 14", vokabeln: [] },
-    { name: "Stufe 15", vokabeln: [] },
+    { name: "Stufe 14", vokabeln: [
+      { id: 1401, pt: "escola",             de: ["schule"], en: ["school"], g: "f" },
+      { id: 1402, pt: "professor",          de: ["lehrer"], en: ["teacher"], g: "m" },
+      { id: 1403, pt: "professora",         de: ["lehrerin"], en: ["teacher"], g: "f" },
+      { id: 1404, pt: "aluno",              de: ["schüler"], en: ["student|pupil"], g: "m" },
+      { id: 1405, pt: "aluna",              de: ["schülerin"], en: ["student|pupil"], g: "f" },
+      { id: 1406, pt: "turma",              de: ["klasse|schulklasse"], en: ["class"], g: "f" },
+      { id: 1407, pt: "sala de aula",       de: ["klassenzimmer|klassenraum"], en: ["classroom"], g: "f" },
+      { id: 1408, pt: "aula",               de: ["unterricht|unterrichtsstunde"], en: ["lesson|class"], g: "f" },
+      { id: 1409, pt: "quadro preto",       de: ["tafel"], en: ["blackboard|board|chalkboard"], g: "m" },
+      { id: 1410, pt: "intervalo",          de: ["pause"], en: ["break|recess"], g: "m" },
+      { id: 1411, pt: "recreio",            de: ["schulhof|pausenhof"], en: ["playground|schoolyard"], g: "m" },
+      { id: 1412, pt: "horário",            de: ["stundenplan"], en: ["timetable|schedule"], g: "m" },
+      { id: 1413, pt: "biblioteca",         de: ["bibliothek|bücherei"], en: ["library"], g: "f" },
+      { id: 1414, pt: "cantina",            de: ["mensa|kantine"], en: ["canteen|cafeteria"], g: "f" },
+      { id: 1415, pt: "aprender",           de: ["lernen"], en: ["to learn"] }
+    ] },
+    { name: "Stufe 15", vokabeln: [
+      { id: 1501, pt: "disciplina",         de: ["schulfach|fach"], en: ["school subject|subject"], g: "f" },
+      { id: 1502, pt: "matemática",         de: ["mathematik|mathe"], en: ["maths|math|mathematics"], g: "f" },
+      { id: 1503, pt: "trabalho de casa",   de: ["hausaufgabe|hausaufgaben"], en: ["homework"], g: "m" },
+      { id: 1504, pt: "exercício",          de: ["übung|aufgabe"], en: ["exercise"], g: "m" },
+      { id: 1505, pt: "teste",              de: ["test"], en: ["test"], g: "m" },
+      { id: 1506, pt: "nota",               de: ["note"], en: ["grade|mark"], g: "f" },
+      { id: 1507, pt: "pergunta",           de: ["frage"], en: ["question"], g: "f" },
+      { id: 1508, pt: "resposta",           de: ["antwort"], en: ["answer"], g: "f" },
+      { id: 1509, pt: "palavra",            de: ["wort"], en: ["word"], g: "f" },
+      { id: 1510, pt: "borracha",           de: ["radiergummi"], en: ["eraser|rubber"], g: "f" },
+      { id: 1511, pt: "régua",              de: ["lineal"], en: ["ruler"], g: "f" },
+      { id: 1512, pt: "estojo",             de: ["federmäppchen|mäppchen|federmappe|federtasche|etui"], en: ["pencil case"], g: "m" },
+      { id: 1513, pt: "ler",                de: ["lesen"], en: ["to read"] },
+      { id: 1514, pt: "escrever",           de: ["schreiben"], en: ["to write"] },
+      { id: 1515, pt: "estudar",            de: ["lernen", "studieren"], en: ["to study"] }
+    ] },
     { name: "Stufe 16", vokabeln: [] },
     { name: "Stufe 17", vokabeln: [] },
     { name: "Stufe 18", vokabeln: [] },
@@ -274,7 +306,7 @@ const VOCAB_DATA = {
     { pt: "Olá, eu sou a Ana.", de: "Hallo, ich bin Ana.", en: "Hello, I am Ana." },
     { pt: "Tu és de Portugal?", de: "Bist du aus Portugal?", en: "Are you from Portugal?" },
     { pt: "Ele está em casa.", de: "Er ist zu Hause.", en: "He is at home." },
-    { pt: "Ela é a minha professora.", de: "Sie ist meine Lehrerin.", en: "She is my teacher." },
+    { pt: "Ela é a Maria.", de: "Sie ist Maria.", en: "She is Maria." },
     { pt: "Você é de Lisboa?", de: "Sind Sie aus Lissabon?", en: "Are you from Lisbon?" },
     { pt: "Nós estamos em casa.", de: "Wir sind zu Hause.", en: "We are at home." },
     { pt: "Vós sois de Portugal.", de: "Ihr seid aus Portugal.", en: "You are from Portugal." },
@@ -402,6 +434,31 @@ const VOCAB_DATA = {
     { pt: "Eu quero ver o mar.", de: "Ich möchte das Meer sehen.", en: "I want to see the sea." },
     { pt: "Eu vou dar um livro à minha amiga.", de: "Ich werde meiner Freundin ein Buch geben.", en: "I am going to give my friend a book." },
     { pt: "Hoje eu quero ficar em casa.", de: "Heute möchte ich zu Hause bleiben.", en: "Today I want to stay at home." },
-    { pt: "Tu vais precisar de um guarda-chuva.", de: "Du wirst einen Regenschirm brauchen.", en: "You are going to need an umbrella." }
+    { pt: "Tu vais precisar de um guarda-chuva.", de: "Du wirst einen Regenschirm brauchen.", en: "You are going to need an umbrella." },
+    // Stufe 14
+    { pt: "A escola é grande.", de: "Die Schule ist groß.", en: "The school is big." },
+    { pt: "O professor está na sala de aula.", de: "Der Lehrer ist im Klassenzimmer.", en: "The teacher is in the classroom." },
+    { pt: "Ela é a minha professora.", de: "Sie ist meine Lehrerin.", en: "She is my teacher." },
+    { pt: "O aluno tem um livro e um caderno.", de: "Der Schüler hat ein Buch und ein Heft.", en: "The student has a book and a notebook." },
+    { pt: "A aluna está na biblioteca.", de: "Die Schülerin ist in der Bibliothek.", en: "The student is in the library." },
+    { pt: "A minha turma tem vinte alunos.", de: "Meine Klasse hat zwanzig Schüler.", en: "My class has twenty students." },
+    { pt: "A aula de português é hoje.", de: "Der Portugiesischunterricht ist heute.", en: "The Portuguese lesson is today." },
+    { pt: "O quadro preto está na parede.", de: "Die Tafel hängt an der Wand.", en: "The blackboard is on the wall." },
+    { pt: "O intervalo é às dez horas.", de: "Die Pause ist um zehn Uhr.", en: "The break is at ten o'clock." },
+    { pt: "O menino e a menina estão no recreio.", de: "Der Junge und das Mädchen sind auf dem Schulhof.", en: "The boy and the girl are on the playground." },
+    { pt: "O horário está na mochila.", de: "Der Stundenplan ist im Rucksack.", en: "The timetable is in the backpack." },
+    { pt: "A comida da cantina é boa.", de: "Das Essen in der Mensa ist gut.", en: "The food in the canteen is good." },
+    { pt: "Eu quero aprender português.", de: "Ich möchte Portugiesisch lernen.", en: "I want to learn Portuguese." },
+    // Stufe 15
+    { pt: "A matemática é a minha disciplina favorita.", de: "Mathematik ist mein Lieblingsfach.", en: "Maths is my favourite subject." },
+    { pt: "Eu tenho de fazer o trabalho de casa.", de: "Ich muss die Hausaufgabe machen.", en: "I have to do the homework." },
+    { pt: "O exercício está no livro.", de: "Die Übung steht im Buch.", en: "The exercise is in the book." },
+    { pt: "O aluno tem uma boa nota no teste.", de: "Der Schüler hat eine gute Note im Test.", en: "The student has a good grade in the test." },
+    { pt: "A professora faz uma pergunta e o aluno dá a resposta.", de: "Die Lehrerin stellt eine Frage und der Schüler gibt die Antwort.", en: "The teacher asks a question and the student gives the answer." },
+    { pt: "Eu vou escrever a palavra no quadro preto.", de: "Ich werde das Wort an die Tafel schreiben.", en: "I am going to write the word on the blackboard." },
+    { pt: "A borracha e a régua estão no estojo.", de: "Der Radiergummi und das Lineal sind im Federmäppchen.", en: "The eraser and the ruler are in the pencil case." },
+    { pt: "A minha irmã quer ler um livro.", de: "Meine Schwester möchte ein Buch lesen.", en: "My sister wants to read a book." },
+    { pt: "Hoje eu tenho de estudar para o teste.", de: "Heute muss ich für den Test lernen.", en: "Today I have to study for the test." },
+    { pt: "Ela quer estudar em Lisboa.", de: "Sie möchte in Lissabon studieren.", en: "She wants to study in Lisbon." }
   ]
 };
