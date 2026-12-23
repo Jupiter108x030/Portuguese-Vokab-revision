@@ -211,7 +211,7 @@ function baueZeiten(d, passed){
    Ein Tag zählt, wenn an ihm mindestens TAG_MS gelernt UND mindestens TAG_RICHTIG Fragen richtig beantwortet wurden (Lernen, Fehler üben, Tests).
    d.lerntage hat einen Eintrag für jeden Tag, der zählt:
      d.lerntage["2026-12-23"] = true   (Datum nach der Uhr des Geräts, neuer Tag ab Mitternacht)
-   Daraus werden die Lerntage insgesamt und die Tagesserie berechnet. Weil jeder Tag einzeln drinsteht,
+   Daraus werden die Lerntage insgesamt (Anzeige unter "Konto") und die Tagesserie (Übersicht) berechnet. Weil jeder Tag einzeln drinsteht,
    ergänzen sich mehrere Geräte online, statt sich zu überschreiben. */
 const TAG_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TAG_MS = 5 * 60000, TAG_RICHTIG = 10;
@@ -887,7 +887,7 @@ function serieFeld(d){
 function homeSeite(seite){
   const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
   const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
-  const pct = Math.round(known/curTotal*100), tage = anzahlLerntage(d);
+  const pct = Math.round(known/curTotal*100);
   const finished = done >= total;
   const nd = i => pathNode(seite*STUFEN_PRO_SEITE + i, d), letzte = letzteSeite(d);
   return `<div class="seite">
@@ -904,10 +904,7 @@ function homeSeite(seite){
     </div>
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
     ${serieFeld(d)}
-    <div class="stats zwei">
-      <div class="stat"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
-      <div class="stat"><b>${tage}</b><span>${tage === 1 ? T('Lerntag insgesamt', 'learning day in total') : T('Lerntage insgesamt', 'learning days in total')}</span></div>
-    </div>
+    <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
     ${heuteGelernt(d) || tagesserie(d) >= SERIE_AB ? '' : `<p class="small muted">${T(`Damit heute als Lerntag zählt, fehlen noch: ${tagFehlt(d)}.`, `For today to count as a learning day, you still need: ${tagFehlt(d)}.`)}</p>`}
     <div class="stats">
       <div class="stat"><b>${d.right}</b><span>${T('richtig', 'right')}</span></div>
@@ -1034,7 +1031,7 @@ function viewAccount(){
   return `${topbar()}
   <div class="card">
     <h2>${T('Konto', 'Account')}</h2>
-    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd></dl>
+    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}</dd></dl>
     ${sprachFeld()}
     <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
     <p class="small muted">${T('Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.', 'This decides whether you learn “obrigado” (man) or “obrigada” (woman).')}</p></div>
