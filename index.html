@@ -3,10 +3,17 @@
 <!-- SCHUTZ (Content Security Policy): Der Browser lädt und startet nur, was hier steht. Eingeschleuster Code läuft dadurch nicht.
      Deshalb: Programmcode nur in app.js und vokabeln.js, nie als <script> mit Inhalt oder als onclick="…" in diese Datei schreiben.
      Kommt ein neuer Dienst dazu, muss seine Adresse hier eingetragen werden, sonst blockiert ihn der Browser. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.web3forms.com; base-uri 'none'; form-action 'none'">
-<title>Portuguese Vokab</title>
-<meta name="claude:search" content="Vokabeltrainer für Portugiesisch mit Anmeldung per E-Mail, Registrierung, Passwort vergessen und Konto löschen. Man bekommt ein portugiesisches Wort und tippt alle deutschen Übersetzungen in einzelne Felder. Falsche Vokabeln landen im Fehler-Speicher und verschwinden nach zwei richtigen Antworten in Folge. Weißer Hintergrund mit mittelblauen Buttons und Eingabefeldern. Ähnlich wie Karteikarten oder Vokabel-Apps.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.web3forms.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>VerbaGo</title>
+<meta name="claude:search" content="VerbaGo, ein Vokabeltrainer für Portugiesisch mit Anmeldung per E-Mail, Registrierung, Passwort vergessen und Konto löschen. Man bekommt ein portugiesisches Wort und tippt alle deutschen Übersetzungen in einzelne Felder. Falsche Vokabeln landen im Fehler-Speicher und verschwinden nach zwei richtigen Antworten in Folge. Weißer Hintergrund mit mittelblauen Buttons und Eingabefeldern. Ähnlich wie Karteikarten oder Vokabel-Apps.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<!-- App: Name und Symbole zum Installieren stehen in manifest.webmanifest, fürs iPhone zusätzlich hier -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="VerbaGo">
+<link rel="icon" href="symbole/tab-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="symbole/logo-klein.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="symbole/apple-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* Layout: eine schmale, zentrierte Spalte auf Weiß; Karten mit hellblauem Rand; alle Buttons und Eingabebalken in einem mittleren Blau */
@@ -44,7 +51,9 @@ p{margin:0}
 .small{font-size:.875rem}
 
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{font-family:var(--font-head);font-weight:700;font-size:1.15rem;color:var(--blue-dark);letter-spacing:.01em}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--font-head);font-weight:700;font-size:1.15rem;color:var(--blue-dark);letter-spacing:.01em}
+.brand img{width:36px;height:36px;flex:none}
+.logogross{display:block;width:150px;height:150px;margin:-8px auto -4px}
 .who{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:8rem}
 
@@ -278,6 +287,6 @@ body.wischt{overflow-x:hidden}
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="vokabeln.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body></html>
