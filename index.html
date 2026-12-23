@@ -327,10 +327,8 @@ const person = v => v.p ? ` <span class="gen person">${esc(v.p)}</span>` : ''; /
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Vorlesen ----------
-   Der Lautsprecher liest mit der Stimme des Geräts vor, auf europäischem Portugiesisch. Zum Testen vorerst nur für die Stufen in TON_STUFEN. */
-const TON_STUFEN = ['Stufe 1'];
-const TON_IDS = new Set(STUFEN.filter(st => TON_STUFEN.includes(st.name)).flatMap(st => st.vokabeln.map(v => v.id)));
-const laut = (v, klein) => TON_IDS.has(v.id) ? `<button type="button" class="laut${klein ? ' klein' : ''}" data-act="laut" data-id="${v.id}" aria-label="„${esc(ptOf(v))}“ vorlesen" title="Vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>` : '';
+   Der Lautsprecher liest mit der Stimme des Geräts vor, auf europäischem Portugiesisch. Das gilt automatisch für jede Vokabel in vokabeln.js, auch für neue. */
+const laut = (v, klein) => `<button type="button" class="laut${klein ? ' klein' : ''}" data-act="laut" data-id="${v.id}" aria-label="„${esc(ptOf(v))}“ vorlesen" title="Vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>`;
 const TON = window.speechSynthesis;
 if(TON) TON.getVoices(); // stößt das Laden der Stimmen an, manche Browser liefern sie erst beim zweiten Mal
 let tonAktuell = null, tonTimer = 0; // die laufende Ausgabe muss festgehalten werden, sonst bricht Chrome sie manchmal ab
@@ -338,16 +336,19 @@ function tonHinweis(text){
   const el = document.getElementById('tonhinweis'); el.textContent = text;
   clearTimeout(tonTimer); if(text) tonTimer = setTimeout(() => { el.textContent = ''; }, 7000);
 }
+/* Hat das Gerät mehrere Stimmen, gewinnt zuerst die Aussprache aus Portugal, dann der natürlichste Klang (erkennbar nur am Namen). Bei Gleichstand gilt die Reihenfolge des Geräts */
+const sprache = s => s.lang.toLowerCase().replace('_', '-');
+const klang = s => /natural|neural|premium/i.test(s.name) ? 3 : /enhanced|erweitert|online|google/i.test(s.name) ? 2 : /espeak|compact/i.test(s.name + ' ' + s.voiceURI) ? 0 : 1;
+const besteStimme = stimmen => stimmen.filter(s => /^pt\b/.test(sprache(s))).sort((a, b) => (sprache(b) === 'pt-pt') - (sprache(a) === 'pt-pt') || klang(b) - klang(a))[0];
 function vorlesen(v, knopf){
   if(!TON || !window.SpeechSynthesisUtterance) return tonHinweis('Hier ist Vorlesen nicht möglich. Öffne die Seite direkt in einem Browser, zum Beispiel in Chrome.');
-  const stimmen = TON.getVoices(), sprache = s => s.lang.toLowerCase().replace('_', '-');
-  const stimme = stimmen.find(s => sprache(s) === 'pt-pt') || stimmen.find(s => sprache(s).startsWith('pt'));
+  const stimmen = TON.getVoices(), stimme = besteStimme(stimmen);
   if(stimmen.length && !stimme) return tonHinweis('Auf diesem Gerät fehlt eine portugiesische Stimme. Du kannst sie in den Einstellungen bei „Sprachausgabe“ installieren.');
   tonHinweis(stimme && sprache(stimme) !== 'pt-pt' ? 'Dieses Gerät hat keine Stimme aus Portugal, du hörst eine andere portugiesische Aussprache.' : '');
   if(TON.speaking || TON.pending) TON.cancel();
   const u = tonAktuell = new SpeechSynthesisUtterance(ptOf(v));
   u.lang = 'pt-PT'; if(stimme){ u.voice = stimme; u.lang = stimme.lang.replace('_', '-'); }
-  u.rate = 0.85; // etwas langsamer, damit man die Laute gut hört
+  u.rate = 0.95; // fast normales Tempo: langsamer klingt schnell künstlich
   document.querySelectorAll('.laut.spricht').forEach(b => b.classList.remove('spricht'));
   u.onstart = () => { if(tonAktuell === u) knopf.classList.add('spricht'); };
   u.onend = () => knopf.classList.remove('spricht');
@@ -722,7 +723,7 @@ function evaluate(answers){
 /* Auswahlbox bei Vokabeln mit "frage" (ser: Wer oder was?, estar: Wo oder wie?): Die Antwort zählt nur, wenn auch die Box stimmt. Eine vergessene Box ist ein Fehler.
    Bei Deutsch → Portugiesisch muss die Box zum eingetippten Verb passen, denn dort sind beide Verben richtig. */
 const FRAGEN = [...new Set(VOCAB.map(v => v.frage).filter(Boolean))];
-const wahlZiel = v => (S.richtung === 'de' && VOCAB.find(x => x.frage && norm(ptOf(x)) === norm((S.answers||[])[0] || ''))) || v;
+const wahlZiel = v => (v.frage && S.richtung === 'de' && VOCAB.find(x => x.frage && norm(ptOf(x)) === norm((S.answers||[])[0] || ''))) || v;
 const wahlStimmt = v => !v.frage || S.wahl === wahlZiel(v).frage;
 const mitFrage = (text, v) => v.frage ? `${text} (${esc(v.frage)})` : text;
 function applyResult(correct){
@@ -1136,7 +1137,7 @@ function viewQuiz(){
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? 'nur ' : '') + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
-    <div><p class="eyebrow">${ausDe ? 'Deutsch → Portugiesisch' : 'Portugiesisch → Deutsch'}</p><div class="mitlaut"><div class="word">${ausDe ? esc(v.de.join(', ')) + (v.p ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(v)}</div><p class="muted">${ausDe ? 'Wie heißt das auf Portugiesisch?' : n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
+    <div><p class="eyebrow">${ausDe ? 'Deutsch → Portugiesisch' : 'Portugiesisch → Deutsch'}</p><div class="mitlaut"><div class="word">${ausDe ? esc(v.de.join(', ')) + (v.p ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? 'Wie heißt das auf Portugiesisch?' : n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
     <div class="bars" id="bars">${wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="Sonderzeichen einfügen">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
@@ -1176,7 +1177,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>Nicht bestanden</h2><p class="muted">Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.</p></div>
-    <div class="result bad mitlaut"><div>${S.richtung === 'de' ? `${esc(v.de.join(', '))}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(v.de.join(', ')), v)}`}<small>Deine Antwort: ${esc([...S.answers, S.wahl].filter(a => a.trim()).join(', ') || 'leer')}</small></div>${laut(v)}</div>
+    <div class="result bad mitlaut"><div>${S.richtung === 'de' ? `${esc(v.de.join(', '))}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(v.de.join(', ')), v)}`}<small>Deine Antwort: ${esc([...S.answers, S.wahl].filter(a => a.trim()).join(', ') || 'leer')}</small></div>${laut(wahlZiel(v))}</div>
     <p class="muted">${t.gold ? `${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.` : `Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">Fehler jetzt üben</button><button class="btn ghost" data-act="home">Zur Übersicht</button></div>
   </div>`;
