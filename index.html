@@ -209,6 +209,14 @@ body.wischt{overflow-x:hidden}
 .word{font-family:var(--font-head);font-weight:700;font-size:2.3rem;color:var(--blue-dark);overflow-wrap:anywhere}
 .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .bars{display:flex;flex-direction:column;gap:10px}
+/* Verb-Endungen (Stufe 12): Pronomen und Stamm, direkt dahinter das Feld für die Endung. Darunter nach dem Prüfen alle Formen */
+.luecke{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-family:var(--font-head);font-size:1.5rem;color:var(--ink)}
+.luecke .bar{flex:0 1 8rem;width:8rem;min-width:6rem;font-size:1.25rem;padding:8px 12px}
+.formen{border-collapse:collapse;width:100%;margin-top:4px}
+.formen td{padding:5px 8px;border-top:1px solid var(--line)}
+.formen tr:first-child td{border-top:0}
+.formen b{color:var(--blue-dark)}
+.formen .dran td{background:#fff;font-weight:600}
 /* Auswahlbox rechts neben dem Eingabefeld, nur bei Vokabeln mit "frage" (ser, estar) */
 .mitwahl{display:flex;gap:8px;align-items:stretch}
 .mitwahl .bar{flex:1 1 0;min-width:0;padding-inline:10px}
@@ -287,6 +295,6 @@ body.wischt{overflow-x:hidden}
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="vokabeln.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body></html>

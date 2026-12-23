@@ -1,4 +1,4 @@
-// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 12 bis 20 sind noch leer. Kein Design, kein Programmcode.
+// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 13 bis 20 sind noch leer. Ausnahme Stufe 12: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -6,6 +6,8 @@
 // en = englische Übersetzungen, wenn unter „Konto“ Englisch gewählt ist. Jede ist ein eigenes Pflichtfeld, wie bei de.
 //      Steht "a|b" in einem Eintrag, wird a angezeigt und b zählt im selben Feld auch als richtig (z. B. britisch/amerikanisch). Fehlt en, gilt de.
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
+// Stufe 12: Jeder Eintrag ist eine Endung im Präsens. gruppe = Verben auf -ar, -er oder -ir, person = 0 eu, 1 tu, 2 ele/ela/você, 3 nós, 4 eles/elas/vocês,
+//      de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
 const VOCAB_DATA = {
   stufen: [
     { name: "Stufe 1", vokabeln: [
@@ -195,7 +197,23 @@ const VOCAB_DATA = {
       { id: 1114, pt: "ficar",              de: ["bleiben"], en: ["to stay"] },
       { id: 1115, pt: "precisar",           de: ["brauchen"], en: ["to need"] }
     ] },
-    { name: "Stufe 12", vokabeln: [] },
+    { name: "Stufe 12", vokabeln: [
+      { id: 1201, pt: "eu (-ar)",               de: ["-o"], gruppe: "ar", person: 0 },
+      { id: 1202, pt: "tu (-ar)",               de: ["-as"], gruppe: "ar", person: 1 },
+      { id: 1203, pt: "ele/ela/você (-ar)",     de: ["-a"], gruppe: "ar", person: 2 },
+      { id: 1204, pt: "nós (-ar)",              de: ["-amos"], gruppe: "ar", person: 3 },
+      { id: 1205, pt: "eles/elas/vocês (-ar)",  de: ["-am"], gruppe: "ar", person: 4 },
+      { id: 1206, pt: "eu (-er)",               de: ["-o"], gruppe: "er", person: 0 },
+      { id: 1207, pt: "tu (-er)",               de: ["-es"], gruppe: "er", person: 1 },
+      { id: 1208, pt: "ele/ela/você (-er)",     de: ["-e"], gruppe: "er", person: 2 },
+      { id: 1209, pt: "nós (-er)",              de: ["-emos"], gruppe: "er", person: 3 },
+      { id: 1210, pt: "eles/elas/vocês (-er)",  de: ["-em"], gruppe: "er", person: 4 },
+      { id: 1211, pt: "eu (-ir)",               de: ["-o"], gruppe: "ir", person: 0 },
+      { id: 1212, pt: "tu (-ir)",               de: ["-es"], gruppe: "ir", person: 1 },
+      { id: 1213, pt: "ele/ela/você (-ir)",     de: ["-e"], gruppe: "ir", person: 2 },
+      { id: 1214, pt: "nós (-ir)",              de: ["-imos"], gruppe: "ir", person: 3 },
+      { id: 1215, pt: "eles/elas/vocês (-ir)",  de: ["-em"], gruppe: "ir", person: 4 }
+    ] },
     { name: "Stufe 13", vokabeln: [] },
     { name: "Stufe 14", vokabeln: [] },
     { name: "Stufe 15", vokabeln: [] },
@@ -204,6 +222,28 @@ const VOCAB_DATA = {
     { name: "Stufe 18", vokabeln: [] },
     { name: "Stufe 19", vokabeln: [] },
     { name: "Stufe 20", vokabeln: [] }
+  ],
+  // Verben für die Endungen der Stufe 12. Nur Verben, die im Präsens ganz regelmäßig sind.
+  // formen = deutsche Formen für ich, du, er/sie, wir, ihr, sie. en = englisches Verb ohne „to“.
+  verben: [
+    { pt: "falar", de: "sprechen", en: "speak", formen: ["spreche", "sprichst", "spricht", "sprechen", "sprecht", "sprechen"] },
+    { pt: "ficar", de: "bleiben", en: "stay", formen: ["bleibe", "bleibst", "bleibt", "bleiben", "bleibt", "bleiben"] },
+    { pt: "precisar", de: "brauchen", en: "need", formen: ["brauche", "brauchst", "braucht", "brauchen", "braucht", "brauchen"] },
+    { pt: "trabalhar", de: "arbeiten", en: "work", formen: ["arbeite", "arbeitest", "arbeitet", "arbeiten", "arbeitet", "arbeiten"] },
+    { pt: "morar", de: "wohnen", en: "live", formen: ["wohne", "wohnst", "wohnt", "wohnen", "wohnt", "wohnen"] },
+    { pt: "comprar", de: "kaufen", en: "buy", formen: ["kaufe", "kaufst", "kauft", "kaufen", "kauft", "kaufen"] },
+    { pt: "comer", de: "essen", en: "eat", formen: ["esse", "isst", "isst", "essen", "esst", "essen"] },
+    { pt: "beber", de: "trinken", en: "drink", formen: ["trinke", "trinkst", "trinkt", "trinken", "trinkt", "trinken"] },
+    { pt: "viver", de: "leben", en: "live", formen: ["lebe", "lebst", "lebt", "leben", "lebt", "leben"] },
+    { pt: "vender", de: "verkaufen", en: "sell", formen: ["verkaufe", "verkaufst", "verkauft", "verkaufen", "verkauft", "verkaufen"] },
+    { pt: "aprender", de: "lernen", en: "learn", formen: ["lerne", "lernst", "lernt", "lernen", "lernt", "lernen"] },
+    { pt: "escrever", de: "schreiben", en: "write", formen: ["schreibe", "schreibst", "schreibt", "schreiben", "schreibt", "schreiben"] },
+    { pt: "abrir", de: "öffnen", en: "open", formen: ["öffne", "öffnest", "öffnet", "öffnen", "öffnet", "öffnen"] },
+    { pt: "partir", de: "abreisen", en: "leave", formen: ["reise ab", "reist ab", "reist ab", "reisen ab", "reist ab", "reisen ab"] },
+    { pt: "decidir", de: "entscheiden", en: "decide", formen: ["entscheide", "entscheidest", "entscheidet", "entscheiden", "entscheidet", "entscheiden"] },
+    { pt: "dividir", de: "teilen", en: "share", formen: ["teile", "teilst", "teilt", "teilen", "teilt", "teilen"] },
+    { pt: "permitir", de: "erlauben", en: "allow", formen: ["erlaube", "erlaubst", "erlaubt", "erlauben", "erlaubt", "erlauben"] },
+    { pt: "discutir", de: "diskutieren", en: "discuss", formen: ["diskutiere", "diskutierst", "diskutiert", "diskutieren", "diskutiert", "diskutieren"] }
   ],
   // Beispielsätze: Nach dem Prüfen erscheint einer, in dem die Vokabel genau so vorkommt, wie sie oben steht (Verben also in der Grundform).
   // Das Programm sucht die Vokabeln selbst im Satz, ein Satz kann deshalb für mehrere gelten. Jede neue Vokabel braucht mindestens einen Satz.
