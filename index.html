@@ -199,6 +199,8 @@ label{font-weight:500;font-size:.9rem}
 .chip .st{color:var(--blue-dark);font-weight:600;margin-left:.3em}
 .chip .st.bad{color:var(--bad)}
 .chip.miss{background:#fff;color:var(--muted)}
+/* Gold-Stufe: portugiesische Wörter golden */
+.goldlvl .chip b{color:#a87800}
 @media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
@@ -879,7 +881,7 @@ function viewProgress(){
     : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
   const sections = levels.map(st => {
     const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id)), gold = !!d.gold[STUFEN.indexOf(st)];
-    return `<section class="lvl">
+    return `<section class="lvl${gold ? ' goldlvl' : ''}">
       <div class="lvlhead"><h3>${esc(st.name)}</h3><span class="small muted">${knownIn(st, d)} von ${st.vokabeln.length} richtig</span></div>
       ${gold ? '' : '<p class="small muted">Die Übersetzungen siehst du hier, sobald diese Stufe Gold ist.</p>'}
       <p class="eyebrow">Gelernt</p>${chips(got, true, gold)}
