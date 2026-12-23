@@ -178,9 +178,23 @@ body.wischt{overflow-x:hidden}
 
 .progress{height:12px;border-radius:99px;background:var(--blue-soft);border:1.5px solid var(--line);overflow:hidden}
 .progress>i{display:block;height:100%;background:var(--blue);border-radius:99px}
-.serie{display:flex;align-items:center;align-self:flex-start;gap:6px}
-.serie svg{width:36px;height:36px;flex:none;fill:var(--blue)}
-.serie b{font-family:var(--font-head);font-size:1.8rem;line-height:1;color:var(--blue-dark);font-variant-numeric:tabular-nums}
+/* Tagesserie: oben groß die Serie, unten kleiner die Plätze für 3 Rettungsflammen (Umriss immer da, .voll = auf Lager) */
+/* Bleibt immer in einer Reihe: Wird es eng (schmales Handy, große Schrift), schrumpfen die Flammen, und die Schrift wächst nur begrenzt mit */
+.serienreihe{display:flex;gap:10px}
+.serie{flex:0 1 132px;min-width:0;border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.serienzahl{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 12px}
+.serienzahl svg{width:38px;height:38px;flex:0 1 auto;min-width:0;fill:var(--blue)}
+.serienzahl b{font-family:var(--font-head);font-size:2rem;line-height:1;color:var(--blue-dark);font-variant-numeric:tabular-nums}
+.rettung{display:flex;justify-content:center;gap:8px;padding:6px 12px;border-top:1.5px solid var(--line)}
+.rettung span{flex:0 1 23px;min-width:0}
+.rettung svg{display:block;width:100%;height:23px;fill:none;stroke:var(--blue);stroke-width:1.6;stroke-linejoin:round}
+.rettung .voll svg{fill:#9cc2ee}
+/* Kleine Feedback-Box rechts neben der Serie, gleich hoch */
+.feedbackbox{appearance:none;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:76px;padding:8px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:600 .8rem var(--font-body);cursor:pointer;transition:background .15s}
+.feedbackbox:hover{background:var(--blue-soft)}
+.feedbackbox svg{width:26px;height:26px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:420px){.serienreihe{gap:8px}.serie{flex-basis:104px}.serienzahl{padding:11px 8px}.rettung{padding:6px 8px}.serienzahl b{font-size:min(2rem,36px)}.feedbackbox{min-width:64px;padding:8px 5px;font-size:min(.75rem,14px)}}
+@media (max-width:350px){.serienreihe{gap:6px}.serie{flex-basis:80px}.rettung{gap:4px;padding:6px 4px}.rettung span{flex-basis:20px}.serienzahl{gap:4px;padding:11px 4px}.serienzahl svg{width:30px;height:30px}.serienzahl b{font-size:min(1.7rem,28px)}.feedbackbox{min-width:0;padding:8px 2px;font-size:min(.7rem,12px)}}
 .heute{font-size:.875rem;color:var(--muted)}
 .stat.lernzeit{margin-bottom:-6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -290,6 +304,6 @@ body.wischt{overflow-x:hidden}
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="vokabeln.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body></html>
