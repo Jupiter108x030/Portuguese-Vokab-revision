@@ -1,4 +1,4 @@
-// Nur Vokabeln: 10 Stufen mit je genau 15 Vokabeln. Kein Design, kein Programmcode.
+// Nur Vokabeln: 20 Stufen mit je genau 15 Vokabeln, Stufe 11 bis 20 sind noch leer. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -174,6 +174,16 @@ const VOCAB_DATA = {
       { id: 1013, pt: "carro",             de: ["auto"], g: "m" },
       { id: 1014, pt: "bicicleta",         de: ["fahrrad"], g: "f" },
       { id: 1015, pt: "limpar",            de: ["putzen"] }
-    ] }
+    ] },
+    { name: "Stufe 11", vokabeln: [] },
+    { name: "Stufe 12", vokabeln: [] },
+    { name: "Stufe 13", vokabeln: [] },
+    { name: "Stufe 14", vokabeln: [] },
+    { name: "Stufe 15", vokabeln: [] },
+    { name: "Stufe 16", vokabeln: [] },
+    { name: "Stufe 17", vokabeln: [] },
+    { name: "Stufe 18", vokabeln: [] },
+    { name: "Stufe 19", vokabeln: [] },
+    { name: "Stufe 20", vokabeln: [] }
   ]
 };
