@@ -91,11 +91,21 @@ label{font-weight:500;font-size:.9rem}
 .stage{--n:56px;position:relative;display:grid;grid-template-columns:var(--n) minmax(0,1fr) var(--n);grid-template-rows:auto var(--n);--g:22px;column-gap:var(--g);row-gap:18px}
 .stage>.card{grid-column:2;grid-row:1}
 .trail{position:absolute;left:calc(var(--n)/2 - 3px);right:calc(var(--n)/2 - 3px);top:calc(var(--n)/2);bottom:calc(var(--n)/2 - 3px);border:6px solid var(--line);border-top:0;border-radius:0 0 calc(var(--n)/2) calc(var(--n)/2);pointer-events:none}
-/* Bildchen aus Portugal um den Pfad: reine Deko, nicht anklickbar. Weiß gefüllt, damit die Pfadlinie dahinter verschwindet.
+/* Bildchen aus Portugal um den Pfad: Deko, beim Drüberfahren mit der Maus (oder Antippen) erscheint eine kurze Info (.bildinfo). Weiß gefüllt, damit die Pfadlinie dahinter verschwindet.
    --x/--y: Mitte des Bildchens, --d: Drehung, --s: Größe im Verhältnis zu --b.
    --va/--vi: so weit darf ein Bildchen höchstens nach außen / nach innen neben der Linie liegen, ohne Rand oder Karte zu berühren */
 .deko{--b:42px;--va:26px;--vi:24px;position:absolute;inset:0;pointer-events:none}
 .deko svg{position:absolute;left:var(--x);top:var(--y);width:calc(var(--b)*var(--s,1));height:calc(var(--b)*var(--s,1));transform:translate(-50%,-50%) rotate(var(--d,0deg));overflow:visible;fill:#fff;stroke:#86abdc;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.deko svg{pointer-events:auto;transition:stroke .15s}
+.deko svg:hover{stroke:var(--blue-dark)}
+/* Die Reihen liegen über den Bildchen und lassen die Maus durch, nur die Stufen selbst nicht */
+.col,.bottom{pointer-events:none}
+.node{pointer-events:auto}
+.bildinfo{position:absolute;z-index:20;width:max-content;max-width:min(230px,calc(100vw - 16px));background:#fff;border:1.5px solid var(--blue);border-radius:10px;padding:8px 11px;font-size:.82rem;line-height:1.4;color:var(--ink);box-shadow:0 4px 14px rgba(28,43,65,.16);pointer-events:none}
+.bildinfo[hidden]{display:none}
+.bildinfo b{display:block;font-family:var(--font-head);font-size:.92rem;color:var(--blue-dark)}
+.bildinfo i{position:absolute;left:var(--pfeil);top:100%;width:10px;height:10px;margin:-5px 0 0 -5px;background:#fff;border:solid var(--blue);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.bildinfo.unten i{top:0;transform:rotate(225deg)}
 .deko .l{fill:none}
 .deko .p{fill:#86abdc;stroke:none}
 .deko .aussen{display:none}
@@ -761,6 +771,25 @@ const BILDCHEN = {
   azeitona:'<path class="l" d="M6 8c12 1 24 5 36 15"/><path d="M20 10c2-6 8-8 14-6-1 6-7 9-14 6ZM31 15c4-5 9-5 14-1-3 5-9 5-14 1Z"/><path class="l" d="M15 10v8M28 14v9"/><ellipse cx="14" cy="26" rx="6.5" ry="8.5"/><ellipse cx="28" cy="32" rx="6.5" ry="8.5"/><circle class="p" cx="14" cy="31" r="1.5"/><circle class="p" cx="28" cy="37" r="1.5"/>',
   coracao:'<path d="M24 14c-2-6 1-10 6-11-1 3 1 4 3 4-1 4-5 6-9 7Z"/><path d="M24 44C10 35 5 28 5 21c0-6 4-9 9-9s8 3 10 6c2-3 5-6 10-6s9 3 9 9c0 7-5 14-19 23Z"/><path class="l" d="M24 37c-8-6-12-10-12-15 0-5 7-5 7 0 0 3-4 3-4 0M24 37c8-6 12-10 12-15 0-5-7-5-7 0 0 3 4 3 4 0M24 24v6"/>'
 };
+/* Kurze Info zu jedem Bildchen: [Name, ein bis zwei kurze Sätze] */
+const BILDINFO = {
+  nata:['Pastel de Nata','Puddingtörtchen nach einem Klosterrezept. In Belém seit 1837 verkauft.'],
+  bola:['Bola de Berlim','Berliner mit Eiercreme. Kam im Zweiten Weltkrieg mit einer jüdischen Familie aus Deutschland.'],
+  bica:['Bica','So heißt der Espresso in Lissabon. Das Wort bedeutet auch „Quelle“.'],
+  galao:['Galão','Milchkaffee im hohen Glas: ein Viertel Espresso, drei Viertel geschäumte Milch.'],
+  porto:['Portwein','Branntwein stoppt die Gärung. Deshalb bleibt der Wein süß.'],
+  garrafa:['Portwein','Benannt nach der Stadt Porto. Das Anbaugebiet am Douro ist seit 1756 festgelegt.'],
+  ginja:['Ginjinha','Likör aus Sauerkirschen. In Lissabon seit 1840 ausgeschenkt, oft mit Kirsche im Glas.'],
+  boloRei:['Bolo Rei','„Königskuchen“ zur Weihnachtszeit. Das Rezept kam im 19. Jahrhundert aus Frankreich.'],
+  travesseiro:['Travesseiro','„Kissen“ aus Blätterteig mit Mandeln und Ei. Entstand im Zweiten Weltkrieg in Sintra.'],
+  sardinha:['Sardinha','Gegrillte Sardinen gehören in Lissabon zum Fest des heiligen Antonius am 12. und 13. Juni.'],
+  galo:['Galo de Barcelos','Der Legende nach krähte ein gebratener Hahn und rettete so einen Unschuldigen.'],
+  azulejo:['Azulejo','Bemalte Fliese. König Manuel I. brachte die Technik nach 1503 aus Sevilla mit.'],
+  electrico:['Elétrico','Lissabons Straßenbahn fährt seit 1901 elektrisch. Berühmt ist die Linie 28.'],
+  guitarra:['Guitarra portuguesa','Zwölf Saiten. Seit dem 19. Jahrhundert begleitet sie den Fado.'],
+  azeitona:['Azeitonas','Oliven haben im Alentejo Tradition: Schon die Römer schätzten das Öl von dort.'],
+  coracao:['Coração de Viana','Herz aus feinem Golddraht, seit dem 18. Jahrhundert. Erst religiös, heute ein Zeichen der Liebe.']
+};
 /* Plätze der Bildchen: [Name, Seite, Höhe, Versatz, Drehung, Größe]
    Seite l/r = linke/rechte Reihe: Höhe 0 = Mitte der obersten Stufe, 3 = Mitte der untersten, Versatz neben die Pfadlinie: 0 = auf der Linie, 1 = ganz außen (--va), -1 = ganz innen an der Karte (--vi).
    Seite u = untere Reihe: Höhe 0/1/2 = vor, zwischen und nach den beiden Stufen, Versatz ebenso (plus = nach unten). "aussen" = nur auf breiten Bildschirmen */
@@ -779,8 +808,28 @@ const DEKO = `<div class="deko" aria-hidden="true">${BILDCHEN_PLAETZE.map(([name
   const rand = `var(--n)/2 - var(${v < 0 ? '--vi' : '--va'})*${v}`; // Abstand vom äußeren Rand des Pfads
   const x = seite === 'l' ? `calc(${rand})` : seite === 'r' ? `calc(100% - (${rand}))` : `calc(50% + (100% - var(--n)*4 - var(--g)*2)*${((h - 1)/3).toFixed(3)} + var(--n)*${h - 1})`;
   const y = seite === 'u' ? `calc(100% - (${rand}))` : `calc(var(--n)/2 + (100% - var(--n))*${(h/3).toFixed(3)})`;
-  return `<svg class="${kl}" viewBox="0 0 48 48" style="--x:${x};--y:${y};--d:${dreh}deg;--s:${gr}">${BILDCHEN[name]}</svg>`;
+  return `<svg class="${kl}" data-bild="${name}" viewBox="0 0 48 48" style="--x:${x};--y:${y};--d:${dreh}deg;--s:${gr}">${BILDCHEN[name]}</svg>`;
 }).join('')}</div>`;
+/* Info über dem Bildchen zeigen. Ist oben kein Platz, steht sie darunter. Auf dem Handy öffnet Antippen, ein Tipp daneben schließt */
+const $info = document.createElement('div');
+$info.className = 'bildinfo'; $info.hidden = true; $info.setAttribute('aria-hidden', 'true');
+document.body.append($info);
+const infoWeg = () => { $info.hidden = true; };
+document.addEventListener('pointerover', e => {
+  const bild = e.target.closest('.deko svg');
+  if(!bild) return infoWeg();
+  const [name, text] = BILDINFO[bild.dataset.bild];
+  $info.innerHTML = `<b>${name}</b>${text}<i></i>`;
+  $info.style.left = $info.style.top = '0'; $info.hidden = false;
+  const r = bild.getBoundingClientRect(), b = $info.offsetWidth, h = $info.offsetHeight, mitte = r.left + r.width/2;
+  const links = Math.max(8, Math.min(mitte - b/2, document.documentElement.clientWidth - b - 8)), unten = r.top - h - 9 < 0;
+  $info.classList.toggle('unten', unten);
+  $info.style.setProperty('--pfeil', Math.max(14, Math.min(mitte - links, b - 14)) + 'px');
+  $info.style.left = links + scrollX + 'px';
+  $info.style.top = (unten ? r.bottom + 9 : r.top - h - 9) + scrollY + 'px';
+});
+document.documentElement.addEventListener('mouseleave', infoWeg);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') infoWeg(); });
 function viewHome(){
   const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
   const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
