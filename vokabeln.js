@@ -33,7 +33,7 @@ const VOCAB_DATA = {
       { id: 208, pt: "nome",      de: ["name"], g: "m" },
       { id: 209, pt: "água",      de: ["wasser"], g: "f" },
       { id: 210, pt: "pão",       de: ["brot"], g: "m" },
-      { id: 211, pt: "café",      de: ["kaffee"], g: "m" },
+      { id: 211, pt: "café",      de: ["cafe", "kaffee"], g: "m" },
       { id: 212, pt: "um",        de: ["eins", "ein"] },
       { id: 213, pt: "dois",      de: ["zwei"] },
       { id: 214, pt: "três",      de: ["drei"] },

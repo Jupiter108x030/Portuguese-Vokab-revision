@@ -647,10 +647,11 @@ function evaluatePt(answer){
 }
 function evaluate(answers){
   if(S.richtung === 'de') return answers.map(evaluatePt);
-  const targets = VOCAB.find(v=>v.id===S.item.id).de.map(norm);
+  const ohneE = s => norm(s).replace(/é/g, 'e'); // im Deutschen zählt „café“ wie „cafe“, Umlaute bleiben Pflicht
+  const targets = VOCAB.find(v=>v.id===S.item.id).de.map(ohneE);
   const used = new Set();
   return answers.map(a => {
-    const n = norm(a);
+    const n = ohneE(a);
     const idx = n ? targets.findIndex((t,i) => t === n && !used.has(i)) : -1;
     if(idx >= 0){ used.add(idx); return true; }
     return false;
