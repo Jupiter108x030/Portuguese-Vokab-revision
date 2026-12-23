@@ -124,8 +124,56 @@ const VOCAB_DATA = {
       { id: 714, pt: "dormir",            de: ["schlafen"] },
       { id: 715, pt: "acordar",           de: ["aufwachen"] }
     ] },
-    { name: "Stufe 8",  vokabeln: [] },
-    { name: "Stufe 9",  vokabeln: [] },
-    { name: "Stufe 10", vokabeln: [] }
+    { name: "Stufe 8", vokabeln: [
+      { id: 801, pt: "sala de estar",     de: ["wohnzimmer"], g: "f" },
+      { id: 802, pt: "sofá",              de: ["sofa"], g: "m" },
+      { id: 803, pt: "poltrona",          de: ["sessel"], g: "f" },
+      { id: 804, pt: "televisão",         de: ["fernseher"], g: "f" },
+      { id: 805, pt: "comando",           de: ["fernbedienung"], g: "m" },
+      { id: 806, pt: "estante",           de: ["regal"], g: "f" },
+      { id: 807, pt: "tapete",            de: ["teppich"], g: "m" },
+      { id: 808, pt: "quadro",            de: ["bemaltes bild"], g: "m" },
+      { id: 809, pt: "lareira",           de: ["kamin"], g: "f" },
+      { id: 810, pt: "vela",              de: ["kerze"], g: "f" },
+      { id: 811, pt: "planta",            de: ["pflanze"], g: "f" },
+      { id: 812, pt: "parede",            de: ["wand"], g: "f" },
+      { id: 813, pt: "chão",              de: ["boden"], g: "m" },
+      { id: 814, pt: "porta",             de: ["tür"], g: "f" },
+      { id: 815, pt: "relaxar",           de: ["entspannen"] }
+    ] },
+    { name: "Stufe 9", vokabeln: [
+      { id: 901, pt: "chave",             de: ["schlüssel"], g: "f" },
+      { id: 902, pt: "telemóvel",         de: ["handy"], g: "m" },
+      { id: 903, pt: "carregador",        de: ["ladegerät"], g: "m" },
+      { id: 904, pt: "dinheiro",          de: ["geld"], g: "m" },
+      { id: 905, pt: "mochila",           de: ["rucksack"], g: "f" },
+      { id: 906, pt: "óculos",            de: ["brille"], g: "m" },
+      { id: 907, pt: "relógio",           de: ["uhr"], g: "m" },
+      { id: 908, pt: "guarda-chuva",      de: ["regenschirm"], g: "m" },
+      { id: 909, pt: "garrafa",           de: ["flasche"], g: "f" },
+      { id: 910, pt: "livro",             de: ["buch"], g: "m" },
+      { id: 911, pt: "caderno",           de: ["heft"], g: "m" },
+      { id: 912, pt: "caneta",            de: ["kugelschreiber"], g: "f" },
+      { id: 913, pt: "lápis",             de: ["bleistift"], g: "m" },
+      { id: 914, pt: "papel",             de: ["papier"], g: "m" },
+      { id: 915, pt: "computador",        de: ["computer"], g: "m" }
+    ] },
+    { name: "Stufe 10", vokabeln: [
+      { id: 1001, pt: "roupa",             de: ["kleidung"], g: "f" },
+      { id: 1002, pt: "casaco",            de: ["jacke"], g: "m" },
+      { id: 1003, pt: "camisa",            de: ["hemd"], g: "f" },
+      { id: 1004, pt: "calças",            de: ["hose"], g: "f" },
+      { id: 1005, pt: "sapato",            de: ["schuh"], g: "m" },
+      { id: 1006, pt: "saco",              de: ["tüte"], g: "m" },
+      { id: 1007, pt: "tesoura",           de: ["schere"], g: "f" },
+      { id: 1008, pt: "pilha",             de: ["batterie"], g: "f" },
+      { id: 1009, pt: "vassoura",          de: ["besen"], g: "f" },
+      { id: 1010, pt: "lixo",              de: ["müll"], g: "m" },
+      { id: 1011, pt: "jornal",            de: ["zeitung"], g: "m" },
+      { id: 1012, pt: "carta",             de: ["brief"], g: "f" },
+      { id: 1013, pt: "carro",             de: ["auto"], g: "m" },
+      { id: 1014, pt: "bicicleta",         de: ["fahrrad"], g: "f" },
+      { id: 1015, pt: "limpar",            de: ["putzen"] }
+    ] }
   ]
 };
