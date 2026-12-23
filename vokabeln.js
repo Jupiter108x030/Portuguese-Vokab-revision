@@ -1,4 +1,4 @@
-// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 12 bis 20 sind noch leer. Kein Design, kein Programmcode.
+// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 14 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -6,6 +6,8 @@
 // en = englische Übersetzungen, wenn unter „Konto“ Englisch gewählt ist. Jede ist ein eigenes Pflichtfeld, wie bei de.
 //      Steht "a|b" in einem Eintrag, wird a angezeigt und b zählt im selben Feld auch als richtig (z. B. britisch/amerikanisch). Fehlt en, gilt de.
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
+// Stufe 12 (Einzahl) und 13 (Mehrzahl): Jeder Eintrag ist die Endung im Präsens für genau ein Pronomen. gruppe = Verben auf -ar, -er oder -ir,
+//      pron = Pronomen, de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
 const VOCAB_DATA = {
   stufen: [
     { name: "Stufe 1", vokabeln: [
@@ -195,8 +197,40 @@ const VOCAB_DATA = {
       { id: 1114, pt: "ficar",              de: ["bleiben"], en: ["to stay"] },
       { id: 1115, pt: "precisar",           de: ["brauchen"], en: ["to need"] }
     ] },
-    { name: "Stufe 12", vokabeln: [] },
-    { name: "Stufe 13", vokabeln: [] },
+    { name: "Stufe 12", vokabeln: [
+      { id: 1201, pt: "eu (-ar)",     de: ["-o"],    gruppe: "ar", pron: "eu" },
+      { id: 1202, pt: "tu (-ar)",     de: ["-as"],   gruppe: "ar", pron: "tu" },
+      { id: 1203, pt: "ele (-ar)",    de: ["-a"],    gruppe: "ar", pron: "ele" },
+      { id: 1204, pt: "ela (-ar)",    de: ["-a"],    gruppe: "ar", pron: "ela" },
+      { id: 1205, pt: "você (-ar)",   de: ["-a"],    gruppe: "ar", pron: "você" },
+      { id: 1206, pt: "eu (-er)",     de: ["-o"],    gruppe: "er", pron: "eu" },
+      { id: 1207, pt: "tu (-er)",     de: ["-es"],   gruppe: "er", pron: "tu" },
+      { id: 1208, pt: "ele (-er)",    de: ["-e"],    gruppe: "er", pron: "ele" },
+      { id: 1209, pt: "ela (-er)",    de: ["-e"],    gruppe: "er", pron: "ela" },
+      { id: 1210, pt: "você (-er)",   de: ["-e"],    gruppe: "er", pron: "você" },
+      { id: 1211, pt: "eu (-ir)",     de: ["-o"],    gruppe: "ir", pron: "eu" },
+      { id: 1212, pt: "tu (-ir)",     de: ["-es"],   gruppe: "ir", pron: "tu" },
+      { id: 1213, pt: "ele (-ir)",    de: ["-e"],    gruppe: "ir", pron: "ele" },
+      { id: 1214, pt: "ela (-ir)",    de: ["-e"],    gruppe: "ir", pron: "ela" },
+      { id: 1215, pt: "você (-ir)",   de: ["-e"],    gruppe: "ir", pron: "você" }
+    ] },
+    { name: "Stufe 13", vokabeln: [
+      { id: 1301, pt: "nós (-ar)",    de: ["-amos"], gruppe: "ar", pron: "nós" },
+      { id: 1302, pt: "vós (-ar)",    de: ["-ais"],  gruppe: "ar", pron: "vós" },
+      { id: 1303, pt: "eles (-ar)",   de: ["-am"],   gruppe: "ar", pron: "eles" },
+      { id: 1304, pt: "elas (-ar)",   de: ["-am"],   gruppe: "ar", pron: "elas" },
+      { id: 1305, pt: "vocês (-ar)",  de: ["-am"],   gruppe: "ar", pron: "vocês" },
+      { id: 1306, pt: "nós (-er)",    de: ["-emos"], gruppe: "er", pron: "nós" },
+      { id: 1307, pt: "vós (-er)",    de: ["-eis"],  gruppe: "er", pron: "vós" },
+      { id: 1308, pt: "eles (-er)",   de: ["-em"],   gruppe: "er", pron: "eles" },
+      { id: 1309, pt: "elas (-er)",   de: ["-em"],   gruppe: "er", pron: "elas" },
+      { id: 1310, pt: "vocês (-er)",  de: ["-em"],   gruppe: "er", pron: "vocês" },
+      { id: 1311, pt: "nós (-ir)",    de: ["-imos"], gruppe: "ir", pron: "nós" },
+      { id: 1312, pt: "vós (-ir)",    de: ["-is"],   gruppe: "ir", pron: "vós" },
+      { id: 1313, pt: "eles (-ir)",   de: ["-em"],   gruppe: "ir", pron: "eles" },
+      { id: 1314, pt: "elas (-ir)",   de: ["-em"],   gruppe: "ir", pron: "elas" },
+      { id: 1315, pt: "vocês (-ir)",  de: ["-em"],   gruppe: "ir", pron: "vocês" }
+    ] },
     { name: "Stufe 14", vokabeln: [] },
     { name: "Stufe 15", vokabeln: [] },
     { name: "Stufe 16", vokabeln: [] },
@@ -204,6 +238,32 @@ const VOCAB_DATA = {
     { name: "Stufe 18", vokabeln: [] },
     { name: "Stufe 19", vokabeln: [] },
     { name: "Stufe 20", vokabeln: [] }
+  ],
+  // Verben für die Endungen der Stufen 12 und 13: nur Verben, die schon als Vokabel in einer früheren Stufe vorkommen und deren Präsens-Endungen regelmäßig sind.
+  // formen = deutsche Formen für ich, du, er/sie, wir, ihr, sie. en = englische Form ohne und mit „he/she“.
+  // teil = abgetrennter Teil im Deutschen und Englischen („ich wache … auf“). stammEu = anderer Stamm bei „eu“ (eu durmo).
+  // ergaenzungen = Satzenden [portugiesisch, deutsch, englisch]. Das Programm baut damit den Beispielsatz zur abgefragten Form, z. B. „Ela bebe água.“
+  verben: [
+    { pt: "cozinhar", de: "kochen", en: ["cook", "cooks"], formen: ["koche", "kochst", "kocht", "kochen", "kocht", "kochen"],
+      ergaenzungen: [["o arroz", "den Reis", "the rice"], ["a sopa", "die Suppe", "the soup"], ["o peixe", "den Fisch", "the fish"]] },
+    { pt: "lavar", de: "waschen", en: ["wash", "washes"], formen: ["wasche", "wäschst", "wäscht", "waschen", "wascht", "waschen"],
+      ergaenzungen: [["a roupa", "die Kleidung", "the clothes"], ["a camisa", "das Hemd", "the shirt"], ["o carro", "das Auto", "the car"]] },
+    { pt: "acordar", de: "aufwachen", en: ["wake", "wakes"], formen: ["wache", "wachst", "wacht", "wachen", "wacht", "wachen"], teil: ["auf", "up"],
+      ergaenzungen: [["cedo", "früh", "early"], ["com o despertador", "mit dem Wecker", "with the alarm clock"], ["no sofá", "auf dem Sofa", "on the sofa"]] },
+    { pt: "relaxar", de: "entspannen", en: ["relax", "relaxes"], formen: ["entspanne", "entspannst", "entspannt", "entspannen", "entspannt", "entspannen"],
+      ergaenzungen: [["no sofá", "auf dem Sofa", "on the sofa"], ["na banheira", "in der Badewanne", "in the bathtub"], ["na sala de estar", "im Wohnzimmer", "in the living room"]] },
+    { pt: "limpar", de: "putzen", en: ["clean", "cleans"], formen: ["putze", "putzt", "putzt", "putzen", "putzt", "putzen"],
+      ergaenzungen: [["a cozinha", "die Küche", "the kitchen"], ["o chão", "den Boden", "the floor"], ["a casa de banho", "das Badezimmer", "the bathroom"]] },
+    { pt: "falar", de: "sprechen", en: ["speak", "speaks"], formen: ["spreche", "sprichst", "spricht", "sprechen", "sprecht", "sprechen"],
+      ergaenzungen: [["português", "Portugiesisch", "Portuguese"], ["com a família", "mit der Familie", "with the family"], ["com o menino", "mit dem Jungen", "with the boy"]] },
+    { pt: "ficar", de: "bleiben", en: ["stay", "stays"], formen: ["bleibe", "bleibst", "bleibt", "bleiben", "bleibt", "bleiben"],
+      ergaenzungen: [["em casa", "zu Hause", "at home"], ["na cama", "im Bett", "in bed"], ["no quarto", "im Schlafzimmer", "in the bedroom"]] },
+    { pt: "precisar", de: "brauchen", en: ["need", "needs"], formen: ["brauche", "brauchst", "braucht", "brauchen", "braucht", "brauchen"],
+      ergaenzungen: [["de um guarda-chuva", "einen Regenschirm", "an umbrella"], ["de dinheiro", "Geld", "money"], ["da chave", "den Schlüssel", "the key"]] },
+    { pt: "beber", de: "trinken", en: ["drink", "drinks"], formen: ["trinke", "trinkst", "trinkt", "trinken", "trinkt", "trinken"],
+      ergaenzungen: [["água", "Wasser", "water"], ["leite", "Milch", "milk"], ["café", "Kaffee", "coffee"], ["café com leite", "Kaffee mit Milch", "coffee with milk"], ["um copo de água", "ein Glas Wasser", "a glass of water"]] },
+    { pt: "dormir", de: "schlafen", en: ["sleep", "sleeps"], formen: ["schlafe", "schläfst", "schläft", "schlafen", "schlaft", "schlafen"], stammEu: "durm",
+      ergaenzungen: [["bem", "gut", "well"], ["na cama", "im Bett", "in bed"], ["no sofá", "auf dem Sofa", "on the sofa"], ["no quarto", "im Schlafzimmer", "in the bedroom"], ["no chão", "auf dem Boden", "on the floor"]] }
   ],
   // Beispielsätze: Nach dem Prüfen erscheint einer, in dem die Vokabel genau so vorkommt, wie sie oben steht (Verben also in der Grundform).
   // Das Programm sucht die Vokabeln selbst im Satz, ein Satz kann deshalb für mehrere gelten. Jede neue Vokabel braucht mindestens einen Satz.
