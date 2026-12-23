@@ -326,6 +326,20 @@ function zeigeBild(){
   document.body.classList.toggle('mitbild', !!bild);
 }
 function loescheBild(id){ delete mem[bildKey(id)]; try{ localStorage.removeItem(bildKey(id)); }catch(e){} }
+/* Mini-Leiste auf der Übersicht: weist darauf hin, dass man das Hintergrundbild unter „Konto“ ändern kann.
+   Nach dem Schließen (×) bleibt sie auf diesem Gerät weg. Die Spitze zeigt immer auf den Knopf „Konto“, deshalb wird ihre Stelle gemessen */
+const hinweisKey = id => 'pv_bildhinweis_' + id;
+function bildHinweis(){
+  if(load(hinweisKey(S.profile.id))) return '';
+  return `<div class="hinweis" id="bildHinweis"><i aria-hidden="true"></i><span>${T('Tipp: Unter „Konto“ kannst du dein Hintergrundbild ändern.', 'Tip: You can change your background picture under “Account”.')}</span><button class="hinweisweg" type="button" data-act="hinweisweg" aria-label="${T('Hinweis schließen', 'Close tip')}">×</button></div>`;
+}
+function richteHinweis(){
+  const el = document.getElementById('bildHinweis'); if(!el) return;
+  const k = $app.querySelector('[data-act=account]').getBoundingClientRect();
+  el.style.setProperty('--pfeil', k.left + k.width/2 - el.getBoundingClientRect().left - el.clientLeft + 'px');
+}
+addEventListener('resize', richteHinweis);
+if(document.fonts) document.fonts.ready.then(richteHinweis); // mit der richtigen Schrift ist der Knopf etwas breiter
 /* Liest die gewählte Datei und gibt sie verkleinert als JPEG zurück (data:-Adresse, die erlaubt die Schutzregel in index.html) */
 async function verkleinereBild(datei){
   const roh = await new Promise((res, rej) => { const l = new FileReader(); l.onload = () => res(l.result); l.onerror = rej; l.readAsDataURL(datei); });
@@ -806,7 +820,7 @@ function pfeil(nach, vor){
   return `<button class="pfeil ${vor ? 'vor' : 'zurueck'}" type="button" data-act="seite" data-seite="${nach}">${vor ? text + spitze : spitze + text}</button>`;
 }
 function viewHome(){
-  return `${topbar()}
+  return `${topbar()}${bildHinweis()}
   <div class="seiten${letzteSeite(data()) ? ' wischbar' : ''}">${homeSeite(S.seite)}</div>`;
 }
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
@@ -1105,6 +1119,7 @@ function render(){
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   $app.innerHTML = views[S.view]();
+  richteHinweis();
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
   if(S.view === 'testend' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
@@ -1162,6 +1177,7 @@ $app.addEventListener('click', e => {
   else if(act==='bildmenue'){ S.bildMenue = t.dataset.menue; erneuereBildFeld('', '', S.bildMenue in FORMATE ? `[data-menue=${S.bildMenue}]` : undefined); }
   else if(act==='vorlage') erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`);
   else if(act==='bildweg'){ loescheBild(S.profile.id); zeigeBild(); erneuereBildFeld(); }
+  else if(act==='hinweisweg'){ save(hinweisKey(S.profile.id), true); document.getElementById('bildHinweis').remove(); }
   else if(act==='feedback'){ S.view='feedback'; S.info=''; render(); document.getElementById('fb').focus(); }
   else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
   else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
