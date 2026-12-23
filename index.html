@@ -867,20 +867,22 @@ function viewHome(){
   </div>`;
 }
 
-/* Übersicht: pro Stufe (Stufe 1 oben) welche Vokabeln schon beantwortet wurden (gelernt) und welche noch fehlen */
+/* Übersicht: pro Stufe (Stufe 1 oben) welche Vokabeln schon beantwortet wurden (gelernt) und welche noch fehlen.
+   Übersetzungen stehen nur bei Stufen mit bestandenem Gold-Test, egal wie weit man insgesamt ist */
 function viewProgress(){
   const d = data();
   const levels = STUFEN.filter(st => st.vokabeln.length);
-  const chips = (list, got) => list.length
+  const chips = (list, got, gold) => list.length
     ? `<div class="chips">${list.map(v => got
-        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} ${esc(v.de.join(', '))} <small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small></span>`
+        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} ${gold ? esc(v.de.join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small></span>`
         : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} <small>${STATUS_TEXT.neu}</small></span>`).join('')}</div>`
     : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
   const sections = levels.map(st => {
-    const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id));
+    const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id)), gold = !!d.gold[STUFEN.indexOf(st)];
     return `<section class="lvl">
       <div class="lvlhead"><h3>${esc(st.name)}</h3><span class="small muted">${knownIn(st, d)} von ${st.vokabeln.length} richtig</span></div>
-      <p class="eyebrow">Gelernt</p>${chips(got, true)}
+      ${gold ? '' : '<p class="small muted">Die Übersetzungen siehst du hier, sobald diese Stufe Gold ist.</p>'}
+      <p class="eyebrow">Gelernt</p>${chips(got, true, gold)}
       <p class="eyebrow">Noch offen</p>${chips(miss, false)}
     </section>`;
   }).join('');
