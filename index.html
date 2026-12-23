@@ -237,13 +237,22 @@ body.wischt{overflow-x:hidden}
 .chip.miss{background:#fff;color:var(--muted)}
 /* Gold-Stufe: portugiesische Wörter golden */
 .goldlvl .chip b{color:#a87800}
+/* Eigenes Hintergrundbild (Konto): liegt fest hinter der Seite und ist leicht abgedunkelt, --dunkel ist die Stärke (0 = gar nicht, 1 = schwarz).
+   Was sonst direkt auf dem weißen Hintergrund steht, bekommt dann eine weiße Fläche, damit es auf jedem Bild lesbar bleibt */
+.hintergrund{--dunkel:.3;position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:center/cover no-repeat;pointer-events:none}
+.hintergrund::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--dunkel))}
+.hintergrund[hidden]{display:none}
+.mitbild .card,.mitbild .topbar{background:#fff}
+.mitbild .topbar{border-radius:14px;padding:10px 14px}
+.mitbild .pfeil{background:#fff;border-radius:99px;padding:0 10px}
+.bildvorschau{display:block;width:100%;height:140px;object-fit:cover;border-radius:10px;filter:brightness(.7)}
 @media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-</head><body><div class="wrap" id="app"><p class="muted">Lade …</p></div>
+</head><body><div class="hintergrund" id="hintergrund" aria-hidden="true" hidden></div><div class="wrap" id="app"><p class="muted">Lade …</p></div>
 <div class="tonhinweis" id="tonhinweis" role="status"></div>
 
 <script src="vokabeln.js"></script>
