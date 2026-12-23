@@ -162,7 +162,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0) }, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0) }, lerntage:baueLerntage(d), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -206,6 +206,37 @@ function baueZeiten(d, passed){
     zeiten[st.name] = { silber: i >= passed ? null : (alt && !isNaN(Date.parse(alt))) ? alt : new Date().toISOString() };
   });
   return zeiten;
+}
+/* ---------- LERNTAGE-ORDNER (pro Nutzer, wird beim Lernen gespeichert) ----------
+   Ein Tag zählt, wenn an ihm mindestens TAG_MS gelernt UND mindestens TAG_RICHTIG Fragen richtig beantwortet wurden (Lernen, Fehler üben, Tests).
+   d.lerntage hat einen Eintrag für jeden Tag, der zählt:
+     d.lerntage["2026-12-23"] = true   (Datum nach der Uhr des Geräts, neuer Tag ab Mitternacht)
+   Daraus werden die Lerntage insgesamt und die Tagesserie berechnet. Weil jeder Tag einzeln drinsteht,
+   ergänzen sich mehrere Geräte online, statt sich zu überschreiben. */
+const TAG_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TAG_MS = 5 * 60000, TAG_RICHTIG = 10;
+const SERIE_AB = 2; // ab so vielen Tagen hintereinander wird die Serie angezeigt
+function baueLerntage(d){
+  const tage = {};
+  Object.keys(d.lerntage || {}).forEach(t => { if(TAG_RE.test(t) && d.lerntage[t]) tage[t] = true; });
+  return tage;
+}
+const anzahlLerntage = d => Object.keys(d.lerntage).length;
+function pruefeLerntag(d){ // nach jeder richtigen Antwort und jeder Sekunde Lernzeit
+  if(heuteGelernt(d) || heuteMs(d) < TAG_MS || heuteRichtig(d) < TAG_RICHTIG) return;
+  d.lerntage[heutigerTag()] = true; persist();
+}
+/* Was heute noch fehlt, z. B. „noch 3 Min. und 4 richtige Antworten“ */
+function tagFehlt(d){
+  const min = Math.ceil(Math.max(0, TAG_MS - heuteMs(d)) / 60000), n = Math.max(0, TAG_RICHTIG - heuteRichtig(d));
+  return [min ? T(`${min} Min. lernen`, `${min} min of learning`) : '', n ? T(`${n} richtige ${n === 1 ? 'Antwort' : 'Antworten'}`, `${n} right ${n === 1 ? 'answer' : 'answers'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
+}
+const heuteGelernt = d => !!d.lerntage[heutigerTag()];
+/* Tage hintereinander bis heute. Zählt heute noch nicht, gilt die Serie bis gestern und reißt erst um Mitternacht */
+function tagesserie(d){
+  let n = 0, vor = heuteGelernt(d) ? 0 : 1;
+  while(d.lerntage[heutigerTag(vor)]){ n++; vor++; }
+  return n;
 }
 const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
 const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
@@ -426,17 +457,19 @@ async function nimmBild(datei){
 
 /* ---------- LERNZEIT (pro Konto) ----------
    d.lernzeit = gesamte Lernzeit in Millisekunden (Anzeige unter "Konto").
-   d.heute = { tag, ms } = Lernzeit des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
+   d.heute = { tag, ms, richtig } = Lernzeit und richtige Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
    Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
    (Lernen, Fehler üben, Tests), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
 const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
 let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
-function heutigerTag(){ const t = new Date(), z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; }
+/* Datum nach der Uhr des Geräts, auf Wunsch einige Tage vorher (12 Uhr mittags, damit die Zeitumstellung keinen Tag verschluckt) */
+function heutigerTag(tageVorher = 0){ const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() - tageVorher); const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; }
 const heuteMs = d => d.heute.tag === heutigerTag() ? d.heute.ms : 0;
+const heuteRichtig = d => d.heute.tag === heutigerTag() ? d.heute.richtig : 0;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
   const lernt = S.data && S.view === 'quiz' && S.item && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
-  if(lernt){ S.data.lernzeit += dauer; S.data.heute = { tag:heutigerTag(), ms:heuteMs(S.data) + dauer }; zeitOffen += dauer; }
+  if(lernt){ S.data.lernzeit += dauer; S.data.heute = { tag:heutigerTag(), ms:heuteMs(S.data) + dauer, richtig:heuteRichtig(S.data) }; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
 }
 function zeitSpeichern(){ if(zeitOffen && S.data){ zeitOffen = 0; persist(); } }
@@ -644,6 +677,7 @@ function applyResult(correct){
     if(S.level !== null && S.level < d.level) d.letzteNeu++;
   }
   if(correct){
+    d.heute = { tag:heutigerTag(), ms:heuteMs(d), richtig:heuteRichtig(d) + 1 }; pruefeLerntag(d);
     d.right++; e.richtig++; e.status = NACH_RICHTIG[e.status];
     if(warFehler) S.msg = istFehler(e) ? T('Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.', 'Get it right 1 more time in a row and it leaves the mistake list.') : T('Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.', 'Done: the word has been removed from the mistake list.');
   }else{
@@ -844,11 +878,16 @@ function viewHome(){
   return `${topbar()}${bildHinweis()}
   <div class="seiten${letzteSeite(data()) ? ' wischbar' : ''}">${homeSeite(S.seite)}</div>`;
 }
+/* Tagesserie auf der Übersicht, erst ab SERIE_AB Tagen */
+function serieFeld(d){
+  const n = tagesserie(d); if(n < SERIE_AB) return '';
+  return `<div class="serie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.6 5.8 6.4 5.8 12a5.8 5.8 0 0 1-11.6 0c0-2.3 1-4 2.3-5.3.2 1.6.9 2.5 1.9 2.9C10.1 8.2 10.4 4.7 12 2z"/></svg><div><b>${T(`${n} Tage hintereinander gelernt`, `${n} days in a row`)}</b><span>${heuteGelernt(d) ? T('Für heute geschafft. Mach morgen weiter!', 'Done for today. Carry on tomorrow!') : T(`Damit sie weitergeht, fehlen heute noch: ${tagFehlt(d)}.`, `To keep it going, you still need today: ${tagFehlt(d)}.`)}</span></div></div>`;
+}
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
 function homeSeite(seite){
   const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
   const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
-  const pct = Math.round(known/curTotal*100);
+  const pct = Math.round(known/curTotal*100), tage = anzahlLerntage(d);
   const finished = done >= total;
   const nd = i => pathNode(seite*STUFEN_PRO_SEITE + i, d), letzte = letzteSeite(d);
   return `<div class="seite">
@@ -864,7 +903,12 @@ function homeSeite(seite){
       <div class="progress" role="progressbar" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
     </div>
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
-    <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
+    ${serieFeld(d)}
+    <div class="stats zwei">
+      <div class="stat"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
+      <div class="stat"><b>${tage}</b><span>${tage === 1 ? T('Lerntag insgesamt', 'learning day in total') : T('Lerntage insgesamt', 'learning days in total')}</span></div>
+    </div>
+    ${heuteGelernt(d) || tagesserie(d) >= SERIE_AB ? '' : `<p class="small muted">${T(`Damit heute als Lerntag zählt, fehlen noch: ${tagFehlt(d)}.`, `For today to count as a learning day, you still need: ${tagFehlt(d)}.`)}</p>`}
     <div class="stats">
       <div class="stat"><b>${d.right}</b><span>${T('richtig', 'right')}</span></div>
       <div class="stat"><b>${d.miss}</b><span>${T('falsch', 'wrong')}</span></div>

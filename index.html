@@ -169,7 +169,11 @@ body.wischt{overflow-x:hidden}
 
 .progress{height:12px;border-radius:99px;background:var(--blue-soft);border:1.5px solid var(--line);overflow:hidden}
 .progress>i{display:block;height:100%;background:var(--blue);border-radius:99px}
-.stat.lernzeit{margin-bottom:-6px}
+.serie{display:flex;align-items:center;gap:12px;border-radius:10px;padding:10px 12px;background:var(--blue-soft)}
+.serie svg{width:30px;height:30px;flex:none;fill:#e8792b}
+.serie b{display:block;font-family:var(--font-head);font-size:1.1rem;line-height:1.25;color:var(--blue-dark)}
+.serie span{font-size:.8rem;color:var(--muted)}
+.stats.zwei{grid-template-columns:repeat(2,1fr);margin-bottom:-6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}
 .stat b{font-family:var(--font-head);font-size:1.4rem;color:var(--blue-dark);font-variant-numeric:tabular-nums}
@@ -263,7 +267,7 @@ body.wischt{overflow-x:hidden}
 .vorlage img,.vorlage i{display:block;width:100%;aspect-ratio:6/13;object-fit:cover;border-radius:6px;background:#000}
 .quer .vorlage img,.quer .vorlage i{aspect-ratio:16/9}
 .note a{color:var(--blue-dark)}
-@media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats,.stats.zwei{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -274,6 +278,6 @@ body.wischt{overflow-x:hidden}
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="vokabeln.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body></html>
