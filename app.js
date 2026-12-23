@@ -878,10 +878,13 @@ function viewHome(){
   return `${topbar()}${bildHinweis()}
   <div class="seiten${letzteSeite(data()) ? ' wischbar' : ''}">${homeSeite(S.seite)}</div>`;
 }
-/* Tagesserie auf der Übersicht, erst ab SERIE_AB Tagen */
+/* Tagesserie auf der Übersicht, erst ab SERIE_AB Tagen. Zählt heute schon dazu, stehen dort nur Flamme und Zahl, sonst auch, was heute noch fehlt */
+const FLAMME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.6 5.8 6.4 5.8 12a5.8 5.8 0 0 1-11.6 0c0-2.3 1-4 2.3-5.3.2 1.6.9 2.5 1.9 2.9C10.1 8.2 10.4 4.7 12 2z"/></svg>';
 function serieFeld(d){
   const n = tagesserie(d); if(n < SERIE_AB) return '';
-  return `<div class="serie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.6 5.8 6.4 5.8 12a5.8 5.8 0 0 1-11.6 0c0-2.3 1-4 2.3-5.3.2 1.6.9 2.5 1.9 2.9C10.1 8.2 10.4 4.7 12 2z"/></svg><div><b>${T(`${n} Tage hintereinander gelernt`, `${n} days in a row`)}</b><span>${heuteGelernt(d) ? T('Für heute geschafft. Mach morgen weiter!', 'Done for today. Carry on tomorrow!') : T(`Damit sie weitergeht, fehlen heute noch: ${tagFehlt(d)}.`, `To keep it going, you still need today: ${tagFehlt(d)}.`)}</span></div></div>`;
+  const text = T(`${n} Tage hintereinander gelernt`, `${n} days in a row`);
+  if(heuteGelernt(d)) return `<div class="serie nurzahl" role="img" aria-label="${text}" title="${text}">${FLAMME}<b>${n}</b></div>`;
+  return `<div class="serie">${FLAMME}<div><b>${text}</b><span>${T(`Damit sie weitergeht, fehlen heute noch: ${tagFehlt(d)}.`, `To keep it going, you still need today: ${tagFehlt(d)}.`)}</span></div></div>`;
 }
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
 function homeSeite(seite){
