@@ -1019,18 +1019,20 @@ function viewTestEnd(){
   </div>`;
 }
 
+/* Übersetzungen stehen auch hier nur bei Vokabeln aus Gold-Stufen */
 function viewWrongs(){
   const d = data();
   const ids = wrongIds(d);
+  const istGold = id => !!d.gold[STUFEN.findIndex(st => st.vokabeln.some(x => x.id === id))];
   const items = ids.map(id => {
     const v = VOCAB.find(x=>x.id===id), s = eintrag(d, id).status === 'falsch1' ? 1 : 0;
     const pips = Array.from({length:NEEDED},(_,i)=>`<span class="pip ${i<s?'on':''}"></span>`).join('');
-    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}${person(v)}</div><div class="small muted">${esc(v.de.join(', '))}</div></div>
+    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}${person(v)}</div>${istGold(id) ? `<div class="small muted">${esc(v.de.join(', '))}</div>` : ''}</div>
       <div class="pips" title="${s} von ${NEEDED} richtig in Folge">${pips}</div></div>`;
   }).join('');
   return `${topbar()}
   <div class="card">
-    <div><h2>Fehler-Speicher</h2><p class="muted">Eine Vokabel verschwindet, wenn du sie ${NEEDED}× direkt nacheinander richtig hast. Ein Fehler setzt die Punkte auf null.</p></div>
+    <div><h2>Fehler-Speicher</h2><p class="muted">Eine Vokabel verschwindet, wenn du sie ${NEEDED}× direkt nacheinander richtig hast. Ein Fehler setzt die Punkte auf null.</p>${ids.every(istGold) ? '' : '<p class="small muted">Die Übersetzung siehst du hier, sobald die Stufe der Vokabel Gold ist.</p>'}</div>
     <div class="list">${items || '<p class="empty">Keine falschen Vokabeln. Alles sitzt.</p>'}</div>
     <div class="actions">
       <button class="btn" data-act="wrongquiz" ${ids.length?'':'disabled'}>Diese Vokabeln jetzt üben</button>
