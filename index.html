@@ -31,7 +31,8 @@
   --bad-soft:#fbeaea;
   --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
-  --schwarz:#1c1f26; /* Hintergrundbild „Schwarz“: weiches Schwarz statt #000 */
+  --schwarz:#1c1f26; /* Hintergrundbild „Schwarz“: weiches Schwarz statt #000, darauf vereinzelte Leopardenflecken */
+  --flecken:url(bilder/flecken.svg);
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -276,6 +277,7 @@ body.wischt{overflow-x:hidden}
    Was sonst direkt auf dem weißen Hintergrund steht, bekommt dann eine weiße Fläche, damit es auf jedem Bild lesbar bleibt */
 .hintergrund{--dunkel:.3;position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:var(--schwarz) center/cover no-repeat;pointer-events:none}
 .hintergrund::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--dunkel))}
+.hintergrund.nurschwarz{background:var(--schwarz) var(--flecken) center top/960px}
 .hintergrund.nurschwarz::after{display:none}
 .hintergrund[hidden]{display:none}
 .mitbild .card,.mitbild .topbar{background:#fff}
@@ -286,7 +288,7 @@ body.wischt{overflow-x:hidden}
 .hinweis i{position:absolute;left:var(--pfeil);top:0;width:16px;height:16px;margin:-9px 0 0 -8px;background:var(--blue-soft);border:solid var(--blue);border-width:1.5px 0 0 1.5px;transform:rotate(45deg)}
 .hinweisweg{appearance:none;flex:none;width:44px;height:44px;margin:-2px 0;padding:0;border:0;background:none;color:inherit;font:400 1.4rem/1 var(--font-body);cursor:pointer}
 .bildvorschau{display:block;width:100%;height:140px;object-fit:cover;border-radius:10px;filter:brightness(.7)}
-div.bildvorschau{filter:none;background:var(--schwarz)}
+div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/640px}
 /* Vorbereitete Hintergrundbilder: vier Kacheln, hochkant (Handy) oder quer (PC) */
 .vorlagen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .vorlagen.quer{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -294,6 +296,7 @@ div.bildvorschau{filter:none;background:var(--schwarz)}
 .vorlage:hover{background:var(--blue-soft)}
 .vorlage[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
 .vorlage img,.vorlage i{display:block;width:100%;aspect-ratio:6/13;object-fit:cover;border-radius:6px;background:var(--schwarz)}
+.vorlage i{background:var(--schwarz) var(--flecken) center/260px}
 .quer .vorlage img,.quer .vorlage i{aspect-ratio:16/9}
 .note a{color:var(--blue-dark)}
 @media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
