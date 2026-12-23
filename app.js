@@ -1,0 +1,1134 @@
+/* Programm des Vokabeltrainers. Wird von index.html nach vokabeln.js geladen. */
+/* =====================================================================
+   EINSTELLUNG: Firebase (echte Konten, E-Mail zum Zurücksetzen, Speicherung online)
+   Trage hier die Daten aus der Firebase-Konsole ein (Projekteinstellungen > Web-App):
+   const FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", projectId:"...", appId:"..." };
+   Solange hier null steht, läuft die Seite im Testmodus: Konten nur in diesem Browser, kein E-Mail-Versand.
+   ===================================================================== */
+const FIREBASE_CONFIG = { 
+  apiKey: "AIzaSyB6CQH3VL1xItg1oRYriVC2b1NFd_QQZpM",
+  authDomain: "portuguese-vokab.firebaseapp.com",
+  projectId: "portuguese-vokab",
+  storageBucket: "portuguese-vokab.firebasestorage.app",
+  messagingSenderId: "568642010295",
+  appId: "1:568642010295:web:26e69acf3f3a97dc4be132"
+};
+/* FEEDBACK: Nachrichten aus dem Feedback-Formular gehen über Web3Forms an das Postfach, das dort zu diesem Schlüssel gehört.
+   Der Schlüssel ist kein Geheimnis und darf hier stehen. Die E-Mail-Adresse selbst steht absichtlich nicht im Code. */
+const FEEDBACK_URL = 'https://api.web3forms.com/submit';
+const FEEDBACK_KEY = 'e2bb48e6-c078-4245-8513-916150aa3262';
+const FEEDBACK_MAX = 3000; // so viele Zeichen darf eine Nachricht haben
+const USE_FB = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
+const FB_VERSION = '10.12.2';
+
+/* ---------- Vokabeln: kommen aus der Datei vokabeln.js (nur Vokabeln, Stufen mit je 15, neue Stufen dürfen noch leer sein) ---------- */
+const STUFEN = (typeof VOCAB_DATA !== 'undefined') ? VOCAB_DATA.stufen : [];
+const VOCAB = STUFEN.flatMap(st => st.vokabeln);
+/* ---------- LERNREGELN ----------
+   Status jeder Vokabel im Vokabel-Ordner und Abstand bis zur nächsten Abfrage:
+   [3,5] heißt: Die Vokabel ist die 3. bis 5. Frage nach ihrer letzten Abfrage. "richtig" zählt in Folge, ein Fehler setzt auf "falsch". */
+const REGELN = {
+  falsch:   [3,5],    // im Fehler-Speicher, danach noch 0-mal richtig
+  falsch1:  [7,12],   // im Fehler-Speicher, danach 1-mal richtig
+  richtig1: [10,15],
+  richtig2: [10,15],
+  richtig3: [15,20],
+  richtig4: [22,30],
+  richtig5: [40,Infinity] // 5-mal oder öfter richtig: frühestens nach 40 Fragen, nach oben kein Limit
+};
+const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
+/* PRIORITÄTEN: Wollen mehrere gleichzeitig drankommen, gewinnt die kleinere Zahl */
+const PRIO = { falsch:0, falsch1:0, richtig1:1, richtig2:1, neu:2, richtig3:3, richtig4:4, richtig5:5 };
+/* ZWEITE PRIORITÄT (Stufe): Bei gleich wichtigem Status haben höhere Stufen Vorrang vor niedrigeren.
+   Wird es eng, zählt jede höhere Stufe so, als wäre die Vokabel STUFEN_VORRANG Fragen früher fällig.
+   So kommen niedrige Stufen später, aber nie gar nicht mehr dran. */
+const STUFEN_VORRANG = 5;
+/* Nächster Status nach einer Antwort. Nach falsch + 2-mal richtig verlässt die Vokabel den Fehler-Speicher mit "2-mal richtig". */
+const NACH_RICHTIG = { neu:'richtig1', falsch:'falsch1', falsch1:'richtig2', richtig1:'richtig2', richtig2:'richtig3', richtig3:'richtig4', richtig4:'richtig5', richtig5:'richtig5' };
+/* Neue Vokabel alle 5 bis 10 Fragen: 5 ohne Fehlervokabeln, jede Fehlervokabel schiebt sie um 1 nach hinten */
+const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
+/* ABFRAGERICHTUNG: Welche Vokabel drankommt, entscheiden nur die Regeln oben. Erst danach wird die Richtung gewählt.
+   Das zählt für jede Vokabel einzeln: Von je RICHTUNG_BLOCK Abfragen derselben Vokabel geht genau eine, zufällig ausgeloste,
+   vom Deutschen ins Portugiesische, die anderen vom Portugiesischen ins Deutsche.
+   Beim allerersten Mal wird eine neue Vokabel immer vom Portugiesischen ins Deutsche abgefragt, das zählt im ersten Block mit. Der Abstand zwischen den Abfragen ist egal.
+   Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest) und zählen hier nicht mit. */
+const RICHTUNG_BLOCK = 4;
+const SONDERZEICHEN = ['á','â','ã','à','é','ê','í','ó','ô','õ','ú','ç'];
+const STUFEN_PRO_SEITE = 10;  // so viele Stufen zeigt die Übersicht auf einmal
+const SEGMENTE = 15;          // Teile des Rings um jede Stufe
+const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/* ---------- Hilfen ---------- */
+const mem = {};
+function load(k){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : (mem[k] ?? null); }catch(e){ return mem[k] ?? null; } }
+function save(k,v){ mem[k]=v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function hex(buf){ return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function hashPw(pw, salt){
+  try{
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:enc.encode(salt), iterations:100000, hash:'SHA-256'}, key, 256);
+    return hex(bits);
+  }catch(e){
+    let h = 5381; const s = salt + pw;
+    for(let i=0;i<s.length;i++){ h = ((h<<5)+h) ^ s.charCodeAt(i); }
+    return 'x' + (h>>>0).toString(16);
+  }
+}
+function newSalt(){ const a = new Uint8Array(16); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256)); return hex(a); }
+const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?'maskulin':'feminin'}">${v.g}</span>` : '';
+const person = v => v.p ? ` <span class="gen person">${esc(v.p)}</span>` : ''; // nur Personalpronomen, z. B. 1. P. Sg.
+const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- Vorlesen ----------
+   Der Lautsprecher liest mit der Stimme des Geräts vor, auf europäischem Portugiesisch. Das gilt automatisch für jede Vokabel in vokabeln.js, auch für neue. */
+const laut = (v, klein) => `<button type="button" class="laut${klein ? ' klein' : ''}" data-act="laut" data-id="${v.id}" aria-label="„${esc(ptOf(v))}“ vorlesen" title="Vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>`;
+const TON = window.speechSynthesis;
+if(TON) TON.getVoices(); // stößt das Laden der Stimmen an, manche Browser liefern sie erst beim zweiten Mal
+let tonAktuell = null, tonTimer = 0; // die laufende Ausgabe muss festgehalten werden, sonst bricht Chrome sie manchmal ab
+function tonHinweis(text){
+  const el = document.getElementById('tonhinweis'); el.textContent = text;
+  clearTimeout(tonTimer); if(text) tonTimer = setTimeout(() => { el.textContent = ''; }, 7000);
+}
+/* Hat das Gerät mehrere Stimmen, gewinnt zuerst die Aussprache aus Portugal, dann der natürlichste Klang (erkennbar nur am Namen). Bei Gleichstand gilt die Reihenfolge des Geräts */
+const sprache = s => s.lang.toLowerCase().replace('_', '-');
+const klang = s => /natural|neural|premium/i.test(s.name) ? 3 : /enhanced|erweitert|online|google/i.test(s.name) ? 2 : /espeak|compact/i.test(s.name + ' ' + s.voiceURI) ? 0 : 1;
+const besteStimme = stimmen => stimmen.filter(s => /^pt\b/.test(sprache(s))).sort((a, b) => (sprache(b) === 'pt-pt') - (sprache(a) === 'pt-pt') || klang(b) - klang(a))[0];
+function vorlesen(v, knopf){
+  if(!TON || !window.SpeechSynthesisUtterance) return tonHinweis('Hier ist Vorlesen nicht möglich. Öffne die Seite direkt in einem Browser, zum Beispiel in Chrome.');
+  const stimmen = TON.getVoices(), stimme = besteStimme(stimmen);
+  if(stimmen.length && !stimme) return tonHinweis('Auf diesem Gerät fehlt eine portugiesische Stimme. Du kannst sie in den Einstellungen bei „Sprachausgabe“ installieren.');
+  tonHinweis(stimme && sprache(stimme) !== 'pt-pt' ? 'Dieses Gerät hat keine Stimme aus Portugal, du hörst eine andere portugiesische Aussprache.' : '');
+  if(TON.speaking || TON.pending) TON.cancel();
+  const u = tonAktuell = new SpeechSynthesisUtterance(ptOf(v));
+  u.lang = 'pt-PT'; if(stimme){ u.voice = stimme; u.lang = stimme.lang.replace('_', '-'); }
+  u.rate = 0.95; // fast normales Tempo: langsamer klingt schnell künstlich
+  document.querySelectorAll('.laut.spricht').forEach(b => b.classList.remove('spricht'));
+  u.onstart = () => { if(tonAktuell === u) knopf.classList.add('spricht'); };
+  u.onend = () => knopf.classList.remove('spricht');
+  u.onerror = e => { knopf.classList.remove('spricht'); if(!['canceled', 'interrupted'].includes(e.error)) tonHinweis('Das Vorlesen hat nicht geklappt. Versuch es noch einmal.'); };
+  TON.speak(u);
+}
+const norm = s => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+const ohneAkzent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+function blankData(){ return fixData(null); }
+function fixData(d){
+  d = d || {};
+  const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
+  const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0) }, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
+}
+/* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
+   d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
+     status        neu | falsch | falsch1 | richtig1 | richtig2 | richtig3 | richtig4 | richtig5
+     zuletzt       Nummer der Frage, bei der sie zuletzt dran war
+     ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
+     richtig, falsch   wie oft insgesamt richtig und falsch
+     ausPt, ausDe  wie oft aus dem Portugiesischen und aus dem Deutschen abgefragt (ohne Tests)
+   d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
+   Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
+function baueOrdner(d){
+  const alt = {}; Object.values(d.stufen || {}).forEach(l => (l || []).forEach(e => { if(e && e.status in STATUS_TEXT) alt[e.id] = e; }));
+  const ordner = {}, frage = d.frage || 0;
+  STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
+    const a = alt[v.id];
+    if(a){
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0 };
+      if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
+      return e;
+    }
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0 };
+    if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
+      const w = (d.wrong || {})[v.id];
+      e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
+      planen(e, frage - rnd(0, REGELN[e.status][0] - 1));
+    }
+    return e;
+  }); });
+  return ordner;
+}
+/* ---------- ZEITEN-ORDNER (pro Nutzer, wird mit dem Vokabel-Ordner gespeichert) ----------
+   d.zeiten hat einen Ordner für jede Stufe:
+     d.zeiten["Stufe 1"].silber = genauer Zeitpunkt (UTC, ISO-Format), zu dem der Silber-Test bestanden wurde, sonst null
+   Daraus wird berechnet, ob der Gold-Test schon erlaubt ist. */
+const GOLD_WARTEZEIT = 24 * 60 * 60 * 1000; // 24 Stunden in Millisekunden
+function baueZeiten(d, passed){
+  const zeiten = {};
+  STUFEN.forEach((st, i) => {
+    const alt = ((d.zeiten || {})[st.name] || {}).silber;
+    /* Silber aus der Version ohne Zeiten-Ordner: Zeitpunkt unbekannt, die 24 Stunden zählen ab jetzt */
+    zeiten[st.name] = { silber: i >= passed ? null : (alt && !isNaN(Date.parse(alt))) ? alt : new Date().toISOString() };
+  });
+  return zeiten;
+}
+const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
+const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
+const zeitText = ms => new Date(ms).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' }) + ' Uhr';
+function restText(ms){ const min = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(min / 60), m = min % 60; return [h ? `${h} Std.` : '', m ? `${m} Min.` : ''].filter(Boolean).join(' '); }
+function planen(e, frage){ const [lo, hi] = REGELN[e.status]; e.zuletzt = frage; e.ab = frage + lo; e.bis = frage + hi; }
+const eintraege = d => Object.values(d.stufen).flat();
+const eintrag = (d, id) => eintraege(d).find(e => e.id === id);
+const istNeu = (d, id) => eintrag(d, id).status === 'neu';
+const istFehler = e => e.status === 'falsch' || e.status === 'falsch1';
+
+/* ---------- Speicher A: Testmodus (nur in diesem Browser) ---------- */
+let users = load('pv_users') || {};
+const saveUsers = () => save('pv_users', users);
+const Local = {
+  profile(key){ const u = users[key]; u.data = fixData(u.data); return { id:key, name:u.name, email:u.email || key, data:u.data }; },
+  async init(){ const key = load('pv_session'); return (key && users[key]) ? this.profile(key) : null; },
+  async register(name, email, pw){
+    const key = email.toLowerCase();
+    if(users[key]) throw {code:'exists'};
+    const salt = newSalt();
+    users[key] = { name, email, salt, hash: await hashPw(pw, salt), data: blankData() };
+    saveUsers(); save('pv_session', key); return this.profile(key);
+  },
+  async login(email, pw){
+    const key = email.trim().toLowerCase(), u = users[key];
+    if(!u || u.hash !== await hashPw(pw, u.salt)) throw {code:'bad'};
+    save('pv_session', key); return this.profile(key);
+  },
+  async logout(){ save('pv_session', null); },
+  async reset(){ throw {code:'nomail'}; },
+  async saveData(id, data){ if(users[id]){ users[id].data = data; saveUsers(); } },
+  async remove(id, pw){
+    const u = users[id];
+    if(!u || u.hash !== await hashPw(pw, u.salt)) throw {code:'bad'};
+    delete users[id]; saveUsers(); save('pv_session', null);
+  }
+};
+
+/* ---------- Speicher B: Firebase (Konten und Daten online) ---------- */
+function loadScript(src){ return new Promise((res,rej)=>{ const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej({code:'network'}); document.head.appendChild(s); }); }
+const FB = {
+  async init(){
+    if(!window.firebase){
+      const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
+      await loadScript(base + 'firebase-app-compat.js');
+      await Promise.all([loadScript(base + 'firebase-auth-compat.js'), loadScript(base + 'firebase-firestore-compat.js')]);
+    }
+    firebase.initializeApp(FIREBASE_CONFIG);
+    this.auth = firebase.auth(); this.db = firebase.firestore();
+    try{ this.auth.languageCode = 'de'; }catch(e){}
+    const user = await new Promise(res => { const off = this.auth.onAuthStateChanged(u => { off(); res(u); }); });
+    return user ? this.load(user) : null;
+  },
+  ref(id){ return this.db.collection('users').doc(id); },
+  async load(user){
+    const snap = await this.ref(user.uid).get();
+    const data = fixData(snap.exists ? snap.data().data : null);
+    const name = user.displayName || (snap.exists && snap.data().name) || user.email.split('@')[0];
+    if(!snap.exists) await this.ref(user.uid).set({ name, email:user.email, data });
+    return { id:user.uid, name, email:user.email, data };
+  },
+  async register(name, email, pw){
+    const c = await this.auth.createUserWithEmailAndPassword(email, pw);
+    try{ await c.user.updateProfile({ displayName:name }); }catch(e){}
+    const data = blankData();
+    await this.ref(c.user.uid).set({ name, email, data });
+    return { id:c.user.uid, name, email, data };
+  },
+  async login(email, pw){ const c = await this.auth.signInWithEmailAndPassword(email.trim(), pw); return this.load(c.user); },
+  async logout(){ await this.auth.signOut(); },
+  async reset(email){ await this.auth.sendPasswordResetEmail(email.trim()); },
+  async saveData(id, data){ await this.ref(id).set({ data }, { merge:true }); },
+  async remove(id, pw){
+    const u = this.auth.currentUser;
+    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw));
+    await this.ref(id).delete();
+    await u.delete();
+  }
+};
+const B = USE_FB ? FB : Local;
+
+function errText(e){
+  const c = (e && e.code) || '';
+  const map = {
+    exists:'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.',
+    bad:'E-Mail oder Passwort stimmt nicht.',
+    'auth/email-already-in-use':'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.',
+    'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.',
+    'auth/wrong-password':'E-Mail oder Passwort stimmt nicht.',
+    'auth/user-not-found':'E-Mail oder Passwort stimmt nicht.',
+    'auth/invalid-email':'Das ist keine gültige E-Mail-Adresse.',
+    'auth/weak-password':'Das Passwort ist zu schwach. Nimm mindestens 6 Zeichen.',
+    'auth/too-many-requests':'Zu viele Versuche. Warte einen Moment und versuche es dann noch einmal.',
+    'auth/network-request-failed':'Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.',
+    network:'Der Online-Dienst konnte nicht geladen werden. Prüfe dein Internet und lade die Seite neu.',
+    'auth/requires-recent-login':'Aus Sicherheitsgründen musst du dich neu anmelden und es dann noch einmal versuchen.',
+    'permission-denied':'Der Speicher hat den Zugriff abgelehnt. Prüfe die Firestore-Regeln.',
+    feedback:'Das Feedback konnte nicht verschickt werden. Versuche es später noch einmal.',
+    'feedback-limit':'Gerade kommen zu viele Nachrichten an. Warte einen Moment und versuche es dann noch einmal.',
+    'feedback-netz':'Das Feedback konnte nicht verschickt werden. Prüfe dein Internet und versuche es noch einmal.',
+    nomail:'Im Testmodus kann die Seite keine E-Mails verschicken. Das geht, sobald Firebase eingerichtet ist.'
+  };
+  return map[c] || 'Etwas ist schiefgegangen. Versuche es noch einmal.';
+}
+
+/* ---------- Zustand ---------- */
+const S = { seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
+const $app = document.getElementById('app');
+const data = () => S.data;
+function pwField(id, name, ac, label){
+  return `<div class="field"><label for="${id}">${label}</label><div class="pw"><input class="bar" id="${id}" name="${name}" type="password" autocomplete="${ac}"><button class="pwtoggle" type="button" data-act="togglepw" data-target="${id}" aria-pressed="false" aria-label="Passwort anzeigen">Anzeigen</button></div></div>`;
+}
+function persist(){
+  if(!S.profile) return;
+  Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
+}
+function enter(profile){ S.profile = profile; S.data = profile.data; checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; render(); }
+
+/* ---------- LERNZEIT (pro Konto) ----------
+   d.lernzeit = gesamte Lernzeit in Millisekunden (Anzeige unter "Konto").
+   d.heute = { tag, ms } = Lernzeit des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
+   Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
+   (Lernen, Fehler üben, Tests), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
+const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
+let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
+function heutigerTag(){ const t = new Date(), z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; }
+const heuteMs = d => d.heute.tag === heutigerTag() ? d.heute.ms : 0;
+function zeitTick(){
+  const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
+  const lernt = S.data && S.view === 'quiz' && S.item && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
+  if(lernt){ S.data.lernzeit += dauer; S.data.heute = { tag:heutigerTag(), ms:heuteMs(S.data) + dauer }; zeitOffen += dauer; }
+  if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
+}
+function zeitSpeichern(){ if(zeitOffen && S.data){ zeitOffen = 0; persist(); } }
+setInterval(zeitTick, 1000);
+['keydown','pointerdown'].forEach(t => document.addEventListener(t, () => { zeitAktiv = Date.now(); }, true));
+document.addEventListener('visibilitychange', () => { if(document.hidden) zeitSpeichern(); else zeitZuletzt = Date.now(); });
+window.addEventListener('pagehide', zeitSpeichern);
+function lernzeitText(ms){ const min = Math.floor(ms / 60000), h = Math.floor(min / 60); return h ? `${h} Std. ${min % 60} Min.` : min ? `${min} Min.` : ms ? 'unter 1 Min.' : '0 Min.'; }
+
+/* ---------- Lernlogik ---------- */
+/* Gekonnt = richtig beantwortet und nicht im Fehler-Speicher (zählt genauso wie der Ring um die Stufe) */
+const knownIn = (st, d) => (d.stufen[st.name] || []).filter(e => e.status.startsWith('richtig')).length;
+/* AUFSTIEG: d.passed = Anzahl bestandener Stufentests, d.level = erreichte Stufe (0 = Stufe 1).
+   Eine bestandene Stufe bleibt bestanden. Ist die nächste Stufe noch leer, bleibt man, bis sie Vokabeln hat. */
+function checkAufstieg(d){ d.level = Math.max(0, Math.min(d.passed, STUFEN.filter(st => st.vokabeln.length).length - 1)); }
+/* Der Test ist nur frei, wenn der Ring um die erreichte Stufe ganz voll ist */
+function testReady(d){ const st = STUFEN[d.level]; return d.passed <= d.level && st.vokabeln.length > 0 && knownIn(st, d) === st.vokabeln.length; }
+const vocabUpTo = level => STUFEN.slice(0, level + 1).flatMap(st => st.vokabeln);
+/* Vokabeln, mit denen gerade gelernt wird: die eigene Stufe und alle vorherigen, nie höhere.
+   S.level = angeklickte frühere Stufe, null = erreichte Stufe.
+   S.nurStufe = true: eine silberne oder goldene Stufe wurde angeklickt, dann kommen nur ihre eigenen Vokabeln */
+const activeLevel = () => S.level === null ? data().level : Math.min(S.level, data().level);
+function scopeVocab(){ return S.nurStufe ? STUFEN[activeLevel()].vokabeln : vocabUpTo(activeLevel()); }
+/* Fehlervokabeln bis zur erreichten Stufe */
+function wrongIds(d){ const ok = new Set(vocabUpTo(d.level).map(v => v.id)); return eintraege(d).filter(e => istFehler(e) && ok.has(e.id)).map(e => e.id); }
+/* Abstand zur nächsten neuen Vokabel: je mehr Fehlervokabeln, desto später (5 bis 10) */
+const neuAbstand = fehler => Math.min(NEU_BIS, NEU_AB + NEU_PRO_FEHLER*fehler);
+/* Welche Vokabel kommt als Nächstes?
+   1. Erlaubt sind alle, deren Abstand schon erreicht ist (ab), und eine neue, wenn ihr Abstand erreicht ist.
+   2. Die Prioritäten (PRIO) werden von oben nach unten durchgegangen: Es bleiben nur Vokabeln übrig, bei denen
+      alle anderen dieser und der höheren Prioritäten ihren spätesten Zeitpunkt (bis) noch schaffen.
+      Davon kommt die mit dem wichtigsten Status, bei gleich wichtigem Status die aus der höchsten Stufe, bei Gleichstand zufällig.
+   3. Klappt das ab einer Priorität nicht mehr, kommt sofort deren dringendste Vokabel (Frist und Stufe zusammen, siehe STUFEN_VORRANG), die niedrigeren warten.
+   Ausnahme: Nach 10 Fragen ohne neue Vokabel kommt garantiert eine neue, noch vor allen anderen.
+   5-mal richtige haben keine Frist: Sie kommen frühestens nach 40 Fragen und nur, wenn gerade nichts Wichtigeres erlaubt ist.
+   4. Ist gar keine erlaubt, kommt als Ausnahme eine neue, auch vor ihrem Abstand. Nur wenn es keine neue mehr gibt,
+      kommt die, deren Abstand am weitesten ist. */
+function nextLearn(){
+  const d = data(), n = d.frage + 1, inScope = new Set(scopeVocab().map(v => v.id));
+  const alle = eintraege(d).filter(e => inScope.has(e.id)), bekannt = alle.filter(e => e.status !== 'neu');
+  const stufeVon = {}; STUFEN.forEach((st, i) => st.vokabeln.forEach(v => { stufeVon[v.id] = i; }));
+  const stufe = e => stufeVon[e.id];
+  const frisch = alle.filter(e => e.status === 'neu').reduce((a,b) => !a || stufe(b) > stufe(a) ? b : a, null); // neue zuerst aus der höchsten Stufe
+  const wort = e => VOCAB.find(v => v.id === e.id);
+  if(!bekannt.length) return frisch ? wort(frisch) : null;
+  if(frisch && n >= d.letzteNeu + NEU_BIS) return wort(frisch); // Garantie: spätestens die 10. Frage nach der letzten neuen ist wieder eine neue
+  const jobs = bekannt.map(e => ({ e, ab:e.ab, bis:e.bis, prio:PRIO[e.status] }));
+  if(frisch) jobs.push({ e:frisch, ab:d.letzteNeu + neuAbstand(bekannt.filter(istFehler).length), bis:d.letzteNeu + NEU_BIS, prio:PRIO.neu });
+  const erlaubt = jobs.filter(j => j.ab <= n);
+  if(!erlaubt.length){
+    if(frisch) return wort(frisch); // Ausnahme: lieber eine neue als eine bekannte zu früh
+    const weite = e => (n - e.zuletzt) / REGELN[e.status][0];
+    const pool = bekannt.filter(e => e.id !== S.lastId), ruhig = pool.filter(e => !istFehler(e));
+    return wort((ruhig.length ? ruhig : pool.length ? pool : bekannt).reduce((a,b) => weite(b) > weite(a) ? b : a));
+  }
+  /* Schaffen es alle anderen noch rechtzeitig, wenn x jetzt drankommt? */
+  const passt = (x, liste) => {
+    const fristen = liste.filter(j => j !== x && j.bis !== Infinity).map(j => j.bis).sort((a,b) => a-b);
+    return fristen.every((f,i) => f >= n + 1 + i);
+  };
+  const zieh = liste => { // zufällig, näher an der Frist = wahrscheinlicher
+    const g = liste.map(j => 1 / (1 + Math.max(0, j.bis - n)) + Math.max(0, n - j.bis)); let z = Math.random() * g.reduce((a,b) => a+b, 0);
+    return liste.find((j,i) => (z -= g[i]) < 0) || liste[liste.length-1];
+  };
+  const dringend = j => (j.bis === Infinity ? j.ab : j.bis) - STUFEN_VORRANG * stufe(j.e); // kleiner = kommt früher, ohne Frist zählt die Wartezeit
+  let gut = erlaubt;
+  for(let p = 0; p <= 5; p++){
+    const liste = jobs.filter(j => j.prio <= p || j.e === frisch), // der Platz für die garantierte neue ist immer eingeplant
+      weiter = gut.filter(x => passt(x, liste));
+    if(!weiter.length){
+      gut.sort((a,b) => (a.prio === p ? 0 : 1)-(b.prio === p ? 0 : 1) || a.prio-b.prio || dringend(a)-dringend(b));
+      return wort(gut[0].e);
+    }
+    gut = weiter;
+  }
+  const besterStatus = Math.min(...gut.map(j => j.prio)); // Priorität 1: Status
+  gut = gut.filter(j => j.prio === besterStatus);
+  /* Ohne Frist (5-mal richtig): am längsten wartende zuerst, höhere Stufen mit Vorsprung. So bleibt keine niedrige Stufe für immer liegen */
+  if(gut[0].bis === Infinity) return wort(gut.reduce((a,b) => dringend(b) < dringend(a) ? b : a).e);
+  const hoechsteStufe = Math.max(...gut.map(j => stufe(j.e))); // Priorität 2: Stufe
+  gut = gut.filter(j => stufe(j.e) === hoechsteStufe);
+  return wort(zieh(gut).e);
+}
+function nextWrong(){
+  const ids = wrongIds(data()); // gezieltes Üben: zufällig aus dem Fehler-Speicher
+  if(!ids.length) return null;
+  const pool = ids.length > 1 ? ids.filter(i => i !== S.lastId) : ids;
+  const pickId = pool[Math.floor(Math.random()*pool.length)];
+  return VOCAB.find(v => v.id === pickId) || null;
+}
+function startQuiz(mode){
+  S.mode = mode; S.view='quiz'; S.msg='';
+  pickNext();
+}
+/* ---------- Stufentest ----------
+   Jede Vokabel der Stufe kommt TEST_RUNDEN-mal in zufälliger Reihenfolge.
+   Gold-Test (nur für silberne Stufen): gleiche Regeln, aber GOLD_RUNDEN-mal pro Vokabel.
+   Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test wird die dritte Frage 50/50 ausgelost.
+   Welche Richtung zuerst kommt, ist zufällig, aber immer bei der Hälfte der Vokabeln anders herum, also nie bei allen gleich.
+   Manche Silber-Tests fragen zusätzlich eine frühere Stufe ab (TEST_DAZU), jede ihrer Vokabeln einmal von Deutsch nach Portugiesisch.
+   1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran, wieder einmal pro Richtung.
+   2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
+const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
+const TEST_DAZU = { 'Stufe 11': 'Stufe 1' }; // Silber-Test der Stufe: zusätzlich abgefragte frühere Stufe
+const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
+const mischen = liste => { const l = [...liste]; for(let i = l.length - 1; i > 0; i--){ const j = rnd(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+/* Richtungen für n Fragen zu einer Vokabel: abwechselnd ab der ersten, eine überzählige letzte wird 50/50 ausgelost */
+function testRichtungen(n, erste){
+  const zweite = erste === 'de' ? 'pt' : 'de';
+  return Array.from({ length:n }, (_, i) => i === n - 1 && n % 2 ? (Math.random() < 0.5 ? 'de' : 'pt') : i % 2 ? zweite : erste);
+}
+function startTest(goldLevel){
+  const d = data(), gold = goldLevel != null, level = gold ? goldLevel : d.level;
+  if(gold && goldReady(d, level) && !goldErlaubt(d, level)){ render(); return; } // 24 Stunden noch nicht um
+  if(gold ? !goldReady(d, level) : !testReady(d)) return;
+  const left = {}, start = rnd(0, 1); // left[id] = Richtungen der Fragen, die zu dieser Vokabel noch kommen
+  mischen(STUFEN[level].vokabeln).forEach((v, i) => { left[v.id] = testRichtungen(gold ? GOLD_RUNDEN : TEST_RUNDEN, (i + start) % 2 ? 'de' : 'pt'); });
+  const dazu = !gold && STUFEN.find(st => st.name === TEST_DAZU[STUFEN[level].name]);
+  if(dazu) dazu.vokabeln.forEach(v => { left[v.id] = ['de']; });
+  S.test = { level, gold, left, errors:0, over:false, passed:false };
+  S.mode = 'test'; S.level = null; S.nurStufe = false; S.view = 'quiz'; S.answers = []; S.lastId = null;
+  pickNext();
+}
+const testLeft = () => Object.values(S.test.left).reduce((a,b) => a + b.length, 0);
+/* Zufällig, aber möglichst nie dieselbe Vokabel zweimal direkt nacheinander */
+function nextTest(){
+  const left = S.test.left, total = testLeft();
+  const ids = Object.keys(left).map(Number).filter(id => left[id].length);
+  let pool = ids.filter(id => id !== S.lastId); if(!pool.length) pool = ids;
+  const must = pool.find(id => left[id].length*2 > total);
+  const id = must !== undefined ? must : pool[Math.floor(Math.random()*pool.length)];
+  return VOCAB.find(v => v.id === id) || null;
+}
+function applyTest(correct){
+  const t = S.test, d = data(), id = S.item.id;
+  t.left[id].shift();
+  if(!correct){
+    t.errors++;
+    if(t.errors >= TEST_MAX_FEHLER){ t.over = true; return; }
+    t.left[id].push(...testRichtungen(TEST_EXTRA, rnd(0, 1) ? 'de' : 'pt'));
+    S.msg = `Diese Vokabel kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Vokabel, und der Test ist vorbei.`;
+  }
+  if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
+}
+/* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch.
+   War im laufenden Block noch keine aus dem Deutschen, ist jede der übrigen Abfragen gleich wahrscheinlich, die letzte also sicher */
+function waehleRichtung(id){
+  const { status, ausPt, ausDe } = eintrag(data(), id), n = ausPt + ausDe;
+  if(status === 'neu') return 'pt'; // zum ersten Mal
+  if(ausDe > Math.floor(n / RICHTUNG_BLOCK)) return 'pt';
+  return Math.random() < 1 / (RICHTUNG_BLOCK - n % RICHTUNG_BLOCK) ? 'de' : 'pt';
+}
+function pickNext(){
+  if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
+  S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
+  if(S.item) S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung(S.item.id);
+  S.checked = false; S.msg=''; S.hinweis=''; S.wahl=''; render();
+}
+/* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „você“ bei „du“).
+   Alle Akzente müssen stimmen, sonst ist die Antwort falsch. Lag es nur daran, sagt das der Hinweis. */
+function evaluatePt(answer){
+  const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer), ziel = ptOf(v);
+  if(!n) return false;
+  const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!v.p || x.g === v.g || !x.g || !v.g) && v.de.every(w => x.de.includes(w)));
+  const moeglich = [v, ...auchRichtig], treffer = moeglich.find(x => norm(ptOf(x)) === n);
+  if(!treffer){
+    const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
+    if(fast) S.hinweis = `Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`;
+    return false;
+  }
+  if(treffer !== v) S.hinweis = `Gesucht war „${ziel}“, „${ptOf(treffer)}“ passt hier aber auch.`;
+  return true;
+}
+function evaluate(answers){
+  if(S.richtung === 'de') return answers.map(evaluatePt);
+  const ohneE = s => norm(s).replace(/é/g, 'e'); // im Deutschen zählt „café“ wie „cafe“, Umlaute bleiben Pflicht
+  const targets = VOCAB.find(v=>v.id===S.item.id).de.map(ohneE);
+  const used = new Set();
+  return answers.map(a => {
+    const n = ohneE(a);
+    const idx = n ? targets.findIndex((t,i) => t === n && !used.has(i)) : -1;
+    if(idx >= 0){ used.add(idx); return true; }
+    return false;
+  });
+}
+/* Auswahlbox bei Vokabeln mit "frage" (ser: Wer oder was?, estar: Wo oder wie?): Die Antwort zählt nur, wenn auch die Box stimmt. Eine vergessene Box ist ein Fehler.
+   Bei Deutsch → Portugiesisch muss die Box zum eingetippten Verb passen, denn dort sind beide Verben richtig. */
+const FRAGEN = [...new Set(VOCAB.map(v => v.frage).filter(Boolean))];
+const wahlZiel = v => (v.frage && S.richtung === 'de' && VOCAB.find(x => x.frage && norm(ptOf(x)) === norm((S.answers||[])[0] || ''))) || v;
+const wahlStimmt = v => !v.frage || S.wahl === wahlZiel(v).frage;
+const mitFrage = (text, v) => v.frage ? `${text} (${esc(v.frage)})` : text;
+function applyResult(correct){
+  const d = data(), id = S.item.id;
+  const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
+  if(S.mode !== 'test') e[S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
+  if(learn){
+    d.frage++; // nur beim normalen Lernen läuft der Fragen-Zähler weiter
+    if(e.status === 'neu') d.letzteNeu = d.frage;
+    /* Wird nur eine frühere Stufe geübt, bleiben die Abstände der übrigen Vokabeln stehen */
+    const inScope = new Set(scopeVocab().map(v => v.id));
+    eintraege(d).forEach(x => { if(x.status !== 'neu' && !inScope.has(x.id)){ x.zuletzt++; x.ab++; x.bis++; } });
+    if(S.level !== null && S.level < d.level) d.letzteNeu++;
+  }
+  if(correct){
+    d.right++; e.richtig++; e.status = NACH_RICHTIG[e.status];
+    if(warFehler) S.msg = istFehler(e) ? 'Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.' : 'Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.';
+  }else{
+    d.miss++; e.falsch++; e.status = 'falsch';
+    S.msg = `Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`;
+  }
+  planen(e, d.frage);
+  if(S.mode === 'test') applyTest(correct);
+  S.lastId = id; checkAufstieg(d); persist();
+}
+
+/* ---------- Ansichten ---------- */
+function topbar(){
+  return `<div class="topbar"><div class="brand">Portuguese Vokab</div>
+    <div class="who"><span class="muted small" title="${esc(S.profile.name)}">${esc(S.profile.name)}</span>
+    <button class="btn ghost small" data-act="account">Konto</button>
+    <button class="btn ghost small" data-act="logout">Abmelden</button></div></div>`;
+}
+
+function sexField(id, val){
+  return `<div class="field"><label for="${id}">Ich bin</label><select class="bar" id="${id}" name="sex"><option value="m" ${val==='m'?'selected':''}>männlich</option><option value="f" ${val==='f'?'selected':''}>weiblich</option></select></div>`;
+}
+function viewAuth(){
+  const reg = S.tab === 'register';
+  return `<div class="topbar"><div class="brand">Portuguese Vokab</div></div>
+  <div class="card">
+    <div><h1>Português lernen</h1><p class="muted">Melde dich an, damit dein Fortschritt und deine Fehler gespeichert bleiben.</p></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="${!reg}" data-act="tab" data-tab="login">Anmelden</button>
+      <button class="tab" role="tab" aria-selected="${reg}" data-act="tab" data-tab="register">Registrieren</button>
+    </div>
+    <form id="authForm" class="bars" autocomplete="on" novalidate>
+      ${reg ? `<div class="field"><label for="n">Name</label><input class="bar" id="n" name="name" autocomplete="nickname" placeholder="So soll dich die Seite nennen"></div>` : ''}
+      <div class="field"><label for="e">E-Mail-Adresse</label><input class="bar" id="e" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
+      ${reg ? sexField('sex', 'm') : ''}
+      ${pwField('p', 'password', reg ? 'new-password' : 'current-password', 'Passwort')}
+      ${reg ? pwField('p2', 'password2', 'new-password', 'Passwort wiederholen') : ''}
+      <div class="err" id="authErr" role="alert">${esc(S.err)}</div>
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>${reg ? 'Konto erstellen' : 'Anmelden'}</button>
+      ${reg ? '' : `<button class="linkbtn" type="button" data-act="forgot">Passwort vergessen?</button>`}
+    </form>
+    <p class="note">${USE_FB ? 'Dein Konto und dein Fortschritt werden online gespeichert und gelten auf jedem Gerät.' : 'Testmodus: Konten gelten nur in diesem Browser, und es werden keine E-Mails verschickt.'}</p>
+  </div>`;
+}
+
+function viewForgot(){
+  return `<div class="topbar"><div class="brand">Portuguese Vokab</div></div>
+  <div class="card">
+    <div><h2>Passwort vergessen</h2><p class="muted">Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir eine Mail, mit der du ein neues Passwort festlegst.</p></div>
+    <form id="forgotForm" class="bars" novalidate>
+      <div class="field"><label for="fe">E-Mail-Adresse</label><input class="bar" id="fe" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
+      <div class="err" id="forgotErr" role="alert">${esc(S.err)}</div>
+      ${S.info ? `<div class="info" role="status">${esc(S.info)}</div>` : ''}
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>Mail senden</button>
+      <button class="btn ghost" type="button" data-act="backlogin">Zurück zur Anmeldung</button>
+    </form>
+  </div>`;
+}
+
+/* Zustand einer Stufe: gesperrt (noch leer oder noch nicht erreicht), aktuell (erreichte Stufe, blau), silber (Test bestanden), gold (Gold-Test bestanden) */
+/* Ring aus 15 Teilen: nur die gefüllten Teile werden gezeichnet (blau), leere sind unsichtbar (weiß wie der Hintergrund).
+   Die Teile füllen sich am Stück auf, beginnend oben, gegen den Uhrzeigersinn. Jede neue richtige Vokabel kommt ans Ende der Füllung,
+   egal wo sie in der Vokabeldatei steht. Soll es im Uhrzeigersinn gehen, hier RING_RICHTUNG auf 1 setzen. */
+const RING_RICHTUNG = -1; // -1 = gegen den Uhrzeigersinn, 1 = im Uhrzeigersinn
+function ringSvg(filled){
+  const cx = 50, cy = 50, ro = 45.5, ri = 36.5, gap = 1.5, step = 360 / SEGMENTE, dir = RING_RICHTUNG;
+  const P = (r, a) => [(cx + r*Math.cos(a)).toFixed(2), (cy + r*Math.sin(a)).toFixed(2)];
+  const sweepOuter = dir > 0 ? 1 : 0, sweepInner = dir > 0 ? 0 : 1;
+  let out = `<circle class="under" cx="50" cy="50" r="${ro+0.4}"/>`;
+  for(let k = 0; k < Math.min(filled, SEGMENTE); k++){
+    const s = (-90 + dir*(k*step + gap/2)) * Math.PI/180, e = (-90 + dir*((k+1)*step - gap/2)) * Math.PI/180;
+    const [x0,y0] = P(ro,s), [x1,y1] = P(ro,e), [x2,y2] = P(ri,e), [x3,y3] = P(ri,s);
+    out += `<path class="seg" d="M${x0} ${y0}A${ro} ${ro} 0 0 ${sweepOuter} ${x1} ${y1}L${x2} ${y2}A${ri} ${ri} 0 0 ${sweepInner} ${x3} ${y3}Z"/>`;
+  }
+  return `<svg class="ring" viewBox="0 0 100 100" aria-hidden="true">${out}</svg>`;
+}
+function pathNode(i, d){
+  const st = STUFEN[i], n = i + 1;
+  const rightN = knownIn(st, d);
+  const empty = !st.vokabeln.length, silver = i < d.passed && !empty, fade = silver && S.fade === i, gold = silver && !!d.gold[i];
+  const state = gold ? 'gold' + (fade ? ' vergoldet' : '') : silver ? 'silber' + (fade ? ' verblasst' : '') : empty || i > d.level ? 'gesperrt' : 'aktuell';
+  const label = gold ? 'Gold' : silver ? 'Silber, Test bestanden' : empty ? 'noch leer' : i > d.level ? 'noch nicht erreicht' : `${rightN} von ${SEGMENTE} richtig, einzeln übbar ab Silber`;
+  return `<button class="node ${state}" type="button" ${!silver ? 'disabled' : /* nur silberne und goldene Stufen sind anklickbar */ `data-act="learnlevel" data-level="${i}"`} title="${esc(st.name)}: ${label}" aria-label="${esc(st.name)}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
+}
+/* ---------- Bildchen aus Portugal um die Stufen ----------
+   Jedes Bildchen ist ein Umriss auf einer Fläche von 48 × 48. Klasse l = nur Linie, p = ausgefüllter Punkt. */
+const BILDCHEN = {
+  nata:'<path d="M6 18l5 18q13 6 26 0l5-18Z"/><path class="l" d="M13 24l3.5 13.5M24 25v14.5M35 24l-3.5 13.5"/><ellipse cx="24" cy="17" rx="18.5" ry="7.5"/><ellipse class="l" cx="24" cy="17" rx="14" ry="4.6"/><ellipse class="p" cx="19" cy="16.5" rx="2.6" ry="1.3"/><ellipse class="p" cx="27" cy="18.5" rx="2.2" ry="1.1"/><ellipse class="p" cx="29" cy="15" rx="1.7" ry=".9"/>',
+  bola:'<path d="M5 26C5 14 13 8 24 8s19 6 19 18c0 9-8 14-19 14S5 35 5 26Z"/><path d="M5.5 23c4 3 6-1 10 2s6 0 9 2 6-2 9 0 6-1 9-4c1 5-1 8-4 8s-4 3-8 2-6 2-9 1-6 1-9-2-7-2-7-9Z"/><circle class="p" cx="17" cy="16" r="1.2"/><circle class="p" cx="24" cy="13" r="1.2"/><circle class="p" cx="31" cy="16.5" r="1.2"/><circle class="p" cx="24" cy="19.5" r="1.2"/>',
+  bica:'<path class="l" d="M33 20h3.5a5 5 0 0 1 0 10H32"/><path d="M9 17h25v8c0 8-5 12-12.5 12S9 33 9 25Z"/><path d="M4 39h35c-2 4-6 5-10 5H14c-4 0-8-1-10-5Z"/><path class="l" d="M17 12c-3-3 2-5 0-8M26 12c-3-3 2-5 0-8"/>',
+  galao:'<path class="l" d="M29 10l5-8"/><path d="M13 9h22l-3 30H16Z"/><path class="l" d="M13.8 17c3 2 5-1 8 .5s5-1 7 0 4 .5 5.3-.5"/><path d="M8 39h32c-1 3-4 5-7 5H15c-3 0-6-2-7-5Z"/>',
+  porto:'<path d="M15 5h18c3 11 0 20-9 20S12 16 15 5Z"/><path class="l" d="M13.8 13c4-2 6 2 10 0s6 1 10.4 0M24 25v15"/><path d="M14 43c2-4 18-4 20 0Z"/>',
+  garrafa:'<path d="M20 3h8v12c0 4 6 5 6 11v16a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V26c0-6 6-7 6-11Z"/><path class="l" d="M20 9h8M14 27h20M14 39h20"/><circle class="p" cx="22" cy="31.5" r="1.5"/><circle class="p" cx="26" cy="31.5" r="1.5"/><circle class="p" cx="24" cy="35" r="1.5"/>',
+  ginja:'<path class="l" d="M23 24c0-9 3-15 10-19M30 26c1-8 2-14 3-21"/><path d="M11 18h26l-4 23a3 3 0 0 1-3 2.5H18a3 3 0 0 1-3-2.5Z"/><path class="l" d="M12.5 25h23"/><circle cx="20.5" cy="33" r="4.5"/><circle cx="28.5" cy="35" r="4"/>',
+  boloRei:'<path d="M24 5c5-2 8 1 10 3 4 0 7 4 7 8 3 3 3 8 1 11 0 5-3 8-7 9-2 4-7 6-11 5-4 1-9-1-11-5-4-1-7-4-7-9-2-3-2-8 1-11 0-4 3-8 7-8 2-2 5-5 10-3Z"/><circle cx="24" cy="23" r="6.5"/><circle cx="13" cy="17" r="2.3"/><path class="l" d="M22 11l4 1M34 15l2 4M35 27l-3 4M20 35l5 1M10 26l3 4"/><circle cx="30" cy="12.5" r="1.8"/><circle cx="29" cy="34.5" r="1.8"/>',
+  travesseiro:'<path d="M7 17c10-5 24-5 34 0 4 5 4 11 0 16-10 4-24 4-34 0-4-5-4-11 0-16Z"/><path class="l" d="M12 15c-3 6-3 14 0 20M36 15c3 6 3 14 0 20M18 21l5 8M25 20l5 8"/><circle class="p" cx="19" cy="29" r="1.1"/><circle class="p" cx="30" cy="21" r="1.1"/>',
+  sardinha:'<path d="M3 24c7-10 22-12 33-3l9-7c-2 7-2 13 0 20l-9-7C25 36 10 34 3 24Z"/><path class="l" d="M14 17.5c3 4 3 9 0 13M21 20c2 2.5 2 5.5 0 8M27 20.5c1.5 2 1.5 5 0 7"/><circle class="p" cx="9.5" cy="22.5" r="1.6"/>',
+  galo:'<path d="M14 11c-3-4 1-6 3-3 0-5 5-5 5-1 4-1 4 3 1 5Z"/><path d="M13 14l-6 2.5 6 2.5Z"/><path class="l" d="M22 35v8M28 35v8M15 44h19"/><path d="M13 15c0-6 10-7 11 0 1 5 3 7 7 6 0-8 4-14 11-14-2 3-1 4-2 6 3 0 4 1 4 3-2 0-2 1-2 3-1 11-8 18-17 18-8 0-14-6-13-13 0-3 1-5 1-9Z"/><path d="M23 32c-5-3-5-7-2.5-7.5 1.5 0 2.5 1.5 2.5 1.5s1-1.5 2.5-1.5C28 25 28 29 23 32Z"/><circle class="p" cx="17.5" cy="14.5" r="1.4"/>',
+  azulejo:'<rect x="6" y="6" width="36" height="36" rx="2"/><path class="l" d="M6 15a9 9 0 0 0 9-9M33 6a9 9 0 0 0 9 9M42 33a9 9 0 0 0-9 9M15 42a9 9 0 0 0-9-9M24 24c-5-4-5-8 0-12 5 4 5 8 0 12ZM24 24c4-5 8-5 12 0-4 5-8 5-12 0ZM24 24c5 4 5 8 0 12-5-4-5-8 0-12ZM24 24c-4 5-8 5-12 0 4-5 8-5 12 0Z"/>',
+  electrico:'<path class="l" d="M24 10l8-7M17 3h20"/><circle cx="15" cy="39" r="4"/><circle cx="33" cy="39" r="4"/><path d="M8 10h32l3 5v20a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V15Z"/><path class="l" d="M5 15h38M5 28h38"/><path class="l" d="M10 19h7v6h-7ZM20.5 19h7v6h-7ZM31 19h7v6h-7Z"/><circle class="p" cx="10" cy="33" r="1.6"/><circle class="p" cx="38" cy="33" r="1.6"/>',
+  guitarra:'<path d="M24 17c-9 2-14 8-14 15 0 8 6 13 14 13s14-5 14-13c0-7-5-13-14-15Z"/><path d="M22 7h4v18h-4Z"/><path d="M17 5c3-4 11-4 14 0l-4 4h-6Z"/><circle cx="24" cy="29" r="4.5"/><path class="l" d="M18 38h12"/>',
+  azeitona:'<path class="l" d="M6 8c12 1 24 5 36 15"/><path d="M20 10c2-6 8-8 14-6-1 6-7 9-14 6ZM31 15c4-5 9-5 14-1-3 5-9 5-14 1Z"/><path class="l" d="M15 10v8M28 14v9"/><ellipse cx="14" cy="26" rx="6.5" ry="8.5"/><ellipse cx="28" cy="32" rx="6.5" ry="8.5"/><circle class="p" cx="14" cy="31" r="1.5"/><circle class="p" cx="28" cy="37" r="1.5"/>',
+  coracao:'<path d="M24 14c-2-6 1-10 6-11-1 3 1 4 3 4-1 4-5 6-9 7Z"/><path d="M24 44C10 35 5 28 5 21c0-6 4-9 9-9s8 3 10 6c2-3 5-6 10-6s9 3 9 9c0 7-5 14-19 23Z"/><path class="l" d="M24 37c-8-6-12-10-12-15 0-5 7-5 7 0 0 3-4 3-4 0M24 37c8-6 12-10 12-15 0-5-7-5-7 0 0 3 4 3 4 0M24 24v6"/>'
+};
+/* Kurze Info zu jedem Bildchen: [Name, ein bis zwei kurze Sätze] */
+const BILDINFO = {
+  nata:['Pastel de Nata','Puddingtörtchen nach einem Klosterrezept. In Belém seit 1837 verkauft.'],
+  bola:['Bola de Berlim','Berliner mit Eiercreme. Kam im Zweiten Weltkrieg mit einer jüdischen Familie aus Deutschland.'],
+  bica:['Bica','So heißt der Espresso in Lissabon. Das Wort bedeutet auch „Quelle“.'],
+  galao:['Galão','Milchkaffee im hohen Glas: ein Viertel Espresso, drei Viertel geschäumte Milch.'],
+  porto:['Portwein','Branntwein stoppt die Gärung. Deshalb bleibt der Wein süß.'],
+  garrafa:['Portwein','Benannt nach der Stadt Porto. Das Anbaugebiet am Douro ist seit 1756 festgelegt.'],
+  ginja:['Ginjinha','Likör aus Sauerkirschen. In Lissabon seit 1840 ausgeschenkt, oft mit Kirsche im Glas.'],
+  boloRei:['Bolo Rei','„Königskuchen“ zur Weihnachtszeit. Das Rezept kam im 19. Jahrhundert aus Frankreich.'],
+  travesseiro:['Travesseiro','„Kissen“ aus Blätterteig mit Mandeln und Ei. Entstand im Zweiten Weltkrieg in Sintra.'],
+  sardinha:['Sardinha','Gegrillte Sardinen gehören in Lissabon zum Fest des heiligen Antonius am 12. und 13. Juni.'],
+  galo:['Galo de Barcelos','Der Legende nach krähte ein gebratener Hahn und rettete so einen Unschuldigen.'],
+  azulejo:['Azulejo','Bemalte Fliese. König Manuel I. brachte die Technik nach 1503 aus Sevilla mit.'],
+  electrico:['Elétrico','Lissabons Straßenbahn fährt seit 1901 elektrisch. Berühmt ist die Linie 28.'],
+  guitarra:['Guitarra portuguesa','Zwölf Saiten. Seit dem 19. Jahrhundert begleitet sie den Fado.'],
+  azeitona:['Azeitonas','Oliven haben im Alentejo Tradition: Schon die Römer schätzten das Öl von dort.'],
+  coracao:['Coração de Viana','Herz aus feinem Golddraht, seit dem 18. Jahrhundert. Erst religiös, heute ein Zeichen der Liebe.']
+};
+/* Plätze der Bildchen: [Name, Seite, Höhe, Versatz, Drehung, Größe]
+   Seite l/r = linke/rechte Reihe: Höhe 0 = Mitte der obersten Stufe, 3 = Mitte der untersten, Versatz neben die Pfadlinie: 0 = auf der Linie, 1 = ganz außen (--va), -1 = ganz innen an der Karte (--vi).
+   Seite u = untere Reihe: Höhe 0/1/2 = vor, zwischen und nach den beiden Stufen, Versatz ebenso (plus = nach unten). "aussen" = nur auf breiten Bildschirmen */
+const BILDCHEN_PLAETZE = [
+  ['nata','l',.36,.9,-10], ['bica','l',.65,-.8,8],
+  ['galo','l',1.35,-.9,-4,1.05], ['bola','l',1.62,.55,10],
+  ['porto','l',2.36,.3,-10], ['azulejo','l',2.66,-1,9,.9],
+  ['travesseiro','u',0,-.6,-8], ['electrico','u',1,.35,0], ['ginja','u',2,-.45,8],
+  ['garrafa','r',.35,-.95,10,1.05], ['boloRei','r',.62,.7,0],
+  ['sardinha','r',1.38,.95,-14,1.05], ['galao','r',1.65,-.6,8],
+  ['coracao','r',2.34,-.9,-6], ['azeitona','r',2.63,.8,6],
+  ['guitarra','l',.12,2.9,-24,1.25,'aussen'], ['sardinha','l',.95,2.6,12,1.1,'aussen'], ['boloRei','l',1.85,3,0,1.1,'aussen'], ['garrafa','l',2.75,2.6,-14,1.2,'aussen'],
+  ['bica','r',.15,2.7,10,1.15,'aussen'], ['nata','r',1.05,2.9,-8,1.2,'aussen'], ['porto','r',1.9,2.6,12,1.15,'aussen'], ['galo','r',2.75,2.9,0,1.25,'aussen']
+];
+const DEKO = `<div class="deko" aria-hidden="true">${BILDCHEN_PLAETZE.map(([name, seite, h, v, dreh, gr = 1, kl = '']) => {
+  const rand = `var(--n)/2 - var(${v < 0 ? '--vi' : '--va'})*${v}`; // Abstand vom äußeren Rand des Pfads
+  const x = seite === 'l' ? `calc(${rand})` : seite === 'r' ? `calc(100% - (${rand}))` : `calc(50% + (100% - var(--n)*4 - var(--g)*2)*${((h - 1)/3).toFixed(3)} + var(--n)*${h - 1})`;
+  const y = seite === 'u' ? `calc(100% - (${rand}))` : `calc(var(--n)/2 + (100% - var(--n))*${(h/3).toFixed(3)})`;
+  return `<svg class="${kl}" data-bild="${name}" viewBox="0 0 48 48" style="--x:${x};--y:${y};--d:${dreh}deg;--s:${gr}">${BILDCHEN[name]}</svg>`;
+}).join('')}</div>`;
+/* Info über dem Bildchen zeigen. Ist oben kein Platz, steht sie darunter. Auf dem Handy öffnet Antippen, ein Tipp daneben schließt */
+const $info = document.createElement('div');
+$info.className = 'bildinfo'; $info.hidden = true; $info.setAttribute('aria-hidden', 'true');
+document.body.append($info);
+const infoWeg = () => { $info.hidden = true; };
+document.addEventListener('pointerover', e => {
+  const bild = e.target.closest('.deko svg');
+  if(!bild) return infoWeg();
+  const [name, text] = BILDINFO[bild.dataset.bild];
+  $info.innerHTML = `<b>${name}</b>${text}<i></i>`;
+  $info.style.left = $info.style.top = '0'; $info.hidden = false;
+  const r = bild.getBoundingClientRect(), b = $info.offsetWidth, h = $info.offsetHeight, mitte = r.left + r.width/2;
+  const links = Math.max(8, Math.min(mitte - b/2, document.documentElement.clientWidth - b - 8)), unten = r.top - h - 9 < 0;
+  $info.classList.toggle('unten', unten);
+  $info.style.setProperty('--pfeil', Math.max(14, Math.min(mitte - links, b - 14)) + 'px');
+  $info.style.left = links + scrollX + 'px';
+  $info.style.top = (unten ? r.bottom + 9 : r.top - h - 9) + scrollY + 'px';
+});
+document.documentElement.addEventListener('mouseleave', infoWeg);
+document.addEventListener('keydown', e => { if(e.key === 'Escape') infoWeg(); });
+/* ---------- Seiten der Übersicht ----------
+   Seite 0 = Stufe 1–10, Seite 1 = Stufe 11–20. Die nächste Seite ist offen, sobald die letzte Stufe der Seite davor erreicht ist (Stufe 10). */
+const seiteVon = stufe => Math.floor(stufe / STUFEN_PRO_SEITE);
+const letzteSeite = d => Math.min(seiteVon(STUFEN.length - 1), seiteVon(d.level + 1));
+const seitenText = p => `${p*STUFEN_PRO_SEITE + 1}–${(p + 1)*STUFEN_PRO_SEITE}`;
+function pfeil(nach, vor){
+  const spitze = `<i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${vor ? 'M6 2.5 11.5 8 6 13.5' : 'M10 2.5 4.5 8l5.5 5.5'}"/></svg></i>`;
+  const text = `<span>Stufe ${seitenText(nach)}</span>`;
+  return `<button class="pfeil ${vor ? 'vor' : 'zurueck'}" type="button" data-act="seite" data-seite="${nach}">${vor ? text + spitze : spitze + text}</button>`;
+}
+function viewHome(){
+  return `${topbar()}
+  <div class="seiten${letzteSeite(data()) ? ' wischbar' : ''}">${homeSeite(S.seite)}</div>`;
+}
+/* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
+function homeSeite(seite){
+  const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
+  const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
+  const pct = Math.round(known/curTotal*100);
+  const finished = done >= total;
+  const nd = i => pathNode(seite*STUFEN_PRO_SEITE + i, d), letzte = letzteSeite(d);
+  return `<div class="seite">
+  ${letzte ? `<div class="blaettern">${seite > 0 ? pfeil(seite - 1, false) : ''}${seite < letzte ? pfeil(seite + 1, true) : ''}</div>` : ''}
+  <div class="stage" role="group" aria-label="Pfad mit Stufe ${seitenText(seite)}">
+  <div class="trail" aria-hidden="true"></div>
+  ${DEKO}
+  <div class="col left">${nd(0)}${nd(1)}${nd(2)}${nd(3)}</div>
+  <div class="card">
+    <div><h2>Hallo, ${esc(S.profile.name)}</h2><p class="muted">${finished ? 'Du hast alle Vokabeln einmal durch.' : 'Mach da weiter, wo du aufgehört hast.'}</p></div>
+    <div class="field">
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><label>Fortschritt ${esc(cur.name)}</label><button class="linkbtn" type="button" data-act="progress" style="flex:none" title="Zeigt, welche Vokabeln du schon gelernt hast und welche noch fehlen">${known} von ${curTotal} Vokabeln ›</button></div>
+      <div class="progress" role="progressbar" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
+    </div>
+    ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>Test für ${esc(cur.name)} starten<small>Bestehe ihn, um diese Stufe abzuschließen.</small></span><span aria-hidden="true">›</span></button>` : ''}
+    <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>heute gelernt</span></div>
+    <div class="stats">
+      <div class="stat"><b>${d.right}</b><span>richtig</span></div>
+      <div class="stat"><b>${d.miss}</b><span>falsch</span></div>
+      <div class="stat"><b>${wrongN}</b><span>im Fehler-Speicher</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" data-act="learn">${finished ? 'Weiter wiederholen' : (done ? 'Weiterlernen' : 'Lernen starten')}</button>
+      <button class="btn ghost" data-act="wrongquiz" ${wrongN?'':'disabled'}>Nur falsche Vokabeln lernen (${wrongN})</button>
+      <button class="btn ghost" data-act="wronglist">Fehler-Speicher ansehen</button>
+      <button class="btn ghost" data-act="feedback">Feedback geben</button>
+    </div>
+    ${S.saveErr ? '<p class="err">Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.</p>' : ''}
+  </div>
+  <div class="bottom">${nd(4)}${nd(5)}</div>
+  <div class="col right">${nd(9)}${nd(8)}${nd(7)}${nd(6)}</div>
+  </div></div>`;
+}
+/* ---------- Wischen zwischen den Seiten ----------
+   Finger nach links = nächste Seite, nach rechts = zurück. Die Seite folgt dem Finger und gleitet beim Loslassen fertig.
+   Der Pfeil und das Wischen mit zwei Fingern auf dem Touchpad zeigen dieselbe Bewegung. */
+let wisch = null; // laufende Bewegung: { box, neu, nach, richtung, breite, dx }
+function wischStart(nach){
+  if(wisch || S.view !== 'home' || nach < 0 || nach > letzteSeite(data())) return false;
+  infoWeg();
+  const box = $app.querySelector('.seiten'), breite = document.documentElement.clientWidth, richtung = nach > S.seite ? 1 : -1;
+  box.insertAdjacentHTML('beforeend', homeSeite(nach));
+  const neu = box.lastElementChild;
+  neu.classList.add('daneben'); neu.inert = true; neu.style.left = richtung*breite + 'px';
+  document.body.classList.add('wischt');
+  wisch = { box, neu, nach, richtung, breite, dx:0 };
+  return true;
+}
+function wischZiehen(dx){
+  wisch.dx = wisch.richtung > 0 ? Math.max(-wisch.breite, Math.min(0, dx)) : Math.min(wisch.breite, Math.max(0, dx));
+  wisch.box.style.transform = `translateX(${wisch.dx}px)`;
+}
+async function wischEnde(umblaettern){
+  const w = wisch, ziel = umblaettern ? -w.richtung*w.breite : 0;
+  const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  w.box.inert = true; // während die Seite gleitet, ist nichts anklickbar
+  if(umblaettern) S.seite = w.nach;
+  const dauer = ruhig ? 0 : 200 + 300*Math.abs(ziel - w.dx)/w.breite;
+  try{ await w.box.animate([{ transform:`translateX(${w.dx}px)` }, { transform:`translateX(${ziel}px)` }], { duration:dauer, easing:'cubic-bezier(.25,.8,.3,1)', fill:'forwards' }).finished; }catch(e){}
+  if(umblaettern){ w.neu.previousElementSibling.remove(); w.neu.classList.remove('daneben'); w.neu.style.left = ''; w.neu.inert = false; }
+  else w.neu.remove();
+  w.box.getAnimations().forEach(a => a.cancel());
+  w.box.style.transform = ''; w.box.inert = false;
+  document.body.classList.remove('wischt');
+  wisch = null;
+}
+async function blaettern(nach){
+  if(!wischStart(nach)) return;
+  const { box, richtung } = wisch;
+  await wischEnde(true);
+  const p = box.querySelector(richtung > 0 ? '.pfeil.vor' : '.pfeil.zurueck') || box.querySelector('.pfeil');
+  if(p) p.focus({ preventScroll:true });
+}
+/* Finger oder Stift. Senkrecht scrollt weiter der Browser (touch-action) */
+let finger = null; // { id, x, y, zeit, zieht }
+$app.addEventListener('pointerdown', e => {
+  if(e.pointerType === 'mouse' || !e.isPrimary || wisch || !e.target.closest('.wischbar')) return;
+  finger = { id:e.pointerId, x:e.clientX, y:e.clientY, zeit:e.timeStamp, zieht:false };
+});
+document.addEventListener('pointermove', e => {
+  if(!finger || e.pointerId !== finger.id) return;
+  const dx = e.clientX - finger.x, dy = e.clientY - finger.y;
+  if(!finger.zieht){
+    if(Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+    if(!wischStart(S.seite + (dx < 0 ? 1 : -1))){ finger = null; return; }
+    finger.zieht = true;
+  }
+  wischZiehen(dx);
+});
+['pointerup','pointercancel'].forEach(t => document.addEventListener(t, e => {
+  if(!finger || e.pointerId !== finger.id) return;
+  const f = finger; finger = null;
+  if(!f.zieht) return;
+  const weg = Math.abs(wisch.dx), schnell = weg > 30 && weg/(e.timeStamp - f.zeit) > .4;
+  wischEnde(t === 'pointerup' && (schnell || weg > wisch.breite*.25));
+}));
+/* Touchpad: Eine Wischbewegung blättert genau einmal, auch wenn sie noch nachrollt */
+let rad = { summe:0, zeit:0, fertig:false };
+$app.addEventListener('wheel', e => {
+  if(e.ctrlKey || !e.target.closest('.wischbar')) return;
+  if(e.timeStamp - rad.zeit > 200) rad = { summe:0, zeit:0, fertig:false };
+  rad.zeit = e.timeStamp;
+  if(Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault(); // sonst springt der Browser zur vorherigen Webseite
+  rad.summe += e.deltaX;
+  if(rad.fertig || Math.abs(rad.summe) < 50) return;
+  rad.fertig = true;
+  if(wischStart(S.seite + (rad.summe > 0 ? 1 : -1))) wischEnde(true);
+}, { passive:false });
+
+/* Übersicht: pro Stufe (Stufe 1 oben) welche Vokabeln schon beantwortet wurden (gelernt) und welche noch fehlen.
+   Übersetzungen stehen nur bei Stufen mit bestandenem Gold-Test, egal wie weit man insgesamt ist */
+function viewProgress(){
+  const d = data();
+  const levels = STUFEN.filter(st => st.vokabeln.length);
+  const chips = (list, got, gold) => list.length
+    ? `<div class="chips">${list.map(v => got
+        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} ${gold ? esc(v.de.join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small> ${laut(v, true)}</span>`
+        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} <small>${STATUS_TEXT.neu}</small> ${laut(v, true)}</span>`).join('')}</div>`
+    : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
+  const sections = levels.map(st => {
+    const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id)), gold = !!d.gold[STUFEN.indexOf(st)];
+    return `<section class="lvl${gold ? ' goldlvl' : ''}">
+      <div class="lvlhead"><h3>${esc(st.name)}</h3><span class="small muted">${knownIn(st, d)} von ${st.vokabeln.length} richtig</span></div>
+      ${gold ? '' : '<p class="small muted">Die Übersetzungen siehst du hier, sobald diese Stufe Gold ist.</p>'}
+      <p class="eyebrow">Gelernt</p>${chips(got, true, gold)}
+      <p class="eyebrow">Noch offen</p>${chips(miss, false)}
+    </section>`;
+  }).join('');
+  return `${topbar()}
+  <div class="card">
+    <button class="btn ghost" data-act="home">Zur Übersicht</button>
+    <div><h2>Deine Vokabeln</h2><p class="muted">Gelernt ist jede Vokabel, die du schon einmal beantwortet hast. Stufe 1 steht oben.</p></div>
+    ${sections || '<p class="empty">Noch keine Vokabeln vorhanden.</p>'}
+  </div>`;
+}
+
+function viewAccount(){
+  return `${topbar()}
+  <div class="card">
+    <h2>Konto</h2>
+    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>E-Mail</dt><dd>${esc(S.profile.email)}</dd><dt>Gesamte Lernzeit</dt><dd>${lernzeitText(S.data.lernzeit)}</dd></dl>
+    <div class="field"><label for="sexSel">Ich bin</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>männlich</option><option value="f" ${S.data.sex==='f'?'selected':''}>weiblich</option></select>
+    <p class="small muted">Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.</p></div>
+    <p class="note">Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.</p>
+    <div class="danger-zone">
+      <h3>Konto löschen</h3>
+      <p class="small muted">Dabei werden dein Konto, dein Fortschritt und dein Fehler-Speicher endgültig gelöscht. Das kann nicht rückgängig gemacht werden.</p>
+      ${S.confirmDelete ? `
+      <form id="deleteForm" class="bars" novalidate>
+        ${pwField('dp', 'password', 'current-password', 'Passwort zur Bestätigung')}
+        <div class="err" id="deleteErr" role="alert">${esc(S.err)}</div>
+        <div class="row">
+          <button class="btn danger solid" type="submit" ${S.busy?'disabled':''}>Endgültig löschen</button>
+          <button class="btn ghost" type="button" data-act="canceldelete">Abbrechen</button>
+        </div>
+      </form>` : `<button class="btn danger" data-act="askdelete">Konto löschen …</button>`}
+    </div>
+    <button class="btn ghost" data-act="home">Zurück</button>
+  </div>`;
+}
+
+/* Feedback: ohne Häkchen gehen Name und E-Mail-Adresse nicht mit */
+function viewFeedback(){
+  if(S.info) return `${topbar()}
+  <div class="card">
+    <h2>Feedback</h2>
+    <div class="result ok" role="status">${esc(S.info)}</div>
+    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+  </div>`;
+  return `${topbar()}
+  <div class="card">
+    <div><h2>Feedback</h2><p class="muted">Was gefällt dir, was fehlt, was funktioniert nicht? Schreib es hier hinein.</p></div>
+    <form id="feedbackForm" class="bars" novalidate>
+      <div class="field"><label for="fb">Deine Nachricht</label><textarea class="bar" id="fb" name="nachricht" maxlength="${FEEDBACK_MAX}"></textarea></div>
+      <label class="check"><input type="checkbox" name="kontakt"><span>Name und E-Mail-Adresse mitschicken, damit ich eine Antwort bekommen kann<small class="small muted" style="display:block">${esc(S.profile.name)}, ${esc(S.profile.email)}</small></span></label>
+      <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+      <div class="err" id="feedbackErr" role="alert"></div>
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>Absenden</button>
+      <button class="btn ghost" type="button" data-act="home">Zurück</button>
+    </form>
+    <p class="note">Deine Nachricht wird über den Dienst Web3Forms per E-Mail verschickt und dort gespeichert. Ohne Häkchen werden dein Name und deine E-Mail-Adresse nicht mitgeschickt.</p>
+  </div>`;
+}
+async function sendFeedback(nachricht, kontakt){
+  const inhalt = { access_key:FEEDBACK_KEY, subject:'Feedback zu Portuguese Vokab', Nachricht:nachricht };
+  if(kontakt){ inhalt.name = S.profile.name; inhalt.email = S.profile.email; } // an "email" geht die Antwort
+  const stopp = new AbortController(), uhr = setTimeout(() => stopp.abort(), 20000);
+  try{
+    const res = await fetch(FEEDBACK_URL, { method:'POST', headers:{ 'Content-Type':'application/json', Accept:'application/json' }, body:JSON.stringify(inhalt), signal:stopp.signal });
+    const antwort = await res.json().catch(() => ({}));
+    if(!res.ok || !antwort.success) throw {code: res.status === 429 ? 'feedback-limit' : 'feedback'};
+  }catch(e){ throw e && String(e.code).startsWith('feedback') ? e : {code:'feedback-netz'}; }
+  finally{ clearTimeout(uhr); }
+}
+
+function viewQuiz(){
+  const modeName = S.mode === 'test' ? (S.test.gold ? 'Gold-Test' : 'Test') : S.mode === 'learn' ? 'Lernen' : 'Fehler üben';
+  if(!S.item){
+    const text = S.mode === 'learn' ? 'Du hast alle Vokabeln durch. Im Fehler-Speicher bleiben nur die falschen.' : 'Dein Fehler-Speicher ist leer. Stark!';
+    return `${topbar()}<div class="card"><h2>${modeName}</h2><p class="empty">${text}</p><button class="btn" data-act="home">Zur Übersicht</button></div>`;
+  }
+  const v = VOCAB.find(x => x.id === S.item.id), n = v.de.length, ausDe = S.richtung === 'de';
+  const bars = ausDe ? `<input class="bar" id="a0" data-i="0" lang="pt" placeholder="${v.frage ? 'Portugiesisch' : 'Auf Portugiesisch'}" aria-label="Auf Portugiesisch" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[0]||'')}">` : v.de.map((_,i) => `<input class="bar" id="a${i}" data-i="${i}" placeholder="${v.frage ? 'Übersetzung' : 'Übersetzung ' + (i+1)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[i]||'')}">`).join('');
+  const wahl = v.frage ? `<select class="wahl${S.checked ? (wahlStimmt(v) ? ' ok' : ' bad') : ''}" id="wahl" aria-label="${FRAGEN.map(esc).join(' oder ')}" ${S.checked?'disabled':''}><option value="">Wähle …</option>${FRAGEN.map(f => `<option ${S.wahl === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>` : '';
+  let result = '';
+  if(S.checked){
+    result = S.correct
+      ? `<div class="result ok">Richtig!${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
+      : `<div class="result bad">Nicht ganz. Richtig wäre: ${mitFrage(ausDe ? esc(ptOf(wahlZiel(v))) + gen(v) : esc(v.de.join(', ')), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
+  }
+  // Aus dem Deutschen gibt es den Lautsprecher erst nach dem Prüfen, vorher würde er die Lösung verraten
+  const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
+  return `${topbar()}
+  <div class="card">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? 'nur ' : '') + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
+    <div><p class="eyebrow">${ausDe ? 'Deutsch → Portugiesisch' : 'Portugiesisch → Deutsch'}</p><div class="mitlaut"><div class="word">${ausDe ? esc(v.de.join(', ')) + (v.p ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? 'Wie heißt das auf Portugiesisch?' : n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
+    <div class="bars" id="bars">${wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
+    ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="Sonderzeichen einfügen">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
+    ${result}
+    ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">Weiter</button>` : `<button class="btn" data-act="check">Prüfen</button>`}
+    <p class="note">${S.mode==='test' ? (testLeft() === 1 ? 'Noch 1 Frage im Test.' : `Noch ${testLeft()} Fragen im Test.`) : S.mode==='learn' ? (testReady(d) ? `Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.` : left > 0 ? `Noch ${left} neue Vokabeln.` : 'Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.') : `Noch ${left} Vokabeln im Fehler-Speicher.`}</p>
+  </div>`;
+}
+
+/* Auswahl nach Klick auf eine silberne Stufe */
+function viewChoice(){
+  const l = S.choice, name = esc(STUFEN[l].name), d = data(), frei = goldErlaubt(d, l), ab = goldAb(d, l);
+  return `${topbar()}
+  <div class="card">
+    <div><h2>${name}</h2><p class="muted">Diese Stufe ist silber. Was möchtest du machen?</p><p class="small muted">Silber-Test bestanden am ${zeitText(ab - GOLD_WARTEZEIT)}</p></div>
+    <div class="actions">
+      <button class="testbar" type="button" data-act="learnstufe" data-level="${l}"><span>Nur diese Stufe lernen<small>Üben ohne Test, nur mit den Vokabeln dieser Stufe.</small></span><span aria-hidden="true">›</span></button>
+      <button class="testbar goldbar" type="button" data-act="goldtest" data-level="${l}" ${frei ? '' : 'disabled'}><span>Stufe „Gold“ freischalten<small>${frei ? `Test: jede Vokabel ${GOLD_RUNDEN}×, beim ${TEST_MAX_FEHLER}. Fehler ist er vorbei.` : `Erst 24 Stunden nach dem Silber-Test möglich. Frei ab ${zeitText(ab)} (noch ${restText(ab - Date.now())})`}</small></span>${frei ? '<span aria-hidden="true">›</span>' : ''}</button>
+    </div>
+    <button class="btn ghost" data-act="home">Zurück</button>
+  </div>`;
+}
+function viewTestEnd(){
+  const t = S.test, name = esc(STUFEN[t.level].name), next = STUFEN[t.level + 1];
+  if(t.passed && t.gold) return `${topbar()}
+  <div class="card">
+    <div><h2>Gold!</h2><p class="muted">Du hast den Gold-Test für ${name} geschafft.</p></div>
+    <div class="result ok">${name} ist jetzt eine Gold-Stufe.</div>
+    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+  </div>`;
+  if(t.passed) return `${topbar()}
+  <div class="card">
+    <div><h2>Bestanden!</h2><p class="muted">Du hast den Test für ${name} geschafft.</p></div>
+    <div class="result ok">${next && next.vokabeln.length ? `${esc(next.name)} ist jetzt frei.` : 'Das war die letzte Stufe, die es bisher gibt.'}</div>
+    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+  </div>`;
+  const v = S.item;
+  return `${topbar()}
+  <div class="card">
+    <div><h2>Nicht bestanden</h2><p class="muted">Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.</p></div>
+    <div class="result bad mitlaut"><div>${S.richtung === 'de' ? `${esc(v.de.join(', '))}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(v.de.join(', ')), v)}`}<small>Deine Antwort: ${esc([...S.answers, S.wahl].filter(a => a.trim()).join(', ') || 'leer')}</small></div>${laut(wahlZiel(v))}</div>
+    <p class="muted">${t.gold ? `${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.` : testReady(data()) ? 'Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.' : `Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`}</p>
+    <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">Fehler jetzt üben</button><button class="btn ghost" data-act="home">Zur Übersicht</button></div>
+  </div>`;
+}
+
+/* Übersetzungen stehen auch hier nur bei Vokabeln aus Gold-Stufen */
+function viewWrongs(){
+  const d = data();
+  const ids = wrongIds(d);
+  const istGold = id => !!d.gold[STUFEN.findIndex(st => st.vokabeln.some(x => x.id === id))];
+  const items = ids.map(id => {
+    const v = VOCAB.find(x=>x.id===id), s = eintrag(d, id).status === 'falsch1' ? 1 : 0;
+    const pips = Array.from({length:NEEDED},(_,i)=>`<span class="pip ${i<s?'on':''}"></span>`).join('');
+    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}${person(v)} ${laut(v, true)}</div>${istGold(id) ? `<div class="small muted">${esc(v.de.join(', '))}</div>` : ''}</div>
+      <div class="pips" title="${s} von ${NEEDED} richtig in Folge">${pips}</div></div>`;
+  }).join('');
+  return `${topbar()}
+  <div class="card">
+    <div><h2>Fehler-Speicher</h2><p class="muted">Eine Vokabel verschwindet, wenn du sie ${NEEDED}× direkt nacheinander richtig hast. Ein Fehler setzt die Punkte auf null.</p>${ids.every(istGold) ? '' : '<p class="small muted">Die Übersetzung siehst du hier, sobald die Stufe der Vokabel Gold ist.</p>'}</div>
+    <div class="list">${items || '<p class="empty">Keine falschen Vokabeln. Alles sitzt.</p>'}</div>
+    <div class="actions">
+      <button class="btn" data-act="wrongquiz" ${ids.length?'':'disabled'}>Diese Vokabeln jetzt üben</button>
+      <button class="btn ghost" data-act="home">Zur Übersicht</button>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
+  if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
+  $app.classList.toggle('wide', S.view === 'home');
+  $app.innerHTML = views[S.view]();
+  if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
+  if(S.view === 'testend' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
+  if(S.view==='quiz'){
+    if(S.checked){
+      document.querySelectorAll('#bars .bar').forEach((el,i)=> el.classList.add(S.flags[i] ? 'ok':'bad'));
+      const b = document.getElementById('nextBtn'); if(b) b.focus();
+    }else{ const f = document.getElementById('a0'); if(f) f.focus(); }
+  }
+}
+
+/* ---------- Ereignisse ---------- */
+function doCheck(){
+  const inputs = [...document.querySelectorAll('#bars .bar')];
+  const v = VOCAB.find(x => x.id === S.item.id), box = document.getElementById('wahl');
+  S.answers = inputs.map(i=>i.value);
+  S.wahl = box ? box.value : '';
+  S.flags = evaluate(S.answers);
+  S.correct = S.flags.every(Boolean) && wahlStimmt(v);
+  if(S.flags.every(Boolean) && !S.correct) S.hinweis = S.wahl ? 'Die Übersetzung stimmt, nur die Auswahl rechts nicht.' : 'Die Übersetzung stimmt, aber du hast rechts nichts ausgewählt.';
+  applyResult(S.correct);
+  if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
+  S.checked = true; render();
+}
+async function logout(){
+  zeitSpeichern();
+  try{ await B.logout(); }catch(e){ console.error(e); }
+  S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.info = ''; render();
+}
+$app.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if(!t) return;
+  const act = t.dataset.act;
+  if(act==='togglepw'){
+    const inp = document.getElementById(t.dataset.target), show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    t.textContent = show ? 'Verbergen' : 'Anzeigen';
+    t.setAttribute('aria-pressed', String(show));
+    t.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+  }
+  else if(act==='tab'){ S.tab = t.dataset.tab; S.err=''; render(); }
+  else if(act==='forgot'){ S.view='forgot'; S.err=''; S.info=''; render(); }
+  else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
+  else if(act==='logout') logout();
+  else if(act==='account'){ S.view='account'; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='feedback'){ S.view='feedback'; S.info=''; render(); document.getElementById('fb').focus(); }
+  else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
+  else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='home'){ S.view='home'; render(); }
+  else if(act==='seite') blaettern(Number(t.dataset.seite));
+  else if(act==='learn'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('learn'); }
+  else if(act==='learnlevel' && goldReady(S.data, Number(t.dataset.level))){ S.choice = Number(t.dataset.level); S.view = 'choice'; render(); }
+  else if(act==='goldtest') startTest(Number(t.dataset.level));
+  else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); if(!(l < S.data.passed)) return; S.level = l < S.data.level ? l : null; S.nurStufe = true; S.answers=[]; startQuiz('learn'); }
+  else if(act==='wrongquiz'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('wrong'); }
+  else if(act==='test') startTest();
+  else if(act==='wronglist'){ S.view='wrongs'; render(); }
+  else if(act==='progress'){ S.view='progress'; render(); }
+  else if(act==='zeichen'){ const f = document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
+  else if(act==='laut') vorlesen(VOCAB.find(v => v.id === Number(t.dataset.id)), t);
+  else if(act==='check') doCheck();
+  else if(act==='next'){ S.answers=[]; pickNext(); }
+});
+/* Sonderzeichen-Tasten und Lautsprecher nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
+$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut]')) e.preventDefault(); });
+$app.addEventListener('keydown', e => {
+  if(e.target.id === 'wahl' && e.key === 'Enter' && e.target.value && !S.checked){ // Enter in der geschlossenen Box prüft
+    let offen = false; try{ offen = e.target.matches(':open'); }catch(err){ /* älterer Browser */ }
+    if(!offen){ e.preventDefault(); doCheck(); }
+    return;
+  }
+  if(!e.target.classList.contains('bar') || S.view!=='quiz') return;
+  const i = Number(e.target.dataset.i), nxt = document.getElementById('a'+(i+1));
+  /* Pfeil nach rechts: ins nächste Feld, sobald der Cursor am Ende des Textes steht (sonst bewegt er nur den Cursor) */
+  if(e.key === 'ArrowRight'){
+    const t = e.target;
+    if(nxt && t.selectionStart === t.value.length && t.selectionEnd === t.value.length){ e.preventDefault(); nxt.focus(); nxt.setSelectionRange(0, 0); }
+    return;
+  }
+  /* Pfeil nach links: ins vorherige Feld, sobald der Cursor ganz am Anfang des Textes steht */
+  if(e.key === 'ArrowLeft'){
+    const t = e.target, prev = document.getElementById('a'+(i-1));
+    if(prev && t.selectionStart === 0 && t.selectionEnd === 0){ e.preventDefault(); prev.focus(); prev.setSelectionRange(prev.value.length, prev.value.length); }
+    return;
+  }
+  if(e.key !== 'Enter') return;
+  e.preventDefault();
+  const box = document.getElementById('wahl');
+  if(nxt) nxt.focus(); else if(box && !box.value && e.target.value.trim()) box.focus(); else if(!S.checked) doCheck();
+});
+function setBusy(on){ S.busy = on; document.querySelectorAll('form button[type=submit]').forEach(b => b.disabled = on); }
+function showErr(id, text){ S.err = text; const el = document.getElementById(id); if(el) el.textContent = text; }
+$app.addEventListener('change', e => {
+  if(e.target.id === 'sexSel'){ S.data.sex = e.target.value === 'f' ? 'f' : 'm'; persist(); }
+});
+$app.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  if(S.busy) return;
+  if(f.id === 'authForm'){
+    const email = f.email.value.trim(), pw = f.password.value;
+    if(!EMAIL_RE.test(email)) return showErr('authErr', 'Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.');
+    if(S.tab === 'register'){
+      const name = f.name.value.trim() || email.split('@')[0];
+      if(pw.length < 6) return showErr('authErr', 'Das Passwort braucht mindestens 6 Zeichen.');
+      if(pw !== f.password2.value) return showErr('authErr', 'Die beiden Passwörter sind nicht gleich.');
+      setBusy(true);
+      try{ const ses = await B.register(name, email, pw); enter(ses); S.data.sex = f.sex.value === 'f' ? 'f' : 'm'; persist(); }catch(err){ setBusy(false); showErr('authErr', errText(err)); }
+    }else{
+      if(!pw) return showErr('authErr', 'Gib dein Passwort ein.');
+      setBusy(true);
+      try{ enter(await B.login(email, pw)); }catch(err){ setBusy(false); showErr('authErr', errText(err)); }
+    }
+    setBusy(false);
+  }
+  else if(f.id === 'forgotForm'){
+    const email = f.email.value.trim();
+    if(!EMAIL_RE.test(email)) return showErr('forgotErr', 'Gib eine gültige E-Mail-Adresse ein.');
+    setBusy(true); S.info = '';
+    try{
+      await B.reset(email);
+      S.err = ''; S.info = 'Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine Mail geschickt. Schau auch im Spam-Ordner nach.'; render();
+    }catch(err){ showErr('forgotErr', errText(err)); }
+    setBusy(false);
+  }
+  else if(f.id === 'feedbackForm'){
+    const text = f.nachricht.value.trim();
+    if(!text) return showErr('feedbackErr', 'Schreib zuerst eine Nachricht.');
+    if(f.botcheck.checked) return; // nur Bots kreuzen das unsichtbare Feld an
+    showErr('feedbackErr', ''); setBusy(true);
+    let fehler = null;
+    try{ await sendFeedback(text, f.kontakt.checked); }catch(err){ fehler = err; }
+    setBusy(false);
+    if(!f.isConnected) return; // Formular inzwischen verlassen
+    if(fehler) showErr('feedbackErr', errText(fehler)); // der Text bleibt im Feld stehen
+    else{ S.info = 'Danke! Dein Feedback ist verschickt.'; render(); }
+  }
+  else if(f.id === 'deleteForm'){
+    const pw = f.password.value;
+    if(!pw) return showErr('deleteErr', 'Gib dein Passwort zur Bestätigung ein.');
+    setBusy(true);
+    try{
+      await B.remove(S.profile.id, pw);
+      S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.confirmDelete = false; S.busy = false;
+      S.info = ''; render();
+      const el = document.getElementById('authErr'); if(el){ el.style.color = 'var(--ok)'; el.textContent = 'Dein Konto wurde gelöscht.'; }
+    }catch(err){
+      setBusy(false);
+      const wrongPw = ['bad','auth/invalid-credential','auth/wrong-password'].includes(err && err.code);
+      showErr('deleteErr', wrongPw ? 'Das Passwort stimmt nicht.' : errText(err));
+    }
+  }
+});
+
+/* Auswahl offen: Restzeit bis Gold alle 15 Sekunden erneuern, solange noch gesperrt */
+setInterval(() => { if(S.view === 'choice' && S.data && document.querySelector('.goldbar:disabled')) render(); }, 15000);
+
+/* ---------- Start ---------- */
+(async function init(){
+  try{
+    const profile = await B.init();
+    if(profile){ enter(profile); return; }
+  }catch(err){ console.error(err); S.err = errText(err); }
+  render();
+})();
