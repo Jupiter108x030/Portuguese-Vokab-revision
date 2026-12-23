@@ -1,7 +1,8 @@
-// Nur Vokabeln: 20 Stufen mit je genau 15 Vokabeln, Stufe 11 bis 20 sind noch leer. Kein Design, kein Programmcode.
+// Nur Vokabeln: 20 Stufen mit je genau 15 Vokabeln, Stufe 12 bis 20 sind noch leer. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
+// frage = Auswahlbox neben dem Eingabefeld, nur bei „ser“ und „estar“ (beide heißen „sein“). Hier steht die richtige Auswahl.
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
 const VOCAB_DATA = {
   stufen: [
@@ -164,7 +165,7 @@ const VOCAB_DATA = {
       { id: 1003, pt: "camisa",            de: ["hemd"], g: "f" },
       { id: 1004, pt: "calças",            de: ["hose"], g: "f" },
       { id: 1005, pt: "sapato",            de: ["schuh"], g: "m" },
-      { id: 1006, pt: "saco",              de: ["tüte"], g: "m" },
+      { id: 1006, pt: "saco",              de: ["sack", "tüte", "beutel"], g: "m" },
       { id: 1007, pt: "tesoura",           de: ["schere"], g: "f" },
       { id: 1008, pt: "pilha",             de: ["batterie"], g: "f" },
       { id: 1009, pt: "vassoura",          de: ["besen"], g: "f" },
@@ -175,7 +176,23 @@ const VOCAB_DATA = {
       { id: 1014, pt: "bicicleta",         de: ["fahrrad"], g: "f" },
       { id: 1015, pt: "limpar",            de: ["putzen"] }
     ] },
-    { name: "Stufe 11", vokabeln: [] },
+    { name: "Stufe 11", vokabeln: [
+      { id: 1101, pt: "ser",                de: ["sein"], frage: "Wer oder was?" },
+      { id: 1102, pt: "estar",              de: ["sein"], frage: "Wo oder wie?" },
+      { id: 1103, pt: "ter",                de: ["haben"] },
+      { id: 1104, pt: "ir",                 de: ["gehen"] },
+      { id: 1105, pt: "vir",                de: ["kommen"] },
+      { id: 1106, pt: "fazer",              de: ["machen"] },
+      { id: 1107, pt: "poder",              de: ["können"] },
+      { id: 1108, pt: "querer",             de: ["wollen"] },
+      { id: 1109, pt: "saber",              de: ["wissen"] },
+      { id: 1110, pt: "dizer",              de: ["sagen"] },
+      { id: 1111, pt: "falar",              de: ["sprechen"] },
+      { id: 1112, pt: "ver",                de: ["sehen"] },
+      { id: 1113, pt: "dar",                de: ["geben"] },
+      { id: 1114, pt: "ficar",              de: ["bleiben"] },
+      { id: 1115, pt: "precisar",           de: ["brauchen"] }
+    ] },
     { name: "Stufe 12", vokabeln: [] },
     { name: "Stufe 13", vokabeln: [] },
     { name: "Stufe 14", vokabeln: [] },
