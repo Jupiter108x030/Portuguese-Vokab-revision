@@ -2,6 +2,7 @@
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
+// frage = Auswahlbox neben dem Eingabefeld, nur bei „ser“ und „estar“ (beide heißen „sein“). Hier steht die richtige Auswahl.
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
 const VOCAB_DATA = {
   stufen: [
@@ -176,8 +177,8 @@ const VOCAB_DATA = {
       { id: 1015, pt: "limpar",            de: ["putzen"] }
     ] },
     { name: "Stufe 11", vokabeln: [
-      { id: 1101, pt: "ser",                de: ["sein"] },
-      { id: 1102, pt: "estar",              de: ["sein"] },
+      { id: 1101, pt: "ser",                de: ["sein"], frage: "Wer oder was?" },
+      { id: 1102, pt: "estar",              de: ["sein"], frage: "Wo oder wie?" },
       { id: 1103, pt: "ter",                de: ["haben"] },
       { id: 1104, pt: "ir",                 de: ["gehen"] },
       { id: 1105, pt: "vir",                de: ["kommen"] },
