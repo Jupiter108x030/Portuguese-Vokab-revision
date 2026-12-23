@@ -427,6 +427,7 @@ function zeigeBild(){
   const bild = meinBild();
   const adresse = bild ? bildAdresse(bild) : '';
   $bild.style.backgroundImage = adresse ? `url("${adresse}")` : '';
+  $bild.classList.toggle('nurschwarz', !adresse); // die schwarze Fläche wird nicht zusätzlich abgedunkelt
   $bild.hidden = !bild;
   document.body.classList.toggle('mitbild', !!bild);
 }
