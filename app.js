@@ -162,7 +162,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0) }, lerntage:baueLerntage(d), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueLerntage(d), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -457,19 +457,20 @@ async function nimmBild(datei){
 
 /* ---------- LERNZEIT (pro Konto) ----------
    d.lernzeit = gesamte Lernzeit in Millisekunden (Anzeige unter "Konto").
-   d.heute = { tag, ms, richtig } = Lernzeit und richtige Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
+   d.heute = { tag, ms, richtig, falsch } = Lernzeit und Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
    Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
    (Lernen, Fehler üben, Tests), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
 const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
 let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
 /* Datum nach der Uhr des Geräts, auf Wunsch einige Tage vorher (12 Uhr mittags, damit die Zeitumstellung keinen Tag verschluckt) */
 function heutigerTag(tageVorher = 0){ const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() - tageVorher); const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; }
-const heuteMs = d => d.heute.tag === heutigerTag() ? d.heute.ms : 0;
-const heuteRichtig = d => d.heute.tag === heutigerTag() ? d.heute.richtig : 0;
+const heuteStand = d => d.heute.tag === heutigerTag() ? d.heute : { tag:heutigerTag(), ms:0, richtig:0, falsch:0 };
+const heuteMs = d => heuteStand(d).ms;
+const heuteRichtig = d => heuteStand(d).richtig;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
   const lernt = S.data && S.view === 'quiz' && S.item && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
-  if(lernt){ S.data.lernzeit += dauer; S.data.heute = { tag:heutigerTag(), ms:heuteMs(S.data) + dauer, richtig:heuteRichtig(S.data) }; zeitOffen += dauer; pruefeLerntag(S.data); }
+  if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
 }
 function zeitSpeichern(){ if(zeitOffen && S.data){ zeitOffen = 0; persist(); } }
@@ -676,12 +677,13 @@ function applyResult(correct){
     eintraege(d).forEach(x => { if(x.status !== 'neu' && !inScope.has(x.id)){ x.zuletzt++; x.ab++; x.bis++; } });
     if(S.level !== null && S.level < d.level) d.letzteNeu++;
   }
+  d.heute = { ...heuteStand(d) };
   if(correct){
-    d.heute = { tag:heutigerTag(), ms:heuteMs(d), richtig:heuteRichtig(d) + 1 }; pruefeLerntag(d);
+    d.heute.richtig++; pruefeLerntag(d);
     d.right++; e.richtig++; e.status = NACH_RICHTIG[e.status];
     if(warFehler) S.msg = istFehler(e) ? T('Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.', 'Get it right 1 more time in a row and it leaves the mistake list.') : T('Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.', 'Done: the word has been removed from the mistake list.');
   }else{
-    d.miss++; e.falsch++; e.status = 'falsch';
+    d.heute.falsch++; d.miss++; e.falsch++; e.status = 'falsch';
     S.msg = T(`Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`, `It is in the mistake list. You need to get it right ${NEEDED}× in a row.`);
   }
   planen(e, d.frage);
@@ -888,6 +890,7 @@ function serieFeld(d){
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
 function homeSeite(seite){
   const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
+  const heute = heuteStand(d); // die Übersicht zeigt nur Zahlen von heute, die gesamten stehen unter „Konto“
   const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
   const pct = Math.round(known/curTotal*100);
   const finished = done >= total;
@@ -908,9 +911,9 @@ function homeSeite(seite){
     ${serieFeld(d)}
     <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
     <div class="stats">
-      <div class="stat"><b>${d.right}</b><span>${T('richtig', 'right')}</span></div>
-      <div class="stat"><b>${d.miss}</b><span>${T('falsch', 'wrong')}</span></div>
-      <div class="stat"><b>${wrongN}</b><span>${T('im Fehler-Speicher', 'in the mistake list')}</span></div>
+      <div class="stat"><b>${heute.richtig + heute.falsch}</b><span>${T('heute beantwortet', 'answered today')}</span></div>
+      <div class="stat"><b>${heute.richtig}</b><span>${T('heute richtig', 'right today')}</span></div>
+      <div class="stat"><b>${heute.falsch}</b><span>${T('heute falsch', 'wrong today')}</span></div>
     </div>
     <div class="actions">
       <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
@@ -1032,7 +1035,7 @@ function viewAccount(){
   return `${topbar()}
   <div class="card">
     <h2>${T('Konto', 'Account')}</h2>
-    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
+    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Fragen beantwortet', 'Questions answered')}</dt><dd>${S.data.right + S.data.miss}</dd><dt>${T('Davon richtig', 'Of these right')}</dt><dd>${S.data.right}</dd><dt>${T('Davon falsch', 'Of these wrong')}</dt><dd>${S.data.miss}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
     <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)}</p>
     ${sprachFeld()}
     <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
