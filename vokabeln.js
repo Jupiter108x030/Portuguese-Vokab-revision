@@ -132,7 +132,7 @@ const VOCAB_DATA = {
       { id: 805, pt: "comando",           de: ["fernbedienung"], g: "m" },
       { id: 806, pt: "estante",           de: ["regal"], g: "f" },
       { id: 807, pt: "tapete",            de: ["teppich"], g: "m" },
-      { id: 808, pt: "quadro",            de: ["bild"], g: "m" },
+      { id: 808, pt: "quadro",            de: ["bemaltes bild"], g: "m" },
       { id: 809, pt: "lareira",           de: ["kamin"], g: "f" },
       { id: 810, pt: "vela",              de: ["kerze"], g: "f" },
       { id: 811, pt: "planta",            de: ["pflanze"], g: "f" },
