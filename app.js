@@ -32,7 +32,7 @@ const T = (de, en) => SPRACHE === 'en' ? en : de;
 function setzeSprache(s, merken = true){
   SPRACHE = s === 'en' ? 'en' : 'de'; if(merken) save('pv_sprache', SPRACHE);
   document.documentElement.lang = SPRACHE;
-  document.title = T('Portuguese Vokab', 'Portuguese Vocab');
+  document.title = 'VerbaGo';
 }
 const stufenName = st => T(st.name, st.name.replace('Stufe', 'Level'));
 
@@ -331,6 +331,7 @@ function errText(e){
     'auth/weak-password':T('Das Passwort ist zu schwach. Nimm mindestens 6 Zeichen.', 'The password is too weak. Use at least 6 characters.'),
     'auth/too-many-requests':T('Zu viele Versuche. Warte einen Moment und versuche es dann noch einmal.', 'Too many attempts. Wait a moment and then try again.'),
     'auth/network-request-failed':T('Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.', 'No connection. Check your internet and try again.'),
+    unavailable:T('Keine Verbindung. Prüfe dein Internet und lade die Seite neu.', 'No connection. Check your internet and reload the page.'),
     network:T('Der Online-Dienst konnte nicht geladen werden. Prüfe dein Internet und lade die Seite neu.', 'The online service could not be loaded. Check your internet and reload the page.'),
     'auth/requires-recent-login':T('Aus Sicherheitsgründen musst du dich neu anmelden und es dann noch einmal versuchen.', 'For security reasons you need to log in again and then retry.'),
     'permission-denied':T('Der Speicher hat den Zugriff abgelehnt. Prüfe die Firestore-Regeln.', 'The storage denied access. Check the Firestore rules.'),
@@ -692,8 +693,9 @@ function applyResult(correct){
 }
 
 /* ---------- Ansichten ---------- */
+const marke = () => '<div class="brand"><img src="symbole/logo-klein.svg" alt="" width="36" height="36">VerbaGo</div>';
 function topbar(){
-  return `<div class="topbar"><div class="brand">${T('Portuguese Vokab', 'Portuguese Vocab')}</div>
+  return `<div class="topbar">${marke()}
     <div class="who"><span class="muted small" title="${esc(S.profile.name)}">${esc(S.profile.name)}</span>
     <button class="btn ghost small" data-act="account">${T('Konto', 'Account')}</button>
     <button class="btn ghost small" data-act="logout">${T('Abmelden', 'Log out')}</button></div></div>`;
@@ -708,8 +710,9 @@ function sexField(id, val){
 }
 function viewAuth(){
   const reg = S.tab === 'register';
-  return `<div class="topbar"><div class="brand">${T('Portuguese Vokab', 'Portuguese Vocab')}</div></div>
+  return `<div class="topbar">${marke()}</div>
   <div class="card">
+    <img class="logogross" src="symbole/logo.svg" alt="" width="150" height="150">
     <div><h1>${T('Português lernen', 'Learn Portuguese')}</h1><p class="muted">${T('Melde dich an, damit dein Fortschritt und deine Fehler gespeichert bleiben.', 'Log in so that your progress and your mistakes stay saved.')}</p></div>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="${!reg}" data-act="tab" data-tab="login">${T('Anmelden', 'Log in')}</button>
@@ -731,7 +734,7 @@ function viewAuth(){
 }
 
 function viewForgot(){
-  return `<div class="topbar"><div class="brand">${T('Portuguese Vokab', 'Portuguese Vocab')}</div></div>
+  return `<div class="topbar">${marke()}</div>
   <div class="card">
     <div><h2>${T('Passwort vergessen', 'Forgot your password')}</h2><p class="muted">${T('Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir eine Mail, mit der du ein neues Passwort festlegst.', 'Enter the email address of your account. We will send you an email that lets you set a new password.')}</p></div>
     <form id="forgotForm" class="bars" novalidate>
@@ -1031,6 +1034,32 @@ function viewProgress(){
   </div>`;
 }
 
+/* ---------- ALS APP INSTALLIEREN ----------
+   Chrome, Edge und Android melden selbst, dass die Seite installiert werden kann (beforeinstallprompt), dann gibt es einen Knopf.
+   Alle anderen, vor allem das iPhone, können das nur über das Menü des Browsers, dann steht hier der Weg. */
+let installieren = null;
+const alsApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const istApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function appFeld(){
+  if(alsApp()) return '';
+  return `<div class="field" id="appFeld"><h3>${T('VerbaGo als App', 'VerbaGo as an app')}</h3>${installieren
+    ? `<p class="small muted">${T('Mit eigenem Symbol auf dem Startbildschirm, ohne Browserleiste.', 'With its own icon on your home screen, without the browser bar.')}</p><button class="btn ghost" type="button" data-act="installieren">${T('App installieren', 'Install app')}</button>`
+    : `<p class="small muted">${istApple()
+      ? T('Tippe im Browser auf „Teilen“ und dann auf „Zum Home-Bildschirm“.', 'Tap “Share” in your browser and then “Add to Home Screen”.')
+      : T('Öffne das Menü deines Browsers und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.', 'Open your browser’s menu and choose “Install app” or “Add to home screen”.')}</p>`}</div>`;
+}
+function erneuereAppFeld(){ const f = document.getElementById('appFeld'); if(f) f.outerHTML = appFeld(); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installieren = e; erneuereAppFeld(); });
+addEventListener('appinstalled', () => { installieren = null; const f = document.getElementById('appFeld'); if(f) f.remove(); });
+async function appInstallieren(){
+  const frage = installieren; if(!frage) return;
+  installieren = null; // der Browser erlaubt jede Frage nur einmal
+  try{ await frage.prompt(); await frage.userChoice; }catch(e){ console.error(e); }
+  erneuereAppFeld();
+}
+/* Der Service Worker (sw.js) hält die Dateien der App bereit. In Vorschauen ist er nicht erlaubt, dort läuft die Seite ohne ihn */
+try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e => console.warn('Ohne Service Worker:', e.message)); }catch(e){}
+
 function viewAccount(){
   return `${topbar()}
   <div class="card">
@@ -1041,6 +1070,7 @@ function viewAccount(){
     <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
     <p class="small muted">${T('Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.', 'This decides whether you learn “obrigado” (man) or “obrigada” (woman).')}</p></div>
     ${bildFeld()}
+    ${appFeld()}
     <p class="note">${T('Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.', 'Your password cannot be shown here because it is not stored in readable form anywhere. If you forget it, use “Forgot your password?” on the login page.')}</p>
     <div class="danger-zone">
       <h3>${T('Konto löschen', 'Delete account')}</h3>
@@ -1082,7 +1112,7 @@ function viewFeedback(){
   </div>`;
 }
 async function sendFeedback(nachricht, kontakt){
-  const inhalt = { access_key:FEEDBACK_KEY, subject:'Feedback zu Portuguese Vokab', Nachricht:nachricht };
+  const inhalt = { access_key:FEEDBACK_KEY, subject:'Feedback zu VerbaGo', Nachricht:nachricht };
   if(kontakt){ inhalt.name = S.profile.name; inhalt.email = S.profile.email; } // an "email" geht die Antwort
   const stopp = new AbortController(), uhr = setTimeout(() => stopp.abort(), 20000);
   try{
@@ -1247,6 +1277,7 @@ $app.addEventListener('click', e => {
   else if(act==='vorlage') erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`);
   else if(act==='bildweg'){ loescheBild(S.profile.id); zeigeBild(); erneuereBildFeld(); }
   else if(act==='hinweisweg'){ save(hinweisKey(S.profile.id), true); document.getElementById('bildHinweis').remove(); }
+  else if(act==='installieren') appInstallieren();
   else if(act==='feedback'){ S.view='feedback'; S.info=''; render(); document.getElementById('fb').focus(); }
   else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
   else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
