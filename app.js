@@ -194,7 +194,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueLerntage(d), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -244,19 +244,29 @@ function baueZeiten(d, passed){
    d.lerntage hat einen Eintrag für jeden Tag, der zählt:
      d.lerntage["2026-12-23"] = true   (Datum nach der Uhr des Geräts, neuer Tag ab Mitternacht)
    Daraus werden die Lerntage insgesamt (Anzeige unter "Konto") und die Tagesserie (Übersicht) berechnet. Weil jeder Tag einzeln drinsteht,
-   ergänzen sich mehrere Geräte online, statt sich zu überschreiben. */
+   ergänzen sich mehrere Geräte online, statt sich zu überschreiben.
+
+   RETTUNGSFLAMMEN: Wer an einem Tag FLAMME_MS lernt UND FLAMME_RICHTIG Fragen richtig beantwortet, bekommt eine Rettungsflamme (höchstens FLAMMEN_MAX auf Lager).
+   Gespeichert wird nur der Tag, genau wie oben:
+     d.doppeltage["2026-12-23"] = true
+   Fehlt später ein Lerntag, wird automatisch eine Flamme verbraucht und die Serie bleibt so lang wie am Tag davor.
+   Vorrat und Serie werden immer neu aus beiden Ordnern berechnet, deshalb wird das Verbrauchen nirgends gespeichert. */
 const TAG_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TAG_MS = 5 * 60000, TAG_RICHTIG = 10;
-const SERIE_AB = 2; // ab so vielen Tagen hintereinander wird die Serie angezeigt
-function baueLerntage(d){
+const FLAMME_MS = 2 * TAG_MS, FLAMME_RICHTIG = 2 * TAG_RICHTIG, FLAMMEN_MAX = 3;
+function baueTage(alt){
   const tage = {};
-  Object.keys(d.lerntage || {}).forEach(t => { if(TAG_RE.test(t) && d.lerntage[t]) tage[t] = true; });
+  Object.keys(alt || {}).forEach(t => { if(TAG_RE.test(t) && alt[t]) tage[t] = true; });
   return tage;
 }
 const anzahlLerntage = d => Object.keys(d.lerntage).length;
 function pruefeLerntag(d){ // nach jeder richtigen Antwort und jeder Sekunde Lernzeit
-  if(heuteGelernt(d) || heuteMs(d) < TAG_MS || heuteRichtig(d) < TAG_RICHTIG) return;
-  d.lerntage[heutigerTag()] = true; persist();
+  const tag = heutigerTag(), ms = heuteMs(d), richtig = heuteRichtig(d);
+  const neuerTag = !d.lerntage[tag] && ms >= TAG_MS && richtig >= TAG_RICHTIG;
+  const neueFlamme = !d.doppeltage[tag] && ms >= FLAMME_MS && richtig >= FLAMME_RICHTIG;
+  if(neuerTag) d.lerntage[tag] = true;
+  if(neueFlamme) d.doppeltage[tag] = true;
+  if(neuerTag || neueFlamme) persist();
 }
 /* Was heute noch fehlt, z. B. „3 Minuten lernen und 4 richtige Antworten“ (Anzeige unter "Konto") */
 function tagFehlt(d){
@@ -264,11 +274,21 @@ function tagFehlt(d){
   return [min ? T(`${min} ${min === 1 ? 'Minute' : 'Minuten'} lernen`, `${min} ${min === 1 ? 'minute' : 'minutes'} of learning`) : '', n ? T(`${n} richtige ${n === 1 ? 'Antwort' : 'Antworten'}`, `${n} right ${n === 1 ? 'answer' : 'answers'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
 }
 const heuteGelernt = d => !!d.lerntage[heutigerTag()];
-/* Tage hintereinander bis heute. Zählt heute noch nicht, gilt die Serie bis gestern und reißt erst um Mitternacht */
+/* Geht alle Tage vom ersten Lerntag bis heute durch und gibt { tage, flammen } zurück: Länge der Serie und Rettungsflammen auf Lager.
+   Zählt heute noch nicht, passiert für heute nichts: Eine Flamme wird erst um Mitternacht verbraucht, und erst dann reißt die Serie */
 function tagesserie(d){
-  let n = 0, vor = heuteGelernt(d) ? 0 : 1;
-  while(d.lerntage[heutigerTag(vor)]){ n++; vor++; }
-  return n;
+  const heute = heutigerTag(), erster = Object.keys(d.lerntage).sort()[0];
+  let tage = 0, flammen = 0, vor = 0;
+  if(!erster) return { tage, flammen };
+  while(heutigerTag(vor) > erster) vor++;
+  for(; vor >= 0; vor--){
+    const tag = heutigerTag(vor);
+    if(d.lerntage[tag]){ tage++; if(d.doppeltage[tag]) flammen = Math.min(FLAMMEN_MAX, flammen + 1); }
+    else if(tag === heute) break;
+    else if(flammen) flammen--; // gerettet: Die Serie wächst nicht und schrumpft nicht
+    else tage = 0;
+  }
+  return { tage, flammen };
 }
 const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
 const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
@@ -917,12 +937,13 @@ function viewHome(){
   return `${topbar()}${bildHinweis()}
   <div class="seiten${letzteSeite(data()) ? ' wischbar' : ''}">${homeSeite(S.seite)}</div>`;
 }
-/* Tagesserie auf der Übersicht, erst ab SERIE_AB Tagen: nur Flamme und Zahl. Was heute noch fehlt, steht unter „Konto“ */
+/* Tagesserie auf der Übersicht: oben Flamme und Zahl, darunter die Plätze für die Rettungsflammen, von links nach rechts gefüllt. Was heute noch fehlt, steht unter „Konto“ */
 const FLAMME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.6 5.8 6.4 5.8 12a5.8 5.8 0 0 1-11.6 0c0-2.3 1-4 2.3-5.3.2 1.6.9 2.5 1.9 2.9C10.1 8.2 10.4 4.7 12 2z"/></svg>';
 function serieFeld(d){
-  const n = tagesserie(d); if(n < SERIE_AB) return '';
-  const text = T(`${n} Tage hintereinander gelernt`, `${n} days in a row`);
-  return `<div class="serie" role="img" aria-label="${text}" title="${text}">${FLAMME}<b>${n}</b></div>`;
+  const { tage, flammen } = tagesserie(d);
+  const text = T(`Tagesserie: ${tage} ${tage === 1 ? 'Tag' : 'Tage'}, ${flammen} von ${FLAMMEN_MAX} Rettungsflammen`, `Streak: ${tage} ${tage === 1 ? 'day' : 'days'}, ${flammen} of ${FLAMMEN_MAX} rescue flames`);
+  const plaetze = Array.from({ length:FLAMMEN_MAX }, (_, i) => `<span${i < flammen ? ' class="voll"' : ''}>${FLAMME}</span>`).join('');
+  return `<div class="serie" role="img" aria-label="${text}" title="${text}"><div class="serienzahl">${FLAMME}<b>${tage}</b></div><div class="rettung">${plaetze}</div></div>`;
 }
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
 function homeSeite(seite){
@@ -1099,7 +1120,7 @@ function viewAccount(){
   <div class="card">
     <h2>${T('Konto', 'Account')}</h2>
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Fragen beantwortet', 'Questions answered')}</dt><dd>${S.data.right + S.data.miss}</dd><dt>${T('Davon richtig', 'Of these right')}</dt><dd>${S.data.right}</dd><dt>${T('Davon falsch', 'Of these wrong')}</dt><dd>${S.data.miss}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
-    <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)}</p>
+    <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)} ${T(`Ab ${FLAMME_MS / 60000} Minuten und ${FLAMME_RICHTIG} richtigen Antworten an einem Tag bekommst du zusätzlich eine Rettungsflamme. Sie rettet deine Serie automatisch, wenn du einen Tag auslässt. Du kannst höchstens ${FLAMMEN_MAX} sammeln.`, `With at least ${FLAMME_MS / 60000} minutes and ${FLAMME_RICHTIG} right answers in one day you also get a rescue flame. It saves your streak automatically if you miss a day. You can collect up to ${FLAMMEN_MAX}.`)}</p>
     ${sprachFeld()}
     <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
     <p class="small muted">${T('Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.', 'This decides whether you learn “obrigado” (man) or “obrigada” (woman).')}</p></div>
