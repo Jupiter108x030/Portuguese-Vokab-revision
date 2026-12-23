@@ -1032,7 +1032,7 @@ function viewAccount(){
   return `${topbar()}
   <div class="card">
     <h2>${T('Konto', 'Account')}</h2>
-    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}</dd><dt>${T('Tagesserie heute', 'Streak today')}</dt><dd>${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : T(`Noch ${tagFehlt(S.data)}`, `${tagFehlt(S.data)} to go`)}</dd></dl>
+    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
     <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)}</p>
     ${sprachFeld()}
     <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
