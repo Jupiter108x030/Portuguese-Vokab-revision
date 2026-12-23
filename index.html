@@ -211,6 +211,10 @@ body.wischt{overflow-x:hidden}
 .result.ok{background:var(--ok-soft);color:#1d6b40}
 .result.bad{background:var(--bad-soft);color:#9b2f2f}
 .result small{display:block;font-weight:400;margin-top:2px}
+/* Beispielsatz nach dem Prüfen, die abgefragte Vokabel ist hervorgehoben */
+.satz{border-left:4px solid var(--blue);padding:2px 0 2px 14px;overflow-wrap:anywhere}
+.satzpt{font-size:1.15rem;font-weight:500}
+.satzpt b{color:var(--blue-dark);font-weight:700}
 
 .list{display:flex;flex-direction:column;gap:10px}
 .item{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -270,6 +274,6 @@ body.wischt{overflow-x:hidden}
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="vokabeln.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body></html>

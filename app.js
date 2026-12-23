@@ -44,6 +44,27 @@ const uebersetzungen = v => T(v.de, v.en || v.de).map(w => w.split('|'));
 const woerter = v => uebersetzungen(v).map(w => w[0]);
 /* Das Geschlecht steht bei einer Übersetzung nur, wenn man es zum Unterscheiden braucht: bei Pronomen und z. B. bei „friend“ (amigo, amiga) */
 const zeigtG = v => !!v.p || VOCAB.some(x => x.g && v.g && x.g !== v.g && woerter(x).join() === woerter(v).join());
+/* ---------- BEISPIELSÄTZE (Liste „saetze“ in vokabeln.js) ----------
+   In jedem Satz werden die Vokabeln gesucht, genau so geschrieben wie in der Liste. Längere zuerst, damit „casa de banho“ nicht auch als „casa“ zählt. */
+const SATZ_RE = new RegExp('(' + VOCAB.map(v => v.pt).sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}-])|[\\p{L}-]+', 'giu'); // Vokabel (Gruppe 1) oder irgendein anderes ganzes Wort
+const SAETZE = ((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.saetze) || []).map(s => {
+  const drin = new Set([...s.pt.matchAll(SATZ_RE)].map(m => (m[1] || '').toLowerCase()));
+  const vokabeln = VOCAB.filter(v => drin.has(v.pt.toLowerCase()));
+  return { ...s, ids:vokabeln.map(v => v.id), stufe:Math.max(0, ...vokabeln.map(v => STUFEN.findIndex(st => st.vokabeln.includes(v)))) };
+});
+/* Zufälliger Satz zu einer Vokabel, möglichst nur mit Vokabeln aus Stufen, die schon frei sind */
+function waehleSatz(v){
+  const alle = SAETZE.filter(s => s.ids.includes(v.id)), bekannt = alle.filter(s => s.stufe <= data().level), pool = bekannt.length ? bekannt : alle;
+  return pool[Math.floor(Math.random() * pool.length)] || null;
+}
+/* Der portugiesische Satz, die abgefragte Vokabel ist hervorgehoben */
+const satzPt = (s, v) => esc(s.pt).replace(SATZ_RE, (wort, vokabel) => {
+  const x = vokabel && VOCAB.find(y => y.pt.toLowerCase() === vokabel.toLowerCase());
+  if(!x) return wort;
+  const form = ptOf(x), neu = form === x.pt ? wort : wort[0] === wort[0].toUpperCase() ? form[0].toUpperCase() + form.slice(1) : form;
+  return x === v ? `<b>${esc(neu)}</b>` : esc(neu);
+});
+const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispielsatz', 'Example sentence')}</p><p class="satzpt" lang="pt">${satzPt(s, v)}</p><p class="muted">${esc(T(s.de, s.en))}</p></div>` : '';
 /* ---------- LERNREGELN ----------
    Status jeder Vokabel im Vokabel-Ordner und Abstand bis zur nächsten Abfrage:
    [3,5] heißt: Die Vokabel ist die 3. bis 5. Frage nach ihrer letzten Abfrage. "richtig" zählt in Folge, ein Fehler setzt auf "falsch". */
@@ -291,7 +312,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
+const S = { seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -1050,6 +1071,7 @@ function viewQuiz(){
     <div class="bars" id="bars">${wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
+    ${S.checked ? satzFeld(S.satz, wahlZiel(v)) : ''}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}
     <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? T(`Noch ${left} neue Vokabeln.`, `${left} new ${left === 1 ? 'word' : 'words'} left.`) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
   </div>`;
@@ -1139,6 +1161,7 @@ function doCheck(){
   S.flags = evaluate(S.answers);
   S.correct = S.flags.every(Boolean) && wahlStimmt(v);
   if(S.flags.every(Boolean) && !S.correct) S.hinweis = S.wahl ? T('Die Übersetzung stimmt, nur die Auswahl rechts nicht.', 'The translation is right, only the choice on the right is not.') : T('Die Übersetzung stimmt, aber du hast rechts nichts ausgewählt.', 'The translation is right, but you did not choose anything on the right.');
+  S.satz = S.mode === 'test' ? null : waehleSatz(wahlZiel(v)); // im Test keine Sätze, sie würden Lösungen für andere Fragen verraten
   applyResult(S.correct);
   if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
   S.checked = true; render();
