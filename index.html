@@ -86,7 +86,19 @@ label{font-weight:500;font-size:.9rem}
 .tab[aria-selected="true"]{background:var(--blue);color:#fff}
 .err{color:var(--bad);font-size:.9rem;min-height:1.3em}
 
-/* Pfad mit 10 Stufen um die Karte: links runter, unten entlang, rechts wieder hoch */
+/* Seiten der Übersicht (Stufe 1–10, 11–20): Beim Wischen liegt die nächste Seite kurz daneben (.daneben) und beide gleiten zusammen */
+.seiten{position:relative}
+.seite{display:flex;flex-direction:column;gap:12px}
+.seite.daneben{position:absolute;top:0;width:100%}
+.seiten.wischbar{touch-action:pan-y pinch-zoom}
+body.wischt{overflow-x:hidden}
+.blaettern{display:flex;justify-content:space-between}
+.pfeil{appearance:none;border:0;background:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;color:var(--blue-dark);font:600 .9rem var(--font-body);cursor:pointer}
+.pfeil.vor{margin-left:auto}
+.pfeil i{width:32px;height:32px;border:2px solid var(--blue);border-radius:50%;background:#fff;display:grid;place-items:center;transition:background .15s}
+.pfeil:hover i{background:var(--blue-soft)}
+.pfeil svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+/* Pfad mit 10 Stufen pro Seite um die Karte: links runter, unten entlang, rechts wieder hoch */
 .wrap.wide{max-width:780px}
 .stage{--n:56px;position:relative;display:grid;grid-template-columns:var(--n) minmax(0,1fr) var(--n);grid-template-rows:auto var(--n);--g:22px;column-gap:var(--g);row-gap:18px}
 .stage>.card{grid-column:2;grid-row:1}
@@ -233,7 +245,7 @@ const FEEDBACK_MAX = 3000; // so viele Zeichen darf eine Nachricht haben
 const USE_FB = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 const FB_VERSION = '10.12.2';
 
-/* ---------- Vokabeln: kommen aus der Datei vokabeln.js (nur Vokabeln, 10 Stufen mit je 15) ---------- */
+/* ---------- Vokabeln: kommen aus der Datei vokabeln.js (nur Vokabeln, Stufen mit je 15, neue Stufen dürfen noch leer sein) ---------- */
 const STUFEN = (typeof VOCAB_DATA !== 'undefined') ? VOCAB_DATA.stufen : [];
 const VOCAB = STUFEN.flatMap(st => st.vokabeln);
 /* ---------- LERNREGELN ----------
@@ -266,6 +278,7 @@ const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
    Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest) und zählen hier nicht mit. */
 const RICHTUNG_BLOCK = 4;
 const SONDERZEICHEN = ['á','â','ã','à','é','ê','í','ó','ô','õ','ú','ç'];
+const STUFEN_PRO_SEITE = 10;  // so viele Stufen zeigt die Übersicht auf einmal
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
 const NEEDED = 2; // so oft hintereinander richtig, bis eine Fehlervokabel verschwindet
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -332,7 +345,7 @@ function baueOrdner(d){
   return ordner;
 }
 /* ---------- ZEITEN-ORDNER (pro Nutzer, wird mit dem Vokabel-Ordner gespeichert) ----------
-   d.zeiten hat einen Ordner für jede der 10 Stufen:
+   d.zeiten hat einen Ordner für jede Stufe:
      d.zeiten["Stufe 1"].silber = genauer Zeitpunkt (UTC, ISO-Format), zu dem der Silber-Test bestanden wurde, sonst null
    Daraus wird berechnet, ob der Gold-Test schon erlaubt ist. */
 const GOLD_WARTEZEIT = 24 * 60 * 60 * 1000; // 24 Stunden in Millisekunden
@@ -451,7 +464,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
+const S = { seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -461,7 +474,7 @@ function persist(){
   if(!S.profile) return;
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; checkAufstieg(S.data); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; render(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; render(); }
 
 /* ---------- LERNZEIT (pro Konto) ----------
    d.lernzeit = gesamte Lernzeit in Millisekunden (Anzeige unter "Konto").
@@ -833,14 +846,30 @@ document.addEventListener('pointerover', e => {
 });
 document.documentElement.addEventListener('mouseleave', infoWeg);
 document.addEventListener('keydown', e => { if(e.key === 'Escape') infoWeg(); });
+/* ---------- Seiten der Übersicht ----------
+   Seite 0 = Stufe 1–10, Seite 1 = Stufe 11–20. Die nächste Seite ist offen, sobald die letzte Stufe der Seite davor erreicht ist (Stufe 10). */
+const seiteVon = stufe => Math.floor(stufe / STUFEN_PRO_SEITE);
+const letzteSeite = d => Math.min(seiteVon(STUFEN.length - 1), seiteVon(d.level + 1));
+const seitenText = p => `${p*STUFEN_PRO_SEITE + 1}–${(p + 1)*STUFEN_PRO_SEITE}`;
+function pfeil(nach, vor){
+  const spitze = `<i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${vor ? 'M6 2.5 11.5 8 6 13.5' : 'M10 2.5 4.5 8l5.5 5.5'}"/></svg></i>`;
+  const text = `<span>Stufe ${seitenText(nach)}</span>`;
+  return `<button class="pfeil ${vor ? 'vor' : 'zurueck'}" type="button" data-act="seite" data-seite="${nach}">${vor ? text + spitze : spitze + text}</button>`;
+}
 function viewHome(){
+  return `${topbar()}
+  <div class="seiten${letzteSeite(data()) ? ' wischbar' : ''}">${homeSeite(S.seite)}</div>`;
+}
+/* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
+function homeSeite(seite){
   const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
   const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
   const pct = Math.round(known/curTotal*100);
   const finished = done >= total;
-  const nd = i => pathNode(i, d);
-  return `${topbar()}
-  <div class="stage" role="group" aria-label="Pfad mit 10 Stufen">
+  const nd = i => pathNode(seite*STUFEN_PRO_SEITE + i, d), letzte = letzteSeite(d);
+  return `<div class="seite">
+  ${letzte ? `<div class="blaettern">${seite > 0 ? pfeil(seite - 1, false) : ''}${seite < letzte ? pfeil(seite + 1, true) : ''}</div>` : ''}
+  <div class="stage" role="group" aria-label="Pfad mit Stufe ${seitenText(seite)}">
   <div class="trail" aria-hidden="true"></div>
   ${DEKO}
   <div class="col left">${nd(0)}${nd(1)}${nd(2)}${nd(3)}</div>
@@ -867,8 +896,84 @@ function viewHome(){
   </div>
   <div class="bottom">${nd(4)}${nd(5)}</div>
   <div class="col right">${nd(9)}${nd(8)}${nd(7)}${nd(6)}</div>
-  </div>`;
+  </div></div>`;
 }
+/* ---------- Wischen zwischen den Seiten ----------
+   Finger nach links = nächste Seite, nach rechts = zurück. Die Seite folgt dem Finger und gleitet beim Loslassen fertig.
+   Der Pfeil und das Wischen mit zwei Fingern auf dem Touchpad zeigen dieselbe Bewegung. */
+let wisch = null; // laufende Bewegung: { box, neu, nach, richtung, breite, dx }
+function wischStart(nach){
+  if(wisch || S.view !== 'home' || nach < 0 || nach > letzteSeite(data())) return false;
+  infoWeg();
+  const box = $app.querySelector('.seiten'), breite = document.documentElement.clientWidth, richtung = nach > S.seite ? 1 : -1;
+  box.insertAdjacentHTML('beforeend', homeSeite(nach));
+  const neu = box.lastElementChild;
+  neu.classList.add('daneben'); neu.inert = true; neu.style.left = richtung*breite + 'px';
+  document.body.classList.add('wischt');
+  wisch = { box, neu, nach, richtung, breite, dx:0 };
+  return true;
+}
+function wischZiehen(dx){
+  wisch.dx = wisch.richtung > 0 ? Math.max(-wisch.breite, Math.min(0, dx)) : Math.min(wisch.breite, Math.max(0, dx));
+  wisch.box.style.transform = `translateX(${wisch.dx}px)`;
+}
+async function wischEnde(umblaettern){
+  const w = wisch, ziel = umblaettern ? -w.richtung*w.breite : 0;
+  const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  w.box.inert = true; // während die Seite gleitet, ist nichts anklickbar
+  if(umblaettern) S.seite = w.nach;
+  const dauer = ruhig ? 0 : 200 + 300*Math.abs(ziel - w.dx)/w.breite;
+  try{ await w.box.animate([{ transform:`translateX(${w.dx}px)` }, { transform:`translateX(${ziel}px)` }], { duration:dauer, easing:'cubic-bezier(.25,.8,.3,1)', fill:'forwards' }).finished; }catch(e){}
+  if(umblaettern){ w.neu.previousElementSibling.remove(); w.neu.classList.remove('daneben'); w.neu.style.left = ''; w.neu.inert = false; }
+  else w.neu.remove();
+  w.box.getAnimations().forEach(a => a.cancel());
+  w.box.style.transform = ''; w.box.inert = false;
+  document.body.classList.remove('wischt');
+  wisch = null;
+}
+async function blaettern(nach){
+  if(!wischStart(nach)) return;
+  const { box, richtung } = wisch;
+  await wischEnde(true);
+  const p = box.querySelector(richtung > 0 ? '.pfeil.vor' : '.pfeil.zurueck') || box.querySelector('.pfeil');
+  if(p) p.focus({ preventScroll:true });
+}
+/* Finger oder Stift. Senkrecht scrollt weiter der Browser (touch-action) */
+let finger = null; // { id, x, y, zeit, zieht }
+$app.addEventListener('pointerdown', e => {
+  if(e.pointerType === 'mouse' || !e.isPrimary || wisch || !e.target.closest('.wischbar')) return;
+  finger = { id:e.pointerId, x:e.clientX, y:e.clientY, zeit:e.timeStamp, zieht:false };
+});
+document.addEventListener('pointermove', e => {
+  if(!finger || e.pointerId !== finger.id) return;
+  const dx = e.clientX - finger.x, dy = e.clientY - finger.y;
+  if(!finger.zieht){
+    if(Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+    if(!wischStart(S.seite + (dx < 0 ? 1 : -1))){ finger = null; return; }
+    finger.zieht = true;
+  }
+  wischZiehen(dx);
+});
+['pointerup','pointercancel'].forEach(t => document.addEventListener(t, e => {
+  if(!finger || e.pointerId !== finger.id) return;
+  const f = finger; finger = null;
+  if(!f.zieht) return;
+  const weg = Math.abs(wisch.dx), schnell = weg > 30 && weg/(e.timeStamp - f.zeit) > .4;
+  wischEnde(t === 'pointerup' && (schnell || weg > wisch.breite*.25));
+}));
+/* Touchpad: Eine Wischbewegung blättert genau einmal, auch wenn sie noch nachrollt */
+let rad = { summe:0, zeit:0, fertig:false };
+$app.addEventListener('wheel', e => {
+  if(e.ctrlKey || !e.target.closest('.wischbar')) return;
+  if(e.timeStamp - rad.zeit > 200) rad = { summe:0, zeit:0, fertig:false };
+  rad.zeit = e.timeStamp;
+  if(Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault(); // sonst springt der Browser zur vorherigen Webseite
+  rad.summe += e.deltaX;
+  if(rad.fertig || Math.abs(rad.summe) < 50) return;
+  rad.fertig = true;
+  if(wischStart(S.seite + (rad.summe > 0 ? 1 : -1))) wischEnde(true);
+}, { passive:false });
 
 /* Übersicht: pro Stufe (Stufe 1 oben) welche Vokabeln schon beantwortet wurden (gelernt) und welche noch fehlen.
    Übersetzungen stehen nur bei Stufen mit bestandenem Gold-Test, egal wie weit man insgesamt ist */
@@ -1044,6 +1149,7 @@ function viewWrongs(){
 
 function render(){
   const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
+  if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   $app.innerHTML = views[S.view]();
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
@@ -1090,6 +1196,7 @@ $app.addEventListener('click', e => {
   else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
   else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
   else if(act==='home'){ S.view='home'; render(); }
+  else if(act==='seite') blaettern(Number(t.dataset.seite));
   else if(act==='learn'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('learn'); }
   else if(act==='learnlevel' && goldReady(S.data, Number(t.dataset.level))){ S.choice = Number(t.dataset.level); S.view = 'choice'; render(); }
   else if(act==='goldtest') startTest(Number(t.dataset.level));
