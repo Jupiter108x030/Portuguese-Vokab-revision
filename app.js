@@ -87,9 +87,6 @@ function endungStimmt(answer, v){
   const n = norm(answer).replace(/^[-–…]\s*/, ''), f = S.form;
   return [endungVon(v), f.form, `${f.pron} ${f.form}`].includes(n);
 }
-/* Nach dem Prüfen: die Formen des Verbs aus dieser Stufe (Einzahl oder Mehrzahl), die gefragte ist hervorgehoben */
-const formenFeld = v => `<div class="satz"><p class="eyebrow">${T(v.id < 1300 ? 'Einzahl von' : 'Mehrzahl von', v.id < 1300 ? 'Singular of' : 'Plural of')} <span lang="pt">${esc(S.form.verb.pt)}</span></p><table class="formen" lang="pt">${STUFEN.find(st => st.vokabeln.includes(v)).vokabeln.filter(x => x.gruppe === v.gruppe).map(x =>
-  `<tr${x === v ? ' class="dran"' : ''}><td>${esc(x.pron)}</td><td>${esc(S.form.stamm)}<b>${esc(endungVon(x))}</b></td></tr>`).join('')}</table></div>`;
 /* „Vokabel“ oder „Endung“ in Texten zu einer Stufe */
 const nomen = (st, mehrere) => st.vokabeln.some(v => v.gruppe) ? mehrere ? T('Endungen', 'endings') : T('Endung', 'ending') : mehrere ? T('Vokabeln', 'words') : T('Vokabel', 'word');
 const nomenVon = v => nomen({ vokabeln:[v] });
@@ -1185,7 +1182,7 @@ function viewQuiz(){
     <div class="bars" id="bars">${f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
-    ${!S.checked ? '' : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formenFeld(v)}
+    ${S.checked && !f ? satzFeld(S.satz, wahlZiel(v)) : ''}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}
     <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? neuText(left) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
   </div>`;
