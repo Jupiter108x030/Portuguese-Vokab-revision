@@ -165,7 +165,7 @@ const VOCAB_DATA = {
       { id: 1003, pt: "camisa",            de: ["hemd"], g: "f" },
       { id: 1004, pt: "calças",            de: ["hose"], g: "f" },
       { id: 1005, pt: "sapato",            de: ["schuh"], g: "m" },
-      { id: 1006, pt: "saco",              de: ["tüte"], g: "m" },
+      { id: 1006, pt: "saco",              de: ["sack", "tüte", "beutel"], g: "m" },
       { id: 1007, pt: "tesoura",           de: ["schere"], g: "f" },
       { id: 1008, pt: "pilha",             de: ["batterie"], g: "f" },
       { id: 1009, pt: "vassoura",          de: ["besen"], g: "f" },
