@@ -79,14 +79,19 @@ const zufall = liste => liste[Math.floor(Math.random() * liste.length)];
 function waehleForm(v){ // möglichst nicht zweimal hintereinander dasselbe Verb
   const passend = VERBEN.filter(x => x.pt.endsWith(v.gruppe)), andere = passend.filter(x => !S.form || x !== S.form.verb);
   const verb = zufall(andere.length ? andere : passend), [de, en, nr] = PRONOMEN[v.pron];
-  const stamm = verb.pt.slice(0, -2), enForm = ['he', 'she'].includes(en) ? verb.en + (verb.en.endsWith('s') ? 'es' : 's') : verb.en;
-  return { verb, pron:v.pron, stamm, form:stamm + endungVon(v), sinn:T(`${de} ${verb.formen[nr]}`, `${en} ${enForm}`) };
+  const stamm = (v.pron === 'eu' && verb.stammEu) || verb.pt.slice(0, -2), form = stamm + endungVon(v), [teilDe, teilEn] = verb.teil || [];
+  const deutsch = `${de} ${verb.formen[nr]}`, englisch = [en, verb.en[['he', 'she'].includes(en) ? 1 : 0], teilEn].filter(Boolean).join(' ');
+  const [ptEnde, deEnde, enEnde] = zufall(verb.ergaenzungen), gross = s => s[0].toUpperCase() + s.slice(1);
+  return { verb, pron:v.pron, stamm, form, sinn:T([deutsch, teilDe].filter(Boolean).join(' '), englisch),
+    satz:{ anfang:gross(v.pron), ende:ptEnde, de:gross([deutsch, deEnde, teilDe].filter(Boolean).join(' ')) + '.', en:gross(`${englisch} ${enEnde}`) + '.' } };
 }
 /* Richtig ist die Endung allein, auch mit Strich, oder die ganze Form */
 function endungStimmt(answer, v){
   const n = norm(answer).replace(/^[-–…]\s*/, ''), f = S.form;
   return [endungVon(v), f.form, `${f.pron} ${f.form}`].includes(n);
 }
+/* Beispielsatz zur abgefragten Form, erst nach dem Prüfen und nicht in Tests */
+const formSatz = ({ satz, form }) => `<div class="satz"><p class="eyebrow">${T('Beispielsatz', 'Example sentence')}</p><p class="satzpt" lang="pt">${esc(satz.anfang)} <b>${esc(form)}</b> ${esc(satz.ende)}.</p><p class="muted">${esc(T(satz.de, satz.en))}</p></div>`;
 /* „Vokabel“ oder „Endung“ in Texten zu einer Stufe */
 const nomen = (st, mehrere) => st.vokabeln.some(v => v.gruppe) ? mehrere ? T('Endungen', 'endings') : T('Endung', 'ending') : mehrere ? T('Vokabeln', 'words') : T('Vokabel', 'word');
 const nomenVon = v => nomen({ vokabeln:[v] });
@@ -1178,11 +1183,11 @@ function viewQuiz(){
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
-    ${f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, 'to ' + f.verb.en))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(woerter(v).join(', ')) + (zeigtG(v) ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
+    ${f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(woerter(v).join(', ')) + (zeigtG(v) ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
-    ${S.checked && !f ? satzFeld(S.satz, wahlZiel(v)) : ''}
+    ${!S.checked ? '' : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}
     <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? neuText(left) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
   </div>`;

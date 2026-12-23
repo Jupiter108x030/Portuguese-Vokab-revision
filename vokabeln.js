@@ -239,27 +239,31 @@ const VOCAB_DATA = {
     { name: "Stufe 19", vokabeln: [] },
     { name: "Stufe 20", vokabeln: [] }
   ],
-  // Verben für die Endungen der Stufen 12 und 13. Nur Verben, die im Präsens ganz regelmäßig sind.
-  // formen = deutsche Formen für ich, du, er/sie, wir, ihr, sie. en = englisches Verb ohne „to“.
+  // Verben für die Endungen der Stufen 12 und 13: nur Verben, die schon als Vokabel in einer früheren Stufe vorkommen und deren Präsens-Endungen regelmäßig sind.
+  // formen = deutsche Formen für ich, du, er/sie, wir, ihr, sie. en = englische Form ohne und mit „he/she“.
+  // teil = abgetrennter Teil im Deutschen und Englischen („ich wache … auf“). stammEu = anderer Stamm bei „eu“ (eu durmo).
+  // ergaenzungen = Satzenden [portugiesisch, deutsch, englisch]. Das Programm baut damit den Beispielsatz zur abgefragten Form, z. B. „Ela bebe água.“
   verben: [
-    { pt: "falar", de: "sprechen", en: "speak", formen: ["spreche", "sprichst", "spricht", "sprechen", "sprecht", "sprechen"] },
-    { pt: "ficar", de: "bleiben", en: "stay", formen: ["bleibe", "bleibst", "bleibt", "bleiben", "bleibt", "bleiben"] },
-    { pt: "precisar", de: "brauchen", en: "need", formen: ["brauche", "brauchst", "braucht", "brauchen", "braucht", "brauchen"] },
-    { pt: "trabalhar", de: "arbeiten", en: "work", formen: ["arbeite", "arbeitest", "arbeitet", "arbeiten", "arbeitet", "arbeiten"] },
-    { pt: "morar", de: "wohnen", en: "live", formen: ["wohne", "wohnst", "wohnt", "wohnen", "wohnt", "wohnen"] },
-    { pt: "comprar", de: "kaufen", en: "buy", formen: ["kaufe", "kaufst", "kauft", "kaufen", "kauft", "kaufen"] },
-    { pt: "comer", de: "essen", en: "eat", formen: ["esse", "isst", "isst", "essen", "esst", "essen"] },
-    { pt: "beber", de: "trinken", en: "drink", formen: ["trinke", "trinkst", "trinkt", "trinken", "trinkt", "trinken"] },
-    { pt: "viver", de: "leben", en: "live", formen: ["lebe", "lebst", "lebt", "leben", "lebt", "leben"] },
-    { pt: "vender", de: "verkaufen", en: "sell", formen: ["verkaufe", "verkaufst", "verkauft", "verkaufen", "verkauft", "verkaufen"] },
-    { pt: "aprender", de: "lernen", en: "learn", formen: ["lerne", "lernst", "lernt", "lernen", "lernt", "lernen"] },
-    { pt: "escrever", de: "schreiben", en: "write", formen: ["schreibe", "schreibst", "schreibt", "schreiben", "schreibt", "schreiben"] },
-    { pt: "abrir", de: "öffnen", en: "open", formen: ["öffne", "öffnest", "öffnet", "öffnen", "öffnet", "öffnen"] },
-    { pt: "partir", de: "abreisen", en: "leave", formen: ["reise ab", "reist ab", "reist ab", "reisen ab", "reist ab", "reisen ab"] },
-    { pt: "decidir", de: "entscheiden", en: "decide", formen: ["entscheide", "entscheidest", "entscheidet", "entscheiden", "entscheidet", "entscheiden"] },
-    { pt: "dividir", de: "teilen", en: "share", formen: ["teile", "teilst", "teilt", "teilen", "teilt", "teilen"] },
-    { pt: "permitir", de: "erlauben", en: "allow", formen: ["erlaube", "erlaubst", "erlaubt", "erlauben", "erlaubt", "erlauben"] },
-    { pt: "discutir", de: "diskutieren", en: "discuss", formen: ["diskutiere", "diskutierst", "diskutiert", "diskutieren", "diskutiert", "diskutieren"] }
+    { pt: "cozinhar", de: "kochen", en: ["cook", "cooks"], formen: ["koche", "kochst", "kocht", "kochen", "kocht", "kochen"],
+      ergaenzungen: [["o arroz", "den Reis", "the rice"], ["a sopa", "die Suppe", "the soup"], ["o peixe", "den Fisch", "the fish"]] },
+    { pt: "lavar", de: "waschen", en: ["wash", "washes"], formen: ["wasche", "wäschst", "wäscht", "waschen", "wascht", "waschen"],
+      ergaenzungen: [["a roupa", "die Kleidung", "the clothes"], ["a camisa", "das Hemd", "the shirt"], ["o carro", "das Auto", "the car"]] },
+    { pt: "acordar", de: "aufwachen", en: ["wake", "wakes"], formen: ["wache", "wachst", "wacht", "wachen", "wacht", "wachen"], teil: ["auf", "up"],
+      ergaenzungen: [["cedo", "früh", "early"], ["com o despertador", "mit dem Wecker", "with the alarm clock"], ["no sofá", "auf dem Sofa", "on the sofa"]] },
+    { pt: "relaxar", de: "entspannen", en: ["relax", "relaxes"], formen: ["entspanne", "entspannst", "entspannt", "entspannen", "entspannt", "entspannen"],
+      ergaenzungen: [["no sofá", "auf dem Sofa", "on the sofa"], ["na banheira", "in der Badewanne", "in the bathtub"], ["na sala de estar", "im Wohnzimmer", "in the living room"]] },
+    { pt: "limpar", de: "putzen", en: ["clean", "cleans"], formen: ["putze", "putzt", "putzt", "putzen", "putzt", "putzen"],
+      ergaenzungen: [["a cozinha", "die Küche", "the kitchen"], ["o chão", "den Boden", "the floor"], ["a casa de banho", "das Badezimmer", "the bathroom"]] },
+    { pt: "falar", de: "sprechen", en: ["speak", "speaks"], formen: ["spreche", "sprichst", "spricht", "sprechen", "sprecht", "sprechen"],
+      ergaenzungen: [["português", "Portugiesisch", "Portuguese"], ["com a família", "mit der Familie", "with the family"], ["com o menino", "mit dem Jungen", "with the boy"]] },
+    { pt: "ficar", de: "bleiben", en: ["stay", "stays"], formen: ["bleibe", "bleibst", "bleibt", "bleiben", "bleibt", "bleiben"],
+      ergaenzungen: [["em casa", "zu Hause", "at home"], ["na cama", "im Bett", "in bed"], ["no quarto", "im Schlafzimmer", "in the bedroom"]] },
+    { pt: "precisar", de: "brauchen", en: ["need", "needs"], formen: ["brauche", "brauchst", "braucht", "brauchen", "braucht", "brauchen"],
+      ergaenzungen: [["de um guarda-chuva", "einen Regenschirm", "an umbrella"], ["de dinheiro", "Geld", "money"], ["da chave", "den Schlüssel", "the key"]] },
+    { pt: "beber", de: "trinken", en: ["drink", "drinks"], formen: ["trinke", "trinkst", "trinkt", "trinken", "trinkt", "trinken"],
+      ergaenzungen: [["água", "Wasser", "water"], ["leite", "Milch", "milk"], ["café", "Kaffee", "coffee"], ["café com leite", "Kaffee mit Milch", "coffee with milk"], ["um copo de água", "ein Glas Wasser", "a glass of water"]] },
+    { pt: "dormir", de: "schlafen", en: ["sleep", "sleeps"], formen: ["schlafe", "schläfst", "schläft", "schlafen", "schlaft", "schlafen"], stammEu: "durm",
+      ergaenzungen: [["bem", "gut", "well"], ["na cama", "im Bett", "in bed"], ["no sofá", "auf dem Sofa", "on the sofa"], ["no quarto", "im Schlafzimmer", "in the bedroom"], ["no chão", "auf dem Boden", "on the floor"]] }
   ],
   // Beispielsätze: Nach dem Prüfen erscheint einer, in dem die Vokabel genau so vorkommt, wie sie oben steht (Verben also in der Grundform).
   // Das Programm sucht die Vokabeln selbst im Satz, ein Satz kann deshalb für mehrere gelten. Jede neue Vokabel braucht mindestens einen Satz.
