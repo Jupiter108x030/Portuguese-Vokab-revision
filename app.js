@@ -966,7 +966,10 @@ function homeSeite(seite){
       <div class="progress" role="progressbar" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
     </div>
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
-    ${serieFeld(d)}
+    <div class="serienreihe">
+      ${serieFeld(d)}
+      <button class="feedbackbox" type="button" data-act="feedback" title="${T('Feedback geben', 'Give feedback')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5"/></svg><span>Feedback</span></button>
+    </div>
     <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
     <div class="stats">
       <div class="stat"><b>${heute.richtig + heute.falsch}</b><span>${T('heute beantwortet', 'answered today')}</span></div>
@@ -977,7 +980,6 @@ function homeSeite(seite){
       <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
       <button class="btn ghost" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
       <button class="btn ghost" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')}</button>
-      <button class="btn ghost" data-act="feedback">${T('Feedback geben', 'Give feedback')}</button>
     </div>
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
   </div>
