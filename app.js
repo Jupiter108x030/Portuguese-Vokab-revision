@@ -21,9 +21,29 @@ const FEEDBACK_MAX = 3000; // so viele Zeichen darf eine Nachricht haben
 const USE_FB = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 const FB_VERSION = '10.12.2';
 
+/* ---------- SPRACHE (Deutsch oder Englisch, Auswahl unter „Konto“) ----------
+   Jeder sichtbare Text steht als T('deutsch', 'englisch') direkt an seiner Stelle, neue Texte bitte genauso schreiben.
+   Die Sprache steht im Konto (d.sprache) und gilt auf jedem Gerät. Zusätzlich merkt sich der Browser die letzte (pv_sprache),
+   damit auch Anmeldung und Ladetext passen. Gespeicherte Daten benutzen immer die deutschen Namen (z. B. "Stufe 1"),
+   deshalb bleibt der Lernfortschritt beim Umschalten gleich.
+   Beim ersten Besuch ist die Anmeldeseite englisch, beim Registrieren wählt man die Sprache. Konten ohne gespeicherte Sprache sind deutsch. */
+let SPRACHE = 'en';
+const T = (de, en) => SPRACHE === 'en' ? en : de;
+function setzeSprache(s, merken = true){
+  SPRACHE = s === 'en' ? 'en' : 'de'; if(merken) save('pv_sprache', SPRACHE);
+  document.documentElement.lang = SPRACHE;
+  document.title = T('Portuguese Vokab', 'Portuguese Vocab');
+}
+const stufenName = st => T(st.name, st.name.replace('Stufe', 'Level'));
+
 /* ---------- Vokabeln: kommen aus der Datei vokabeln.js (nur Vokabeln, Stufen mit je 15, neue Stufen dürfen noch leer sein) ---------- */
 const STUFEN = (typeof VOCAB_DATA !== 'undefined') ? VOCAB_DATA.stufen : [];
 const VOCAB = STUFEN.flatMap(st => st.vokabeln);
+/* Übersetzungen einer Vokabel in der gewählten Sprache. Jeder Eintrag ist eine Liste: zuerst das angezeigte Wort, danach Varianten, die auch zählen */
+const uebersetzungen = v => T(v.de, v.en || v.de).map(w => w.split('|'));
+const woerter = v => uebersetzungen(v).map(w => w[0]);
+/* Das Geschlecht steht bei einer Übersetzung nur, wenn man es zum Unterscheiden braucht: bei Pronomen und z. B. bei „friend“ (amigo, amiga) */
+const zeigtG = v => !!v.p || VOCAB.some(x => x.g && v.g && x.g !== v.g && woerter(x).join() === woerter(v).join());
 /* ---------- LERNREGELN ----------
    Status jeder Vokabel im Vokabel-Ordner und Abstand bis zur nächsten Abfrage:
    [3,5] heißt: Die Vokabel ist die 3. bis 5. Frage nach ihrer letzten Abfrage. "richtig" zählt in Folge, ein Fehler setzt auf "falsch". */
@@ -37,6 +57,8 @@ const REGELN = {
   richtig5: [40,Infinity] // 5-mal oder öfter richtig: frühestens nach 40 Fragen, nach oben kein Limit
 };
 const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
+const STATUS_TEXT_EN = { neu:'not learned yet', falsch:'wrong', falsch1:'wrong, then 1× right', richtig1:'1× right', richtig2:'2× right', richtig3:'3× right', richtig4:'4× right', richtig5:'5× or more right' };
+const statusText = s => T(STATUS_TEXT, STATUS_TEXT_EN)[s];
 /* PRIORITÄTEN: Wollen mehrere gleichzeitig drankommen, gewinnt die kleinere Zahl */
 const PRIO = { falsch:0, falsch1:0, richtig1:1, richtig2:1, neu:2, richtig3:3, richtig4:4, richtig5:5 };
 /* ZWEITE PRIORITÄT (Stufe): Bei gleich wichtigem Status haben höhere Stufen Vorrang vor niedrigeren.
@@ -77,13 +99,14 @@ async function hashPw(pw, salt){
   }
 }
 function newSalt(){ const a = new Uint8Array(16); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256)); return hex(a); }
-const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?'maskulin':'feminin'}">${v.g}</span>` : '';
-const person = v => v.p ? ` <span class="gen person">${esc(v.p)}</span>` : ''; // nur Personalpronomen, z. B. 1. P. Sg.
+const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?T('maskulin', 'masculine'):T('feminin', 'feminine')}">${v.g}</span>` : '';
+const personText = p => T(p, p.replace(/^(\d)\. P\. /, (_, n) => ['1st', '2nd', '3rd'][n - 1] + ' p. ').replace('Sg.', 'sg.').replace('Pl.', 'pl.'));
+const person = v => v.p ? ` <span class="gen person">${esc(personText(v.p))}</span>` : ''; // nur Personalpronomen, z. B. 1. P. Sg.
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Vorlesen ----------
    Der Lautsprecher liest mit der Stimme des Geräts vor, auf europäischem Portugiesisch. Das gilt automatisch für jede Vokabel in vokabeln.js, auch für neue. */
-const laut = (v, klein) => `<button type="button" class="laut${klein ? ' klein' : ''}" data-act="laut" data-id="${v.id}" aria-label="„${esc(ptOf(v))}“ vorlesen" title="Vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>`;
+const laut = (v, klein) => `<button type="button" class="laut${klein ? ' klein' : ''}" data-act="laut" data-id="${v.id}" aria-label="${T(`„${esc(ptOf(v))}“ vorlesen`, `Read “${esc(ptOf(v))}” aloud`)}" title="${T('Vorlesen', 'Read aloud')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>`;
 const TON = window.speechSynthesis;
 if(TON) TON.getVoices(); // stößt das Laden der Stimmen an, manche Browser liefern sie erst beim zweiten Mal
 let tonAktuell = null, tonTimer = 0; // die laufende Ausgabe muss festgehalten werden, sonst bricht Chrome sie manchmal ab
@@ -96,10 +119,10 @@ const sprache = s => s.lang.toLowerCase().replace('_', '-');
 const klang = s => /natural|neural|premium/i.test(s.name) ? 3 : /enhanced|erweitert|online|google/i.test(s.name) ? 2 : /espeak|compact/i.test(s.name + ' ' + s.voiceURI) ? 0 : 1;
 const besteStimme = stimmen => stimmen.filter(s => /^pt\b/.test(sprache(s))).sort((a, b) => (sprache(b) === 'pt-pt') - (sprache(a) === 'pt-pt') || klang(b) - klang(a))[0];
 function vorlesen(v, knopf){
-  if(!TON || !window.SpeechSynthesisUtterance) return tonHinweis('Hier ist Vorlesen nicht möglich. Öffne die Seite direkt in einem Browser, zum Beispiel in Chrome.');
+  if(!TON || !window.SpeechSynthesisUtterance) return tonHinweis(T('Hier ist Vorlesen nicht möglich. Öffne die Seite direkt in einem Browser, zum Beispiel in Chrome.', 'Reading aloud is not possible here. Open the page directly in a browser, for example Chrome.'));
   const stimmen = TON.getVoices(), stimme = besteStimme(stimmen);
-  if(stimmen.length && !stimme) return tonHinweis('Auf diesem Gerät fehlt eine portugiesische Stimme. Du kannst sie in den Einstellungen bei „Sprachausgabe“ installieren.');
-  tonHinweis(stimme && sprache(stimme) !== 'pt-pt' ? 'Dieses Gerät hat keine Stimme aus Portugal, du hörst eine andere portugiesische Aussprache.' : '');
+  if(stimmen.length && !stimme) return tonHinweis(T('Auf diesem Gerät fehlt eine portugiesische Stimme. Du kannst sie in den Einstellungen bei „Sprachausgabe“ installieren.', 'This device has no Portuguese voice. You can install one in the settings under “Text-to-speech”.'));
+  tonHinweis(stimme && sprache(stimme) !== 'pt-pt' ? T('Dieses Gerät hat keine Stimme aus Portugal, du hörst eine andere portugiesische Aussprache.', 'This device has no voice from Portugal, so you hear a different Portuguese pronunciation.') : '');
   if(TON.speaking || TON.pending) TON.cancel();
   const u = tonAktuell = new SpeechSynthesisUtterance(ptOf(v));
   u.lang = 'pt-PT'; if(stimme){ u.voice = stimme; u.lang = stimme.lang.replace('_', '-'); }
@@ -107,18 +130,18 @@ function vorlesen(v, knopf){
   document.querySelectorAll('.laut.spricht').forEach(b => b.classList.remove('spricht'));
   u.onstart = () => { if(tonAktuell === u) knopf.classList.add('spricht'); };
   u.onend = () => knopf.classList.remove('spricht');
-  u.onerror = e => { knopf.classList.remove('spricht'); if(!['canceled', 'interrupted'].includes(e.error)) tonHinweis('Das Vorlesen hat nicht geklappt. Versuch es noch einmal.'); };
+  u.onerror = e => { knopf.classList.remove('spricht'); if(!['canceled', 'interrupted'].includes(e.error)) tonHinweis(T('Das Vorlesen hat nicht geklappt. Versuch es noch einmal.', 'Reading aloud did not work. Please try again.')); };
   TON.speak(u);
 }
 const norm = s => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
 const ohneAkzent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-function blankData(){ return fixData(null); }
+function blankData(){ return { ...fixData(null), sprache:SPRACHE }; } // ein neues Konto behält die Sprache, in der es erstellt wurde
 function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0) }, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0) }, passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -165,8 +188,8 @@ function baueZeiten(d, passed){
 }
 const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
 const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
-const zeitText = ms => new Date(ms).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' }) + ' Uhr';
-function restText(ms){ const min = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(min / 60), m = min % 60; return [h ? `${h} Std.` : '', m ? `${m} Min.` : ''].filter(Boolean).join(' '); }
+const zeitText = ms => new Date(ms).toLocaleString(T('de-DE', 'en-GB'), { day:'2-digit', month:T('2-digit', 'short'), year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' }) + T(' Uhr', '');
+function restText(ms){ const min = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(min / 60), m = min % 60; return [h ? `${h} ${T('Std.', 'hr')}` : '', m ? `${m} ${T('Min.', 'min')}` : ''].filter(Boolean).join(' '); }
 function planen(e, frage){ const [lo, hi] = REGELN[e.status]; e.zuletzt = frage; e.ab = frage + lo; e.bis = frage + hi; }
 const eintraege = d => Object.values(d.stufen).flat();
 const eintrag = (d, id) => eintraege(d).find(e => e.id === id);
@@ -212,7 +235,6 @@ const FB = {
     }
     firebase.initializeApp(FIREBASE_CONFIG);
     this.auth = firebase.auth(); this.db = firebase.firestore();
-    try{ this.auth.languageCode = 'de'; }catch(e){}
     const user = await new Promise(res => { const off = this.auth.onAuthStateChanged(u => { off(); res(u); }); });
     return user ? this.load(user) : null;
   },
@@ -233,7 +255,7 @@ const FB = {
   },
   async login(email, pw){ const c = await this.auth.signInWithEmailAndPassword(email.trim(), pw); return this.load(c.user); },
   async logout(){ await this.auth.signOut(); },
-  async reset(email){ await this.auth.sendPasswordResetEmail(email.trim()); },
+  async reset(email){ this.auth.languageCode = SPRACHE; await this.auth.sendPasswordResetEmail(email.trim()); },
   async saveData(id, data){ await this.ref(id).set({ data }, { merge:true }); },
   async remove(id, pw){
     const u = this.auth.currentUser;
@@ -247,25 +269,25 @@ const B = USE_FB ? FB : Local;
 function errText(e){
   const c = (e && e.code) || '';
   const map = {
-    exists:'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.',
-    bad:'E-Mail oder Passwort stimmt nicht.',
-    'auth/email-already-in-use':'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.',
-    'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.',
-    'auth/wrong-password':'E-Mail oder Passwort stimmt nicht.',
-    'auth/user-not-found':'E-Mail oder Passwort stimmt nicht.',
-    'auth/invalid-email':'Das ist keine gültige E-Mail-Adresse.',
-    'auth/weak-password':'Das Passwort ist zu schwach. Nimm mindestens 6 Zeichen.',
-    'auth/too-many-requests':'Zu viele Versuche. Warte einen Moment und versuche es dann noch einmal.',
-    'auth/network-request-failed':'Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.',
-    network:'Der Online-Dienst konnte nicht geladen werden. Prüfe dein Internet und lade die Seite neu.',
-    'auth/requires-recent-login':'Aus Sicherheitsgründen musst du dich neu anmelden und es dann noch einmal versuchen.',
-    'permission-denied':'Der Speicher hat den Zugriff abgelehnt. Prüfe die Firestore-Regeln.',
-    feedback:'Das Feedback konnte nicht verschickt werden. Versuche es später noch einmal.',
-    'feedback-limit':'Gerade kommen zu viele Nachrichten an. Warte einen Moment und versuche es dann noch einmal.',
-    'feedback-netz':'Das Feedback konnte nicht verschickt werden. Prüfe dein Internet und versuche es noch einmal.',
-    nomail:'Im Testmodus kann die Seite keine E-Mails verschicken. Das geht, sobald Firebase eingerichtet ist.'
+    exists:T('Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.', 'There is already an account for this email address. Log in or reset your password.'),
+    bad:T('E-Mail oder Passwort stimmt nicht.', 'Email or password is wrong.'),
+    'auth/email-already-in-use':T('Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.', 'There is already an account for this email address. Log in or reset your password.'),
+    'auth/invalid-credential':T('E-Mail oder Passwort stimmt nicht.', 'Email or password is wrong.'),
+    'auth/wrong-password':T('E-Mail oder Passwort stimmt nicht.', 'Email or password is wrong.'),
+    'auth/user-not-found':T('E-Mail oder Passwort stimmt nicht.', 'Email or password is wrong.'),
+    'auth/invalid-email':T('Das ist keine gültige E-Mail-Adresse.', 'This is not a valid email address.'),
+    'auth/weak-password':T('Das Passwort ist zu schwach. Nimm mindestens 6 Zeichen.', 'The password is too weak. Use at least 6 characters.'),
+    'auth/too-many-requests':T('Zu viele Versuche. Warte einen Moment und versuche es dann noch einmal.', 'Too many attempts. Wait a moment and then try again.'),
+    'auth/network-request-failed':T('Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.', 'No connection. Check your internet and try again.'),
+    network:T('Der Online-Dienst konnte nicht geladen werden. Prüfe dein Internet und lade die Seite neu.', 'The online service could not be loaded. Check your internet and reload the page.'),
+    'auth/requires-recent-login':T('Aus Sicherheitsgründen musst du dich neu anmelden und es dann noch einmal versuchen.', 'For security reasons you need to log in again and then retry.'),
+    'permission-denied':T('Der Speicher hat den Zugriff abgelehnt. Prüfe die Firestore-Regeln.', 'The storage denied access. Check the Firestore rules.'),
+    feedback:T('Das Feedback konnte nicht verschickt werden. Versuche es später noch einmal.', 'Your feedback could not be sent. Try again later.'),
+    'feedback-limit':T('Gerade kommen zu viele Nachrichten an. Warte einen Moment und versuche es dann noch einmal.', 'Too many messages are coming in right now. Wait a moment and then try again.'),
+    'feedback-netz':T('Das Feedback konnte nicht verschickt werden. Prüfe dein Internet und versuche es noch einmal.', 'Your feedback could not be sent. Check your internet and try again.'),
+    nomail:T('Im Testmodus kann die Seite keine E-Mails verschicken. Das geht, sobald Firebase eingerichtet ist.', 'In test mode the page cannot send emails. This works once Firebase is set up.')
   };
-  return map[c] || 'Etwas ist schiefgegangen. Versuche es noch einmal.';
+  return map[c] || T('Etwas ist schiefgegangen. Versuche es noch einmal.', 'Something went wrong. Please try again.');
 }
 
 /* ---------- Zustand ---------- */
@@ -273,13 +295,13 @@ const S = { seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'au
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
-  return `<div class="field"><label for="${id}">${label}</label><div class="pw"><input class="bar" id="${id}" name="${name}" type="password" autocomplete="${ac}"><button class="pwtoggle" type="button" data-act="togglepw" data-target="${id}" aria-pressed="false" aria-label="Passwort anzeigen">Anzeigen</button></div></div>`;
+  return `<div class="field"><label for="${id}">${label}</label><div class="pw"><input class="bar" id="${id}" name="${name}" type="password" autocomplete="${ac}"><button class="pwtoggle" type="button" data-act="togglepw" data-target="${id}" aria-pressed="false" aria-label="${T('Passwort anzeigen', 'Show password')}">${T('Anzeigen', 'Show')}</button></div></div>`;
 }
 function persist(){
   if(!S.profile) return;
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; zeigeBild(); render(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; zeigeBild(); render(); }
 
 /* ---------- HINTERGRUNDBILD (pro Konto, nur auf diesem Gerät) ----------
    Gespeichert ist entweder ein eigenes Bild (data:-Adresse) oder der Name eines vorbereiteten, z. B. "vorlage:saturn-quer" oder "vorlage:schwarz".
@@ -291,7 +313,7 @@ const bildKey = id => 'pv_bild_' + id;
 const $bild = document.getElementById('hintergrund');
 const meinBild = () => S.profile ? load(bildKey(S.profile.id)) : null;
 /* Vorbereitete Bilder: im Ordner bilder/ je einmal hochkant (-hoch, Handy) und quer (-quer, PC), dazu kleine Fassungen für die Auswahl (-klein) */
-const VORLAGEN = { jupiter:'Jupiter', saturn:'Saturn', erde:'Erde' };
+const VORLAGEN = { jupiter:['Jupiter', 'Jupiter'], saturn:['Saturn', 'Saturn'], erde:['Erde', 'Earth'] }; // Name deutsch, englisch
 const FORMATE = { handy:'hoch', pc:'quer' };
 const VORLAGE_RE = new RegExp(`^vorlage:((?:${Object.keys(VORLAGEN).join('|')})-(?:hoch|quer))$`);
 /* Adresse des Bildes. Leer bei Schwarz: Dann bleibt nur die schwarze Fläche */
@@ -325,22 +347,22 @@ async function verkleinereBild(datei){
 function vorlagenFeld(){
   const m = S.bildMenue, art = FORMATE[m], jetzt = meinBild();
   const kachel = (wert, name, bild) => `<button class="vorlage" type="button" data-act="vorlage" data-bild="${wert}" aria-pressed="${jetzt === wert}">${bild}<span>${name}</span></button>`;
-  return `<p class="small muted">Für welches Gerät soll das Bild passen?</p>
-      <div class="tabs" role="tablist" aria-label="Gerät"><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="handy" aria-selected="${m === 'handy'}">Handy</button><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="pc" aria-selected="${m === 'pc'}">PC</button></div>
-      ${art ? `<div class="vorlagen ${art}">${Object.entries(VORLAGEN).map(([k, name]) => kachel(`vorlage:${k}-${art}`, name, `<img src="bilder/${k}-${art}-klein.jpg" alt="">`)).join('')}${kachel('vorlage:schwarz', 'Schwarz', '<i></i>')}</div>
-      <p class="note">Planetenkarten, bearbeitet: Jupiter und Saturn von <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Erde: NASA Blue Marble.</p>` : ''}
-      <button class="btn ghost" type="button" data-act="bildmenue" data-menue="">Zurück zur Auswahl</button>`;
+  return `<p class="small muted">${T('Für welches Gerät soll das Bild passen?', 'Which device should the picture fit?')}</p>
+      <div class="tabs" role="tablist" aria-label="${T('Gerät', 'Device')}"><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="handy" aria-selected="${m === 'handy'}">${T('Handy', 'Phone')}</button><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="pc" aria-selected="${m === 'pc'}">PC</button></div>
+      ${art ? `<div class="vorlagen ${art}">${Object.entries(VORLAGEN).map(([k, namen]) => kachel(`vorlage:${k}-${art}`, T(...namen), `<img src="bilder/${k}-${art}-klein.jpg" alt="">`)).join('')}${kachel('vorlage:schwarz', T('Schwarz', 'Black'), '<i></i>')}</div>
+      <p class="note">${T('Planetenkarten, bearbeitet: Jupiter und Saturn von', 'Planet maps, edited: Jupiter and Saturn by')} <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.${SPRACHE}" target="_blank" rel="noopener">CC BY 4.0</a>. ${T('Erde', 'Earth')}: NASA Blue Marble.</p>` : ''}
+      <button class="btn ghost" type="button" data-act="bildmenue" data-menue="">${T('Zurück zur Auswahl', 'Back to selection')}</button>`;
 }
 function bildFeld(info = '', err = ''){
   const bild = meinBild(), adresse = bild ? bildAdresse(bild, true) : '';
   return `<div class="field" id="bildFeld">
-      <h3>Hintergrundbild</h3>
-      ${S.bildMenue ? vorlagenFeld() : `<p class="small muted">Deine Auswahl gilt nur auf diesem Gerät. Eigene Bilder werden nicht hochgeladen.</p>
-      ${!bild ? '' : adresse ? `<img class="bildvorschau" src="${esc(adresse)}" alt="Dein Hintergrundbild">` : '<div class="bildvorschau" role="img" aria-label="Schwarzer Hintergrund"></div>'}
+      <h3>${T('Hintergrundbild', 'Background picture')}</h3>
+      ${S.bildMenue ? vorlagenFeld() : `<p class="small muted">${T('Deine Auswahl gilt nur auf diesem Gerät. Eigene Bilder werden nicht hochgeladen.', 'Your choice only applies to this device. Your own pictures are not uploaded.')}</p>
+      ${!bild ? '' : adresse ? `<img class="bildvorschau" src="${esc(adresse)}" alt="${T('Dein Hintergrundbild', 'Your background picture')}">` : `<div class="bildvorschau" role="img" aria-label="${T('Schwarzer Hintergrund', 'Black background')}"></div>`}
       <input type="file" id="bildDatei" accept="image/*" hidden>
-      <button class="btn ghost" type="button" data-act="bildwahl">Bild aus der Galerie</button>
-      <button class="btn ghost" type="button" data-act="bildmenue" data-menue="format">Vorbereitete Hintergrundbilder</button>`}
-      ${bild ? '<button class="linkbtn" type="button" data-act="bildweg">Hintergrundbild entfernen</button>' : ''}
+      <button class="btn ghost" type="button" data-act="bildwahl">${T('Bild aus der Galerie', 'Picture from the gallery')}</button>
+      <button class="btn ghost" type="button" data-act="bildmenue" data-menue="format">${T('Vorbereitete Hintergrundbilder', 'Ready-made background pictures')}</button>`}
+      ${bild ? `<button class="linkbtn" type="button" data-act="bildweg">${T('Hintergrundbild entfernen', 'Remove background picture')}</button>` : ''}
       ${err ? `<div class="err" role="alert">${esc(err)}</div>` : ''}${info ? `<p class="small muted" role="status">${esc(info)}</p>` : ''}
     </div>`;
 }
@@ -355,14 +377,14 @@ function merkeBild(bild){
   const key = bildKey(S.profile.id);
   loescheBild(S.profile.id); save(key, bild); zeigeBild();
   let bleibt = false; try{ bleibt = localStorage.getItem(key) !== null; }catch(e){}
-  return bleibt ? '' : 'Das Bild konnte nicht gespeichert werden und ist nach dem Schließen der Seite wieder weg.';
+  return bleibt ? '' : T('Das Bild konnte nicht gespeichert werden und ist nach dem Schließen der Seite wieder weg.', 'The picture could not be saved and will be gone after you close the page.');
 }
 async function nimmBild(datei){
   const id = S.profile.id, knopf = $app.querySelector('[data-act=bildwahl]');
-  knopf.disabled = true; knopf.textContent = 'Bild wird geladen …';
+  knopf.disabled = true; knopf.textContent = T('Bild wird geladen …', 'Loading picture …');
   let bild;
   try{ bild = await verkleinereBild(datei); }
-  catch(e){ console.error(e); erneuereBildFeld('', 'Dieses Bild kann die Seite nicht öffnen. Nimm ein anderes, zum Beispiel ein JPG oder PNG.'); return; }
+  catch(e){ console.error(e); erneuereBildFeld('', T('Dieses Bild kann die Seite nicht öffnen. Nimm ein anderes, zum Beispiel ein JPG oder PNG.', 'The page cannot open this picture. Use another one, for example a JPG or PNG.')); return; }
   if(!S.profile || S.profile.id !== id) return; // inzwischen abgemeldet
   erneuereBildFeld(merkeBild(bild));
 }
@@ -387,7 +409,7 @@ setInterval(zeitTick, 1000);
 ['keydown','pointerdown'].forEach(t => document.addEventListener(t, () => { zeitAktiv = Date.now(); }, true));
 document.addEventListener('visibilitychange', () => { if(document.hidden) zeitSpeichern(); else zeitZuletzt = Date.now(); });
 window.addEventListener('pagehide', zeitSpeichern);
-function lernzeitText(ms){ const min = Math.floor(ms / 60000), h = Math.floor(min / 60); return h ? `${h} Std. ${min % 60} Min.` : min ? `${min} Min.` : ms ? 'unter 1 Min.' : '0 Min.'; }
+function lernzeitText(ms){ const min = Math.floor(ms / 60000), h = Math.floor(min / 60); return h ? T(`${h} Std. ${min % 60} Min.`, `${h} hr ${min % 60} min`) : min ? T(`${min} Min.`, `${min} min`) : ms ? T('unter 1 Min.', 'under 1 min') : T('0 Min.', '0 min'); }
 
 /* ---------- Lernlogik ---------- */
 /* Gekonnt = richtig beantwortet und nicht im Fehler-Speicher (zählt genauso wie der Ring um die Stufe) */
@@ -520,7 +542,7 @@ function applyTest(correct){
     t.errors++;
     if(t.errors >= TEST_MAX_FEHLER){ t.over = true; return; }
     t.left[id].push(...testRichtungen(TEST_EXTRA, rnd(0, 1) ? 'de' : 'pt'));
-    S.msg = `Diese Vokabel kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Vokabel, und der Test ist vorbei.`;
+    S.msg = T(`Diese Vokabel kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Vokabel, und der Test ist vorbei.`, `This word will now come up ${TEST_EXTRA} extra times. One more mistake, on any word, and the test is over.`);
   }
   if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
@@ -543,24 +565,25 @@ function pickNext(){
 function evaluatePt(answer){
   const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer), ziel = ptOf(v);
   if(!n) return false;
-  const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!v.p || x.g === v.g || !x.g || !v.g) && v.de.every(w => x.de.includes(w)));
+  const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!zeigtG(v) || x.g === v.g || !x.g || !v.g) && woerter(v).every(w => woerter(x).includes(w)));
   const moeglich = [v, ...auchRichtig], treffer = moeglich.find(x => norm(ptOf(x)) === n);
   if(!treffer){
     const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
-    if(fast) S.hinweis = `Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`;
+    if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`, `Only the accents are wrong: it is spelled “${ptOf(fast)}”.`);
     return false;
   }
-  if(treffer !== v) S.hinweis = `Gesucht war „${ziel}“, „${ptOf(treffer)}“ passt hier aber auch.`;
+  if(treffer !== v) S.hinweis = T(`Gesucht war „${ziel}“, „${ptOf(treffer)}“ passt hier aber auch.`, `We were looking for “${ziel}”, but “${ptOf(treffer)}” fits here too.`);
   return true;
 }
 function evaluate(answers){
   if(S.richtung === 'de') return answers.map(evaluatePt);
-  const ohneE = s => norm(s).replace(/é/g, 'e'); // im Deutschen zählt „café“ wie „cafe“, Umlaute bleiben Pflicht
-  const targets = VOCAB.find(v=>v.id===S.item.id).de.map(ohneE);
+  /* „café“ zählt wie „cafe“, Umlaute bleiben Pflicht. Auf Englisch geht ein Verb auch ohne „to“, und das Apostroph der Handy-Tastatur zählt mit */
+  const ohneE = s => { const w = norm(s).replace(/é/g, 'e'); return T(w, w.replace(/[’‘`´]/g, "'").replace(/^to /, '')); };
+  const targets = uebersetzungen(VOCAB.find(v => v.id === S.item.id)).map(l => l.map(ohneE));
   const used = new Set();
   return answers.map(a => {
     const n = ohneE(a);
-    const idx = n ? targets.findIndex((t,i) => t === n && !used.has(i)) : -1;
+    const idx = n ? targets.findIndex((t,i) => t.includes(n) && !used.has(i)) : -1;
     if(idx >= 0){ used.add(idx); return true; }
     return false;
   });
@@ -570,7 +593,9 @@ function evaluate(answers){
 const FRAGEN = [...new Set(VOCAB.map(v => v.frage).filter(Boolean))];
 const wahlZiel = v => (v.frage && S.richtung === 'de' && VOCAB.find(x => x.frage && norm(ptOf(x)) === norm((S.answers||[])[0] || ''))) || v;
 const wahlStimmt = v => !v.frage || S.wahl === wahlZiel(v).frage;
-const mitFrage = (text, v) => v.frage ? `${text} (${esc(v.frage)})` : text;
+const FRAGEN_EN = { 'Wer oder was?':'Who or what?', 'Wo oder wie?':'Where or how?' };
+const frageText = f => T(f, FRAGEN_EN[f] || f);
+const mitFrage = (text, v) => v.frage ? `${text} (${esc(frageText(v.frage))})` : text;
 function applyResult(correct){
   const d = data(), id = S.item.id;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
@@ -585,10 +610,10 @@ function applyResult(correct){
   }
   if(correct){
     d.right++; e.richtig++; e.status = NACH_RICHTIG[e.status];
-    if(warFehler) S.msg = istFehler(e) ? 'Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.' : 'Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.';
+    if(warFehler) S.msg = istFehler(e) ? T('Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.', 'Get it right 1 more time in a row and it leaves the mistake list.') : T('Geschafft: Die Vokabel ist aus dem Fehler-Speicher entfernt.', 'Done: the word has been removed from the mistake list.');
   }else{
     d.miss++; e.falsch++; e.status = 'falsch';
-    S.msg = `Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`;
+    S.msg = T(`Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`, `It is in the mistake list. You need to get it right ${NEEDED}× in a row.`);
   }
   planen(e, d.frage);
   if(S.mode === 'test') applyTest(correct);
@@ -597,48 +622,53 @@ function applyResult(correct){
 
 /* ---------- Ansichten ---------- */
 function topbar(){
-  return `<div class="topbar"><div class="brand">Portuguese Vokab</div>
+  return `<div class="topbar"><div class="brand">${T('Portuguese Vokab', 'Portuguese Vocab')}</div>
     <div class="who"><span class="muted small" title="${esc(S.profile.name)}">${esc(S.profile.name)}</span>
-    <button class="btn ghost small" data-act="account">Konto</button>
-    <button class="btn ghost small" data-act="logout">Abmelden</button></div></div>`;
+    <button class="btn ghost small" data-act="account">${T('Konto', 'Account')}</button>
+    <button class="btn ghost small" data-act="logout">${T('Abmelden', 'Log out')}</button></div></div>`;
 }
 
+/* Auswahl Deutsch oder Englisch, beim Registrieren und unter „Konto“ */
+function sprachFeld(){
+  return `<div class="field"><h3>${T('Sprache', 'Language')}</h3><div class="tabs" role="tablist" aria-label="${T('Sprache', 'Language')}">${[['de', 'Deutsch', 'German'], ['en', 'Englisch', 'English']].map(([s, de, en]) => `<button class="tab" role="tab" type="button" data-act="sprache" data-sprache="${s}" aria-selected="${SPRACHE === s}">${T(de, en)}</button>`).join('')}</div></div>`;
+}
 function sexField(id, val){
-  return `<div class="field"><label for="${id}">Ich bin</label><select class="bar" id="${id}" name="sex"><option value="m" ${val==='m'?'selected':''}>männlich</option><option value="f" ${val==='f'?'selected':''}>weiblich</option></select></div>`;
+  return `<div class="field"><label for="${id}">${T('Ich bin', 'I am')}</label><select class="bar" id="${id}" name="sex"><option value="m" ${val==='m'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${val==='f'?'selected':''}>${T('weiblich', 'female')}</option></select></div>`;
 }
 function viewAuth(){
   const reg = S.tab === 'register';
-  return `<div class="topbar"><div class="brand">Portuguese Vokab</div></div>
+  return `<div class="topbar"><div class="brand">${T('Portuguese Vokab', 'Portuguese Vocab')}</div></div>
   <div class="card">
-    <div><h1>Português lernen</h1><p class="muted">Melde dich an, damit dein Fortschritt und deine Fehler gespeichert bleiben.</p></div>
+    <div><h1>${T('Português lernen', 'Learn Portuguese')}</h1><p class="muted">${T('Melde dich an, damit dein Fortschritt und deine Fehler gespeichert bleiben.', 'Log in so that your progress and your mistakes stay saved.')}</p></div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" aria-selected="${!reg}" data-act="tab" data-tab="login">Anmelden</button>
-      <button class="tab" role="tab" aria-selected="${reg}" data-act="tab" data-tab="register">Registrieren</button>
+      <button class="tab" role="tab" aria-selected="${!reg}" data-act="tab" data-tab="login">${T('Anmelden', 'Log in')}</button>
+      <button class="tab" role="tab" aria-selected="${reg}" data-act="tab" data-tab="register">${T('Registrieren', 'Sign up')}</button>
     </div>
     <form id="authForm" class="bars" autocomplete="on" novalidate>
-      ${reg ? `<div class="field"><label for="n">Name</label><input class="bar" id="n" name="name" autocomplete="nickname" placeholder="So soll dich die Seite nennen"></div>` : ''}
-      <div class="field"><label for="e">E-Mail-Adresse</label><input class="bar" id="e" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
+      ${reg ? sprachFeld() : ''}
+      ${reg ? `<div class="field"><label for="n">Name</label><input class="bar" id="n" name="name" autocomplete="nickname" placeholder="${T('So soll dich die Seite nennen', 'What the page should call you')}"></div>` : ''}
+      <div class="field"><label for="e">${T('E-Mail-Adresse', 'Email address')}</label><input class="bar" id="e" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
       ${reg ? sexField('sex', 'm') : ''}
-      ${pwField('p', 'password', reg ? 'new-password' : 'current-password', 'Passwort')}
-      ${reg ? pwField('p2', 'password2', 'new-password', 'Passwort wiederholen') : ''}
+      ${pwField('p', 'password', reg ? 'new-password' : 'current-password', T('Passwort', 'Password'))}
+      ${reg ? pwField('p2', 'password2', 'new-password', T('Passwort wiederholen', 'Repeat password')) : ''}
       <div class="err" id="authErr" role="alert">${esc(S.err)}</div>
-      <button class="btn" type="submit" ${S.busy?'disabled':''}>${reg ? 'Konto erstellen' : 'Anmelden'}</button>
-      ${reg ? '' : `<button class="linkbtn" type="button" data-act="forgot">Passwort vergessen?</button>`}
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>${reg ? T('Konto erstellen', 'Create account') : T('Anmelden', 'Log in')}</button>
+      ${reg ? '' : `<button class="linkbtn" type="button" data-act="forgot">${T('Passwort vergessen?', 'Forgot your password?')}</button>`}
     </form>
-    <p class="note">${USE_FB ? 'Dein Konto und dein Fortschritt werden online gespeichert und gelten auf jedem Gerät.' : 'Testmodus: Konten gelten nur in diesem Browser, und es werden keine E-Mails verschickt.'}</p>
+    <p class="note">${USE_FB ? T('Dein Konto und dein Fortschritt werden online gespeichert und gelten auf jedem Gerät.', 'Your account and your progress are saved online and work on every device.') : T('Testmodus: Konten gelten nur in diesem Browser, und es werden keine E-Mails verschickt.', 'Test mode: accounts only work in this browser, and no emails are sent.')}</p>
   </div>`;
 }
 
 function viewForgot(){
-  return `<div class="topbar"><div class="brand">Portuguese Vokab</div></div>
+  return `<div class="topbar"><div class="brand">${T('Portuguese Vokab', 'Portuguese Vocab')}</div></div>
   <div class="card">
-    <div><h2>Passwort vergessen</h2><p class="muted">Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir eine Mail, mit der du ein neues Passwort festlegst.</p></div>
+    <div><h2>${T('Passwort vergessen', 'Forgot your password')}</h2><p class="muted">${T('Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir eine Mail, mit der du ein neues Passwort festlegst.', 'Enter the email address of your account. We will send you an email that lets you set a new password.')}</p></div>
     <form id="forgotForm" class="bars" novalidate>
-      <div class="field"><label for="fe">E-Mail-Adresse</label><input class="bar" id="fe" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label for="fe">${T('E-Mail-Adresse', 'Email address')}</label><input class="bar" id="fe" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
       <div class="err" id="forgotErr" role="alert">${esc(S.err)}</div>
       ${S.info ? `<div class="info" role="status">${esc(S.info)}</div>` : ''}
-      <button class="btn" type="submit" ${S.busy?'disabled':''}>Mail senden</button>
-      <button class="btn ghost" type="button" data-act="backlogin">Zurück zur Anmeldung</button>
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>${T('Mail senden', 'Send email')}</button>
+      <button class="btn ghost" type="button" data-act="backlogin">${T('Zurück zur Anmeldung', 'Back to login')}</button>
     </form>
   </div>`;
 }
@@ -665,8 +695,8 @@ function pathNode(i, d){
   const rightN = knownIn(st, d);
   const empty = !st.vokabeln.length, silver = i < d.passed && !empty, fade = silver && S.fade === i, gold = silver && !!d.gold[i];
   const state = gold ? 'gold' + (fade ? ' vergoldet' : '') : silver ? 'silber' + (fade ? ' verblasst' : '') : empty || i > d.level ? 'gesperrt' : 'aktuell';
-  const label = gold ? 'Gold' : silver ? 'Silber, Test bestanden' : empty ? 'noch leer' : i > d.level ? 'noch nicht erreicht' : `${rightN} von ${SEGMENTE} richtig, einzeln übbar ab Silber`;
-  return `<button class="node ${state}" type="button" ${!silver ? 'disabled' : /* nur silberne und goldene Stufen sind anklickbar */ `data-act="learnlevel" data-level="${i}"`} title="${esc(st.name)}: ${label}" aria-label="${esc(st.name)}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
+  const label = gold ? 'Gold' : silver ? T('Silber, Test bestanden', 'Silver, test passed') : empty ? T('noch leer', 'still empty') : i > d.level ? T('noch nicht erreicht', 'not reached yet') : T(`${rightN} von ${SEGMENTE} richtig, einzeln übbar ab Silber`, `${rightN} of ${SEGMENTE} right, can be practised separately from silver on`);
+  return `<button class="node ${state}" type="button" ${!silver ? 'disabled' : /* nur silberne und goldene Stufen sind anklickbar */ `data-act="learnlevel" data-level="${i}"`} title="${esc(stufenName(st))}: ${label}" aria-label="${esc(stufenName(st))}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
 }
 /* ---------- Bildchen aus Portugal um die Stufen ----------
    Jedes Bildchen ist ein Umriss auf einer Fläche von 48 × 48. Klasse l = nur Linie, p = ausgefüllter Punkt. */
@@ -707,6 +737,24 @@ const BILDINFO = {
   azeitona:['Azeitonas','Oliven haben im Alentejo Tradition: Schon die Römer schätzten das Öl von dort.'],
   coracao:['Coração de Viana','Herz aus feinem Golddraht, seit dem 18. Jahrhundert. Erst religiös, heute ein Zeichen der Liebe.']
 };
+const BILDINFO_EN = {
+  nata:['Pastel de Nata','Custard tart from a monastery recipe. Sold in Belém since 1837.'],
+  bola:['Bola de Berlim','Doughnut with egg cream. Came from Germany with a Jewish family during the Second World War.'],
+  bica:['Bica','This is what an espresso is called in Lisbon. The word also means “spring”.'],
+  galao:['Galão','Milky coffee in a tall glass: one quarter espresso, three quarters foamed milk.'],
+  porto:['Port wine','Brandy stops the fermentation. That is why the wine stays sweet.'],
+  garrafa:['Port wine','Named after the city of Porto. The growing region on the Douro has been defined since 1756.'],
+  ginja:['Ginjinha','Sour cherry liqueur. Served in Lisbon since 1840, often with a cherry in the glass.'],
+  boloRei:['Bolo Rei','“King cake” for the Christmas season. The recipe came from France in the 19th century.'],
+  travesseiro:['Travesseiro','Puff pastry “pillow” with almonds and egg. Created in Sintra during the Second World War.'],
+  sardinha:['Sardinha','In Lisbon, grilled sardines are part of the feast of Saint Anthony on 12 and 13 June.'],
+  galo:['Galo de Barcelos','According to legend, a roasted rooster crowed and so saved an innocent man.'],
+  azulejo:['Azulejo','Painted tile. King Manuel I brought the technique from Seville after 1503.'],
+  electrico:['Elétrico','Lisbon’s trams have run on electricity since 1901. Line 28 is the famous one.'],
+  guitarra:['Guitarra portuguesa','Twelve strings. It has accompanied fado since the 19th century.'],
+  azeitona:['Azeitonas','Olives have a long tradition in the Alentejo: even the Romans valued the oil from there.'],
+  coracao:['Coração de Viana','Heart made of fine gold wire, since the 18th century. First religious, today a symbol of love.']
+};
 /* Plätze der Bildchen: [Name, Seite, Höhe, Versatz, Drehung, Größe]
    Seite l/r = linke/rechte Reihe: Höhe 0 = Mitte der obersten Stufe, 3 = Mitte der untersten, Versatz neben die Pfadlinie: 0 = auf der Linie, 1 = ganz außen (--va), -1 = ganz innen an der Karte (--vi).
    Seite u = untere Reihe: Höhe 0/1/2 = vor, zwischen und nach den beiden Stufen, Versatz ebenso (plus = nach unten). "aussen" = nur auf breiten Bildschirmen */
@@ -735,7 +783,7 @@ const infoWeg = () => { $info.hidden = true; };
 document.addEventListener('pointerover', e => {
   const bild = e.target.closest('.deko svg');
   if(!bild) return infoWeg();
-  const [name, text] = BILDINFO[bild.dataset.bild];
+  const [name, text] = T(BILDINFO, BILDINFO_EN)[bild.dataset.bild];
   $info.innerHTML = `<b>${name}</b>${text}<i></i>`;
   $info.style.left = $info.style.top = '0'; $info.hidden = false;
   const r = bild.getBoundingClientRect(), b = $info.offsetWidth, h = $info.offsetHeight, mitte = r.left + r.width/2;
@@ -754,7 +802,7 @@ const letzteSeite = d => Math.min(seiteVon(STUFEN.length - 1), seiteVon(d.level 
 const seitenText = p => `${p*STUFEN_PRO_SEITE + 1}–${(p + 1)*STUFEN_PRO_SEITE}`;
 function pfeil(nach, vor){
   const spitze = `<i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${vor ? 'M6 2.5 11.5 8 6 13.5' : 'M10 2.5 4.5 8l5.5 5.5'}"/></svg></i>`;
-  const text = `<span>Stufe ${seitenText(nach)}</span>`;
+  const text = `<span>${T('Stufe', 'Level')} ${seitenText(nach)}</span>`;
   return `<button class="pfeil ${vor ? 'vor' : 'zurueck'}" type="button" data-act="seite" data-seite="${nach}">${vor ? text + spitze : spitze + text}</button>`;
 }
 function viewHome(){
@@ -770,30 +818,30 @@ function homeSeite(seite){
   const nd = i => pathNode(seite*STUFEN_PRO_SEITE + i, d), letzte = letzteSeite(d);
   return `<div class="seite">
   ${letzte ? `<div class="blaettern">${seite > 0 ? pfeil(seite - 1, false) : ''}${seite < letzte ? pfeil(seite + 1, true) : ''}</div>` : ''}
-  <div class="stage" role="group" aria-label="Pfad mit Stufe ${seitenText(seite)}">
+  <div class="stage" role="group" aria-label="${T('Pfad mit Stufe', 'Path with level')} ${seitenText(seite)}">
   <div class="trail" aria-hidden="true"></div>
   ${DEKO}
   <div class="col left">${nd(0)}${nd(1)}${nd(2)}${nd(3)}</div>
   <div class="card">
-    <div><h2>Hallo, ${esc(S.profile.name)}</h2><p class="muted">${finished ? 'Du hast alle Vokabeln einmal durch.' : 'Mach da weiter, wo du aufgehört hast.'}</p></div>
+    <div><h2>${T('Hallo', 'Hello')}, ${esc(S.profile.name)}</h2><p class="muted">${finished ? T('Du hast alle Vokabeln einmal durch.', 'You have gone through all the words once.') : T('Mach da weiter, wo du aufgehört hast.', 'Carry on where you left off.')}</p></div>
     <div class="field">
-      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><label>Fortschritt ${esc(cur.name)}</label><button class="linkbtn" type="button" data-act="progress" style="flex:none" title="Zeigt, welche Vokabeln du schon gelernt hast und welche noch fehlen">${known} von ${curTotal} Vokabeln ›</button></div>
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><label>${T('Fortschritt', 'Progress')} ${esc(stufenName(cur))}</label><button class="linkbtn" type="button" data-act="progress" style="flex:none" title="${T('Zeigt, welche Vokabeln du schon gelernt hast und welche noch fehlen', 'Shows which words you have already learned and which are still missing')}">${T(`${known} von ${curTotal} Vokabeln`, `${known} of ${curTotal} words`)} ›</button></div>
       <div class="progress" role="progressbar" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
     </div>
-    ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>Test für ${esc(cur.name)} starten<small>Bestehe ihn, um diese Stufe abzuschließen.</small></span><span aria-hidden="true">›</span></button>` : ''}
-    <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>heute gelernt</span></div>
+    ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
+    <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
     <div class="stats">
-      <div class="stat"><b>${d.right}</b><span>richtig</span></div>
-      <div class="stat"><b>${d.miss}</b><span>falsch</span></div>
-      <div class="stat"><b>${wrongN}</b><span>im Fehler-Speicher</span></div>
+      <div class="stat"><b>${d.right}</b><span>${T('richtig', 'right')}</span></div>
+      <div class="stat"><b>${d.miss}</b><span>${T('falsch', 'wrong')}</span></div>
+      <div class="stat"><b>${wrongN}</b><span>${T('im Fehler-Speicher', 'in the mistake list')}</span></div>
     </div>
     <div class="actions">
-      <button class="btn" data-act="learn">${finished ? 'Weiter wiederholen' : (done ? 'Weiterlernen' : 'Lernen starten')}</button>
-      <button class="btn ghost" data-act="wrongquiz" ${wrongN?'':'disabled'}>Nur falsche Vokabeln lernen (${wrongN})</button>
-      <button class="btn ghost" data-act="wronglist">Fehler-Speicher ansehen</button>
-      <button class="btn ghost" data-act="feedback">Feedback geben</button>
+      <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
+      <button class="btn ghost" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
+      <button class="btn ghost" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')}</button>
+      <button class="btn ghost" data-act="feedback">${T('Feedback geben', 'Give feedback')}</button>
     </div>
-    ${S.saveErr ? '<p class="err">Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.</p>' : ''}
+    ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
   </div>
   <div class="bottom">${nd(4)}${nd(5)}</div>
   <div class="col right">${nd(9)}${nd(8)}${nd(7)}${nd(6)}</div>
@@ -883,49 +931,50 @@ function viewProgress(){
   const levels = STUFEN.filter(st => st.vokabeln.length);
   const chips = (list, got, gold) => list.length
     ? `<div class="chips">${list.map(v => got
-        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} ${gold ? esc(v.de.join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small> ${laut(v, true)}</span>`
-        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} <small>${STATUS_TEXT.neu}</small> ${laut(v, true)}</span>`).join('')}</div>`
-    : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
+        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} ${gold ? esc(woerter(v).join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${statusText(eintrag(d, v.id).status)}</small> ${laut(v, true)}</span>`
+        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} <small>${statusText('neu')}</small> ${laut(v, true)}</span>`).join('')}</div>`
+    : `<p class="small muted">${got ? T('Hier ist noch nichts.', 'Nothing here yet.') : T('Nichts mehr offen. Alles gelernt.', 'Nothing left. Everything learned.')}</p>`;
   const sections = levels.map(st => {
     const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id)), gold = !!d.gold[STUFEN.indexOf(st)];
     return `<section class="lvl${gold ? ' goldlvl' : ''}">
-      <div class="lvlhead"><h3>${esc(st.name)}</h3><span class="small muted">${knownIn(st, d)} von ${st.vokabeln.length} richtig</span></div>
-      ${gold ? '' : '<p class="small muted">Die Übersetzungen siehst du hier, sobald diese Stufe Gold ist.</p>'}
-      <p class="eyebrow">Gelernt</p>${chips(got, true, gold)}
-      <p class="eyebrow">Noch offen</p>${chips(miss, false)}
+      <div class="lvlhead"><h3>${esc(stufenName(st))}</h3><span class="small muted">${T(`${knownIn(st, d)} von ${st.vokabeln.length} richtig`, `${knownIn(st, d)} of ${st.vokabeln.length} right`)}</span></div>
+      ${gold ? '' : `<p class="small muted">${T('Die Übersetzungen siehst du hier, sobald diese Stufe Gold ist.', 'You will see the translations here once this level is gold.')}</p>`}
+      <p class="eyebrow">${T('Gelernt', 'Learned')}</p>${chips(got, true, gold)}
+      <p class="eyebrow">${T('Noch offen', 'Still to learn')}</p>${chips(miss, false)}
     </section>`;
   }).join('');
   return `${topbar()}
   <div class="card">
-    <button class="btn ghost" data-act="home">Zur Übersicht</button>
-    <div><h2>Deine Vokabeln</h2><p class="muted">Gelernt ist jede Vokabel, die du schon einmal beantwortet hast. Stufe 1 steht oben.</p></div>
-    ${sections || '<p class="empty">Noch keine Vokabeln vorhanden.</p>'}
+    <button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
+    <div><h2>${T('Deine Vokabeln', 'Your words')}</h2><p class="muted">${T('Gelernt ist jede Vokabel, die du schon einmal beantwortet hast. Stufe 1 steht oben.', 'A word counts as learned once you have answered it. Level 1 is at the top.')}</p></div>
+    ${sections || `<p class="empty">${T('Noch keine Vokabeln vorhanden.', 'No words yet.')}</p>`}
   </div>`;
 }
 
 function viewAccount(){
   return `${topbar()}
   <div class="card">
-    <h2>Konto</h2>
-    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>E-Mail</dt><dd>${esc(S.profile.email)}</dd><dt>Gesamte Lernzeit</dt><dd>${lernzeitText(S.data.lernzeit)}</dd></dl>
-    <div class="field"><label for="sexSel">Ich bin</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>männlich</option><option value="f" ${S.data.sex==='f'?'selected':''}>weiblich</option></select>
-    <p class="small muted">Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.</p></div>
+    <h2>${T('Konto', 'Account')}</h2>
+    <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd></dl>
+    ${sprachFeld()}
+    <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
+    <p class="small muted">${T('Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.', 'This decides whether you learn “obrigado” (man) or “obrigada” (woman).')}</p></div>
     ${bildFeld()}
-    <p class="note">Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.</p>
+    <p class="note">${T('Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.', 'Your password cannot be shown here because it is not stored in readable form anywhere. If you forget it, use “Forgot your password?” on the login page.')}</p>
     <div class="danger-zone">
-      <h3>Konto löschen</h3>
-      <p class="small muted">Dabei werden dein Konto, dein Fortschritt und dein Fehler-Speicher endgültig gelöscht. Das kann nicht rückgängig gemacht werden.</p>
+      <h3>${T('Konto löschen', 'Delete account')}</h3>
+      <p class="small muted">${T('Dabei werden dein Konto, dein Fortschritt und dein Fehler-Speicher endgültig gelöscht. Das kann nicht rückgängig gemacht werden.', 'This permanently deletes your account, your progress and your mistake list. It cannot be undone.')}</p>
       ${S.confirmDelete ? `
       <form id="deleteForm" class="bars" novalidate>
-        ${pwField('dp', 'password', 'current-password', 'Passwort zur Bestätigung')}
+        ${pwField('dp', 'password', 'current-password', T('Passwort zur Bestätigung', 'Password to confirm'))}
         <div class="err" id="deleteErr" role="alert">${esc(S.err)}</div>
         <div class="row">
-          <button class="btn danger solid" type="submit" ${S.busy?'disabled':''}>Endgültig löschen</button>
-          <button class="btn ghost" type="button" data-act="canceldelete">Abbrechen</button>
+          <button class="btn danger solid" type="submit" ${S.busy?'disabled':''}>${T('Endgültig löschen', 'Delete permanently')}</button>
+          <button class="btn ghost" type="button" data-act="canceldelete">${T('Abbrechen', 'Cancel')}</button>
         </div>
-      </form>` : `<button class="btn danger" data-act="askdelete">Konto löschen …</button>`}
+      </form>` : `<button class="btn danger" data-act="askdelete">${T('Konto löschen …', 'Delete account …')}</button>`}
     </div>
-    <button class="btn ghost" data-act="home">Zurück</button>
+    <button class="btn ghost" data-act="home">${T('Zurück', 'Back')}</button>
   </div>`;
 }
 
@@ -935,20 +984,20 @@ function viewFeedback(){
   <div class="card">
     <h2>Feedback</h2>
     <div class="result ok" role="status">${esc(S.info)}</div>
-    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+    <button class="btn" id="nextBtn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
   </div>`;
   return `${topbar()}
   <div class="card">
-    <div><h2>Feedback</h2><p class="muted">Was gefällt dir, was fehlt, was funktioniert nicht? Schreib es hier hinein.</p></div>
+    <div><h2>Feedback</h2><p class="muted">${T('Was gefällt dir, was fehlt, was funktioniert nicht? Schreib es hier hinein.', 'What do you like, what is missing, what does not work? Write it here.')}</p></div>
     <form id="feedbackForm" class="bars" novalidate>
-      <div class="field"><label for="fb">Deine Nachricht</label><textarea class="bar" id="fb" name="nachricht" maxlength="${FEEDBACK_MAX}"></textarea></div>
-      <label class="check"><input type="checkbox" name="kontakt"><span>Name und E-Mail-Adresse mitschicken, damit ich eine Antwort bekommen kann<small class="small muted" style="display:block">${esc(S.profile.name)}, ${esc(S.profile.email)}</small></span></label>
+      <div class="field"><label for="fb">${T('Deine Nachricht', 'Your message')}</label><textarea class="bar" id="fb" name="nachricht" maxlength="${FEEDBACK_MAX}"></textarea></div>
+      <label class="check"><input type="checkbox" name="kontakt"><span>${T('Name und E-Mail-Adresse mitschicken, damit ich eine Antwort bekommen kann', 'Include my name and email address so that I can get a reply')}<small class="small muted" style="display:block">${esc(S.profile.name)}, ${esc(S.profile.email)}</small></span></label>
       <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
       <div class="err" id="feedbackErr" role="alert"></div>
-      <button class="btn" type="submit" ${S.busy?'disabled':''}>Absenden</button>
-      <button class="btn ghost" type="button" data-act="home">Zurück</button>
+      <button class="btn" type="submit" ${S.busy?'disabled':''}>${T('Absenden', 'Send')}</button>
+      <button class="btn ghost" type="button" data-act="home">${T('Zurück', 'Back')}</button>
     </form>
-    <p class="note">Deine Nachricht wird über den Dienst Web3Forms per E-Mail verschickt und dort gespeichert. Ohne Häkchen werden dein Name und deine E-Mail-Adresse nicht mitgeschickt.</p>
+    <p class="note">${T('Deine Nachricht wird über den Dienst Web3Forms per E-Mail verschickt und dort gespeichert. Ohne Häkchen werden dein Name und deine E-Mail-Adresse nicht mitgeschickt.', 'Your message is sent by email through the service Web3Forms and stored there. If you do not tick the box, your name and email address are not included.')}</p>
   </div>`;
 }
 async function sendFeedback(nachricht, kontakt){
@@ -964,68 +1013,68 @@ async function sendFeedback(nachricht, kontakt){
 }
 
 function viewQuiz(){
-  const modeName = S.mode === 'test' ? (S.test.gold ? 'Gold-Test' : 'Test') : S.mode === 'learn' ? 'Lernen' : 'Fehler üben';
+  const modeName = S.mode === 'test' ? (S.test.gold ? T('Gold-Test', 'Gold test') : 'Test') : S.mode === 'learn' ? T('Lernen', 'Learn') : T('Fehler üben', 'Practise mistakes');
   if(!S.item){
-    const text = S.mode === 'learn' ? 'Du hast alle Vokabeln durch. Im Fehler-Speicher bleiben nur die falschen.' : 'Dein Fehler-Speicher ist leer. Stark!';
-    return `${topbar()}<div class="card"><h2>${modeName}</h2><p class="empty">${text}</p><button class="btn" data-act="home">Zur Übersicht</button></div>`;
+    const text = S.mode === 'learn' ? T('Du hast alle Vokabeln durch. Im Fehler-Speicher bleiben nur die falschen.', 'You have gone through all the words. Only the wrong ones stay in the mistake list.') : T('Dein Fehler-Speicher ist leer. Stark!', 'Your mistake list is empty. Great!');
+    return `${topbar()}<div class="card"><h2>${modeName}</h2><p class="empty">${text}</p><button class="btn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>`;
   }
-  const v = VOCAB.find(x => x.id === S.item.id), n = v.de.length, ausDe = S.richtung === 'de';
-  const bars = ausDe ? `<input class="bar" id="a0" data-i="0" lang="pt" placeholder="${v.frage ? 'Portugiesisch' : 'Auf Portugiesisch'}" aria-label="Auf Portugiesisch" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[0]||'')}">` : v.de.map((_,i) => `<input class="bar" id="a${i}" data-i="${i}" placeholder="${v.frage ? 'Übersetzung' : 'Übersetzung ' + (i+1)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[i]||'')}">`).join('');
-  const wahl = v.frage ? `<select class="wahl${S.checked ? (wahlStimmt(v) ? ' ok' : ' bad') : ''}" id="wahl" aria-label="${FRAGEN.map(esc).join(' oder ')}" ${S.checked?'disabled':''}><option value="">Wähle …</option>${FRAGEN.map(f => `<option ${S.wahl === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>` : '';
+  const v = VOCAB.find(x => x.id === S.item.id), n = woerter(v).length, ausDe = S.richtung === 'de';
+  const bars = ausDe ? `<input class="bar" id="a0" data-i="0" lang="pt" placeholder="${v.frage ? T('Portugiesisch', 'Portuguese') : T('Auf Portugiesisch', 'In Portuguese')}" aria-label="${T('Auf Portugiesisch', 'In Portuguese')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[0]||'')}">` : woerter(v).map((_,i) => `<input class="bar" id="a${i}" data-i="${i}" placeholder="${T('Übersetzung', 'Translation')}${v.frage ? '' : ' ' + (i+1)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[i]||'')}">`).join('');
+  const wahl = v.frage ? `<select class="wahl${S.checked ? (wahlStimmt(v) ? ' ok' : ' bad') : ''}" id="wahl" aria-label="${FRAGEN.map(f => esc(frageText(f))).join(T(' oder ', ' or '))}" ${S.checked?'disabled':''}><option value="">${T('Wähle …', 'Choose …')}</option>${FRAGEN.map(f => `<option value="${esc(f)}" ${S.wahl === f ? 'selected' : ''}>${esc(frageText(f))}</option>`).join('')}</select>` : '';
   let result = '';
   if(S.checked){
     result = S.correct
-      ? `<div class="result ok">Richtig!${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
-      : `<div class="result bad">Nicht ganz. Richtig wäre: ${mitFrage(ausDe ? esc(ptOf(wahlZiel(v))) + gen(v) : esc(v.de.join(', ')), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
+      ? `<div class="result ok">${T('Richtig!', 'Correct!')}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
+      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${mitFrage(ausDe ? esc(ptOf(wahlZiel(v))) + gen(v) : esc(woerter(v).join(', ')), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
   }
   // Aus dem Deutschen gibt es den Lautsprecher erst nach dem Prüfen, vorher würde er die Lösung verraten
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
-    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? 'nur ' : '') + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
-    <div><p class="eyebrow">${ausDe ? 'Deutsch → Portugiesisch' : 'Portugiesisch → Deutsch'}</p><div class="mitlaut"><div class="word">${ausDe ? esc(v.de.join(', ')) + (v.p ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? 'Wie heißt das auf Portugiesisch?' : n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
+    <div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(woerter(v).join(', ')) + (zeigtG(v) ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>
     <div class="bars" id="bars">${wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
-    ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="Sonderzeichen einfügen">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
+    ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
-    ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">Weiter</button>` : `<button class="btn" data-act="check">Prüfen</button>`}
-    <p class="note">${S.mode==='test' ? (testLeft() === 1 ? 'Noch 1 Frage im Test.' : `Noch ${testLeft()} Fragen im Test.`) : S.mode==='learn' ? (testReady(d) ? `Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.` : left > 0 ? `Noch ${left} neue Vokabeln.` : 'Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.') : `Noch ${left} Vokabeln im Fehler-Speicher.`}</p>
+    ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}
+    <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? T(`Noch ${left} neue Vokabeln.`, `${left} new ${left === 1 ? 'word' : 'words'} left.`) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
   </div>`;
 }
 
 /* Auswahl nach Klick auf eine silberne Stufe */
 function viewChoice(){
-  const l = S.choice, name = esc(STUFEN[l].name), d = data(), frei = goldErlaubt(d, l), ab = goldAb(d, l);
+  const l = S.choice, name = esc(stufenName(STUFEN[l])), d = data(), frei = goldErlaubt(d, l), ab = goldAb(d, l);
   return `${topbar()}
   <div class="card">
-    <div><h2>${name}</h2><p class="muted">Diese Stufe ist silber. Was möchtest du machen?</p><p class="small muted">Silber-Test bestanden am ${zeitText(ab - GOLD_WARTEZEIT)}</p></div>
+    <div><h2>${name}</h2><p class="muted">${T('Diese Stufe ist silber. Was möchtest du machen?', 'This level is silver. What would you like to do?')}</p><p class="small muted">${T('Silber-Test bestanden am', 'Silver test passed on')} ${zeitText(ab - GOLD_WARTEZEIT)}</p></div>
     <div class="actions">
-      <button class="testbar" type="button" data-act="learnstufe" data-level="${l}"><span>Nur diese Stufe lernen<small>Üben ohne Test, nur mit den Vokabeln dieser Stufe.</small></span><span aria-hidden="true">›</span></button>
-      <button class="testbar goldbar" type="button" data-act="goldtest" data-level="${l}" ${frei ? '' : 'disabled'}><span>Stufe „Gold“ freischalten<small>${frei ? `Test: jede Vokabel ${GOLD_RUNDEN}×, beim ${TEST_MAX_FEHLER}. Fehler ist er vorbei.` : `Erst 24 Stunden nach dem Silber-Test möglich. Frei ab ${zeitText(ab)} (noch ${restText(ab - Date.now())})`}</small></span>${frei ? '<span aria-hidden="true">›</span>' : ''}</button>
+      <button class="testbar" type="button" data-act="learnstufe" data-level="${l}"><span>${T('Nur diese Stufe lernen', 'Only learn this level')}<small>${T('Üben ohne Test, nur mit den Vokabeln dieser Stufe.', 'Practise without a test, only with the words of this level.')}</small></span><span aria-hidden="true">›</span></button>
+      <button class="testbar goldbar" type="button" data-act="goldtest" data-level="${l}" ${frei ? '' : 'disabled'}><span>${T('Stufe „Gold“ freischalten', 'Unlock “Gold” level')}<small>${frei ? T(`Test: jede Vokabel ${GOLD_RUNDEN}×, beim ${TEST_MAX_FEHLER}. Fehler ist er vorbei.`, `Test: each word ${GOLD_RUNDEN}×. It ends after ${TEST_MAX_FEHLER} mistakes.`) : T(`Erst 24 Stunden nach dem Silber-Test möglich. Frei ab ${zeitText(ab)} (noch ${restText(ab - Date.now())})`, `Only possible 24 hours after the silver test. Opens on ${zeitText(ab)} (${restText(ab - Date.now())} left)`)}</small></span>${frei ? '<span aria-hidden="true">›</span>' : ''}</button>
     </div>
-    <button class="btn ghost" data-act="home">Zurück</button>
+    <button class="btn ghost" data-act="home">${T('Zurück', 'Back')}</button>
   </div>`;
 }
 function viewTestEnd(){
-  const t = S.test, name = esc(STUFEN[t.level].name), next = STUFEN[t.level + 1];
+  const t = S.test, name = esc(stufenName(STUFEN[t.level])), next = STUFEN[t.level + 1];
   if(t.passed && t.gold) return `${topbar()}
   <div class="card">
-    <div><h2>Gold!</h2><p class="muted">Du hast den Gold-Test für ${name} geschafft.</p></div>
-    <div class="result ok">${name} ist jetzt eine Gold-Stufe.</div>
-    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+    <div><h2>Gold!</h2><p class="muted">${T(`Du hast den Gold-Test für ${name} geschafft.`, `You passed the gold test for ${name}.`)}</p></div>
+    <div class="result ok">${T(`${name} ist jetzt eine Gold-Stufe.`, `${name} is now a gold level.`)}</div>
+    <button class="btn" id="nextBtn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
   </div>`;
   if(t.passed) return `${topbar()}
   <div class="card">
-    <div><h2>Bestanden!</h2><p class="muted">Du hast den Test für ${name} geschafft.</p></div>
-    <div class="result ok">${next && next.vokabeln.length ? `${esc(next.name)} ist jetzt frei.` : 'Das war die letzte Stufe, die es bisher gibt.'}</div>
-    <button class="btn" id="nextBtn" data-act="home">Zur Übersicht</button>
+    <div><h2>${T('Bestanden!', 'Passed!')}</h2><p class="muted">${T(`Du hast den Test für ${name} geschafft.`, `You passed the test for ${name}.`)}</p></div>
+    <div class="result ok">${next && next.vokabeln.length ? T(`${esc(next.name)} ist jetzt frei.`, `${esc(stufenName(next))} is now open.`) : T('Das war die letzte Stufe, die es bisher gibt.', 'That was the last level available so far.')}</div>
+    <button class="btn" id="nextBtn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
   </div>`;
   const v = S.item;
   return `${topbar()}
   <div class="card">
-    <div><h2>Nicht bestanden</h2><p class="muted">Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.</p></div>
-    <div class="result bad mitlaut"><div>${S.richtung === 'de' ? `${esc(v.de.join(', '))}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(v.de.join(', ')), v)}`}<small>Deine Antwort: ${esc([...S.answers, S.wahl].filter(a => a.trim()).join(', ') || 'leer')}</small></div>${laut(wahlZiel(v))}</div>
-    <p class="muted">${t.gold ? `${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.` : testReady(data()) ? 'Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.' : `Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`}</p>
-    <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">Fehler jetzt üben</button><button class="btn ghost" data-act="home">Zur Übersicht</button></div>
+    <div><h2>${T('Nicht bestanden', 'Not passed')}</h2><p class="muted">${T(`Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.`, `You made two mistakes, so the ${t.gold ? 'gold test' : 'test'} for ${name} is over.`)}</p></div>
+    <div class="result bad mitlaut"><div>${S.richtung === 'de' ? `${esc(woerter(v).join(', '))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(woerter(v).join(', ')), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${laut(wahlZiel(v))}</div>
+    <p class="muted">${t.gold ? T(`${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.`, `${name} stays silver. It is best to practise the words in the mistake list first and then try again.`) : testReady(data()) ? T('Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.', 'It is best to practise the words in the mistake list first and then restart the test.') : T(`Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`, `Practise the words in the mistake list. Once the ring around ${name} is full again, you can restart the test.`)}</p>
+    <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">${T('Fehler jetzt üben', 'Practise mistakes now')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
   </div>`;
 }
 
@@ -1037,16 +1086,16 @@ function viewWrongs(){
   const items = ids.map(id => {
     const v = VOCAB.find(x=>x.id===id), s = eintrag(d, id).status === 'falsch1' ? 1 : 0;
     const pips = Array.from({length:NEEDED},(_,i)=>`<span class="pip ${i<s?'on':''}"></span>`).join('');
-    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}${person(v)} ${laut(v, true)}</div>${istGold(id) ? `<div class="small muted">${esc(v.de.join(', '))}</div>` : ''}</div>
-      <div class="pips" title="${s} von ${NEEDED} richtig in Folge">${pips}</div></div>`;
+    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}${person(v)} ${laut(v, true)}</div>${istGold(id) ? `<div class="small muted">${esc(woerter(v).join(', '))}</div>` : ''}</div>
+      <div class="pips" title="${T(`${s} von ${NEEDED} richtig in Folge`, `${s} of ${NEEDED} right in a row`)}">${pips}</div></div>`;
   }).join('');
   return `${topbar()}
   <div class="card">
-    <div><h2>Fehler-Speicher</h2><p class="muted">Eine Vokabel verschwindet, wenn du sie ${NEEDED}× direkt nacheinander richtig hast. Ein Fehler setzt die Punkte auf null.</p>${ids.every(istGold) ? '' : '<p class="small muted">Die Übersetzung siehst du hier, sobald die Stufe der Vokabel Gold ist.</p>'}</div>
-    <div class="list">${items || '<p class="empty">Keine falschen Vokabeln. Alles sitzt.</p>'}</div>
+    <div><h2>${T('Fehler-Speicher', 'Mistake list')}</h2><p class="muted">${T(`Eine Vokabel verschwindet, wenn du sie ${NEEDED}× direkt nacheinander richtig hast. Ein Fehler setzt die Punkte auf null.`, `A word disappears once you get it right ${NEEDED}× in a row. A mistake resets the dots to zero.`)}</p>${ids.every(istGold) ? '' : `<p class="small muted">${T('Die Übersetzung siehst du hier, sobald die Stufe der Vokabel Gold ist.', 'You will see the translation here once the level of the word is gold.')}</p>`}</div>
+    <div class="list">${items || `<p class="empty">${T('Keine falschen Vokabeln. Alles sitzt.', 'No wrong words. You know them all.')}</p>`}</div>
     <div class="actions">
-      <button class="btn" data-act="wrongquiz" ${ids.length?'':'disabled'}>Diese Vokabeln jetzt üben</button>
-      <button class="btn ghost" data-act="home">Zur Übersicht</button>
+      <button class="btn" data-act="wrongquiz" ${ids.length?'':'disabled'}>${T('Diese Vokabeln jetzt üben', 'Practise these words now')}</button>
+      <button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
     </div>
   </div>`;
 }
@@ -1074,10 +1123,19 @@ function doCheck(){
   S.wahl = box ? box.value : '';
   S.flags = evaluate(S.answers);
   S.correct = S.flags.every(Boolean) && wahlStimmt(v);
-  if(S.flags.every(Boolean) && !S.correct) S.hinweis = S.wahl ? 'Die Übersetzung stimmt, nur die Auswahl rechts nicht.' : 'Die Übersetzung stimmt, aber du hast rechts nichts ausgewählt.';
+  if(S.flags.every(Boolean) && !S.correct) S.hinweis = S.wahl ? T('Die Übersetzung stimmt, nur die Auswahl rechts nicht.', 'The translation is right, only the choice on the right is not.') : T('Die Übersetzung stimmt, aber du hast rechts nichts ausgewählt.', 'The translation is right, but you did not choose anything on the right.');
   applyResult(S.correct);
   if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
   S.checked = true; render();
+}
+/* Umschalten unter „Konto“ oder beim Registrieren (dann bleibt stehen, was schon im Formular getippt ist) */
+function waehleSprache(s){
+  const getippt = S.profile ? [] : [...document.querySelectorAll('#authForm input, #authForm select')].map(f => [f.id, f.value]);
+  setzeSprache(s); tonHinweis(''); S.err = '';
+  if(S.profile){ S.data.sprache = SPRACHE; persist(); }
+  render();
+  getippt.forEach(([id, wert]) => { document.getElementById(id).value = wert; });
+  $app.querySelector(`[data-sprache=${SPRACHE}]`).focus({ preventScroll:true });
 }
 async function logout(){
   zeitSpeichern();
@@ -1090,15 +1148,16 @@ $app.addEventListener('click', e => {
   if(act==='togglepw'){
     const inp = document.getElementById(t.dataset.target), show = inp.type === 'password';
     inp.type = show ? 'text' : 'password';
-    t.textContent = show ? 'Verbergen' : 'Anzeigen';
+    t.textContent = show ? T('Verbergen', 'Hide') : T('Anzeigen', 'Show');
     t.setAttribute('aria-pressed', String(show));
-    t.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+    t.setAttribute('aria-label', show ? T('Passwort verbergen', 'Hide password') : T('Passwort anzeigen', 'Show password'));
   }
   else if(act==='tab'){ S.tab = t.dataset.tab; S.err=''; render(); }
   else if(act==='forgot'){ S.view='forgot'; S.err=''; S.info=''; render(); }
   else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
   else if(act==='logout') logout();
   else if(act==='account'){ S.view='account'; S.bildMenue=''; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='sprache') waehleSprache(t.dataset.sprache);
   else if(act==='bildwahl') document.getElementById('bildDatei').click();
   else if(act==='bildmenue'){ S.bildMenue = t.dataset.menue; erneuereBildFeld('', '', S.bildMenue in FORMATE ? `[data-menue=${S.bildMenue}]` : undefined); }
   else if(act==='vorlage') erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`);
@@ -1160,15 +1219,15 @@ $app.addEventListener('submit', async e => {
   if(S.busy) return;
   if(f.id === 'authForm'){
     const email = f.email.value.trim(), pw = f.password.value;
-    if(!EMAIL_RE.test(email)) return showErr('authErr', 'Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.');
+    if(!EMAIL_RE.test(email)) return showErr('authErr', T('Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.', 'Enter a valid email address, for example name@example.com.'));
     if(S.tab === 'register'){
       const name = f.name.value.trim() || email.split('@')[0];
-      if(pw.length < 6) return showErr('authErr', 'Das Passwort braucht mindestens 6 Zeichen.');
-      if(pw !== f.password2.value) return showErr('authErr', 'Die beiden Passwörter sind nicht gleich.');
+      if(pw.length < 6) return showErr('authErr', T('Das Passwort braucht mindestens 6 Zeichen.', 'The password needs at least 6 characters.'));
+      if(pw !== f.password2.value) return showErr('authErr', T('Die beiden Passwörter sind nicht gleich.', 'The two passwords are not the same.'));
       setBusy(true);
       try{ const ses = await B.register(name, email, pw); enter(ses); S.data.sex = f.sex.value === 'f' ? 'f' : 'm'; persist(); }catch(err){ setBusy(false); showErr('authErr', errText(err)); }
     }else{
-      if(!pw) return showErr('authErr', 'Gib dein Passwort ein.');
+      if(!pw) return showErr('authErr', T('Gib dein Passwort ein.', 'Enter your password.'));
       setBusy(true);
       try{ enter(await B.login(email, pw)); }catch(err){ setBusy(false); showErr('authErr', errText(err)); }
     }
@@ -1176,17 +1235,17 @@ $app.addEventListener('submit', async e => {
   }
   else if(f.id === 'forgotForm'){
     const email = f.email.value.trim();
-    if(!EMAIL_RE.test(email)) return showErr('forgotErr', 'Gib eine gültige E-Mail-Adresse ein.');
+    if(!EMAIL_RE.test(email)) return showErr('forgotErr', T('Gib eine gültige E-Mail-Adresse ein.', 'Enter a valid email address.'));
     setBusy(true); S.info = '';
     try{
       await B.reset(email);
-      S.err = ''; S.info = 'Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine Mail geschickt. Schau auch im Spam-Ordner nach.'; render();
+      S.err = ''; S.info = T('Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine Mail geschickt. Schau auch im Spam-Ordner nach.', 'If there is an account for this address, we have sent you an email. Check your spam folder too.'); render();
     }catch(err){ showErr('forgotErr', errText(err)); }
     setBusy(false);
   }
   else if(f.id === 'feedbackForm'){
     const text = f.nachricht.value.trim();
-    if(!text) return showErr('feedbackErr', 'Schreib zuerst eine Nachricht.');
+    if(!text) return showErr('feedbackErr', T('Schreib zuerst eine Nachricht.', 'Write a message first.'));
     if(f.botcheck.checked) return; // nur Bots kreuzen das unsichtbare Feld an
     showErr('feedbackErr', ''); setBusy(true);
     let fehler = null;
@@ -1194,21 +1253,21 @@ $app.addEventListener('submit', async e => {
     setBusy(false);
     if(!f.isConnected) return; // Formular inzwischen verlassen
     if(fehler) showErr('feedbackErr', errText(fehler)); // der Text bleibt im Feld stehen
-    else{ S.info = 'Danke! Dein Feedback ist verschickt.'; render(); }
+    else{ S.info = T('Danke! Dein Feedback ist verschickt.', 'Thank you! Your feedback has been sent.'); render(); }
   }
   else if(f.id === 'deleteForm'){
     const pw = f.password.value;
-    if(!pw) return showErr('deleteErr', 'Gib dein Passwort zur Bestätigung ein.');
+    if(!pw) return showErr('deleteErr', T('Gib dein Passwort zur Bestätigung ein.', 'Enter your password to confirm.'));
     setBusy(true);
     try{
       await B.remove(S.profile.id, pw); loescheBild(S.profile.id);
       S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.confirmDelete = false; S.busy = false;
       S.info = ''; zeigeBild(); render();
-      const el = document.getElementById('authErr'); if(el){ el.style.color = 'var(--ok)'; el.textContent = 'Dein Konto wurde gelöscht.'; }
+      const el = document.getElementById('authErr'); if(el){ el.style.color = 'var(--ok)'; el.textContent = T('Dein Konto wurde gelöscht.', 'Your account has been deleted.'); }
     }catch(err){
       setBusy(false);
       const wrongPw = ['bad','auth/invalid-credential','auth/wrong-password'].includes(err && err.code);
-      showErr('deleteErr', wrongPw ? 'Das Passwort stimmt nicht.' : errText(err));
+      showErr('deleteErr', wrongPw ? T('Das Passwort stimmt nicht.', 'The password is wrong.') : errText(err));
     }
   }
 });
@@ -1217,6 +1276,8 @@ $app.addEventListener('submit', async e => {
 setInterval(() => { if(S.view === 'choice' && S.data && document.querySelector('.goldbar:disabled')) render(); }, 15000);
 
 /* ---------- Start ---------- */
+setzeSprache(load('pv_sprache') || 'en', false);
+$app.firstElementChild.textContent = T('Lade …', 'Loading …');
 (async function init(){
   try{
     const profile = await B.init();
