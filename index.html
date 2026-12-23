@@ -169,13 +169,11 @@ body.wischt{overflow-x:hidden}
 
 .progress{height:12px;border-radius:99px;background:var(--blue-soft);border:1.5px solid var(--line);overflow:hidden}
 .progress>i{display:block;height:100%;background:var(--blue);border-radius:99px}
-.serie{display:flex;align-items:center;gap:12px;border-radius:10px;padding:10px 12px;background:var(--blue-soft)}
-.serie svg{width:30px;height:30px;flex:none;fill:var(--blue)}
-.serie b{display:block;font-family:var(--font-head);font-size:1.1rem;line-height:1.25;color:var(--blue-dark)}
-.serie span{font-size:.8rem;color:var(--muted)}
-.serie.nurzahl{align-self:flex-start;gap:6px;padding:0;background:none}
-.serie.nurzahl svg{width:36px;height:36px}
-.serie.nurzahl b{font-size:1.8rem;line-height:1;font-variant-numeric:tabular-nums}
+.serie{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.flamme{display:flex;align-items:center;gap:6px}
+.flamme svg{width:36px;height:36px;flex:none;fill:var(--blue)}
+.flamme b{font-family:var(--font-head);font-size:1.8rem;line-height:1;color:var(--blue-dark);font-variant-numeric:tabular-nums}
+.serie span{font-size:.875rem;color:var(--muted)}
 .stat.lernzeit{margin-bottom:-6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}
@@ -281,6 +279,6 @@ body.wischt{overflow-x:hidden}
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="vokabeln.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body></html>

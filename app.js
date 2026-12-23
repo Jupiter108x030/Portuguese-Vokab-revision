@@ -226,9 +226,10 @@ function pruefeLerntag(d){ // nach jeder richtigen Antwort und jeder Sekunde Ler
   if(heuteGelernt(d) || heuteMs(d) < TAG_MS || heuteRichtig(d) < TAG_RICHTIG) return;
   d.lerntage[heutigerTag()] = true; persist();
 }
-/* Was heute noch fehlt, z. B. „noch 3 Min. und 4 richtige Antworten“ */
+/* Was heute noch fehlt: Minuten und richtige Antworten (n), tagFehlt als Text, z. B. „3 Min. lernen und 4 richtige Antworten“ */
+const tagRest = d => ({ min:Math.ceil(Math.max(0, TAG_MS - heuteMs(d)) / 60000), n:Math.max(0, TAG_RICHTIG - heuteRichtig(d)) });
 function tagFehlt(d){
-  const min = Math.ceil(Math.max(0, TAG_MS - heuteMs(d)) / 60000), n = Math.max(0, TAG_RICHTIG - heuteRichtig(d));
+  const { min, n } = tagRest(d);
   return [min ? T(`${min} Min. lernen`, `${min} min of learning`) : '', n ? T(`${n} richtige ${n === 1 ? 'Antwort' : 'Antworten'}`, `${n} right ${n === 1 ? 'answer' : 'answers'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
 }
 const heuteGelernt = d => !!d.lerntage[heutigerTag()];
@@ -878,13 +879,14 @@ function viewHome(){
   return `${topbar()}${bildHinweis()}
   <div class="seiten${letzteSeite(data()) ? ' wischbar' : ''}">${homeSeite(S.seite)}</div>`;
 }
-/* Tagesserie auf der Übersicht, erst ab SERIE_AB Tagen. Zählt heute schon dazu, stehen dort nur Flamme und Zahl, sonst auch, was heute noch fehlt */
+/* Tagesserie auf der Übersicht, erst ab SERIE_AB Tagen. Zählt heute schon dazu, stehen dort nur Flamme und Zahl, sonst daneben kurz, was heute noch fehlt */
 const FLAMME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.6 5.8 6.4 5.8 12a5.8 5.8 0 0 1-11.6 0c0-2.3 1-4 2.3-5.3.2 1.6.9 2.5 1.9 2.9C10.1 8.2 10.4 4.7 12 2z"/></svg>';
 function serieFeld(d){
   const n = tagesserie(d); if(n < SERIE_AB) return '';
   const text = T(`${n} Tage hintereinander gelernt`, `${n} days in a row`);
-  if(heuteGelernt(d)) return `<div class="serie nurzahl" role="img" aria-label="${text}" title="${text}">${FLAMME}<b>${n}</b></div>`;
-  return `<div class="serie">${FLAMME}<div><b>${text}</b><span>${T(`Damit sie weitergeht, fehlen heute noch: ${tagFehlt(d)}.`, `To keep it going, you still need today: ${tagFehlt(d)}.`)}</span></div></div>`;
+  const { min, n:aufgaben } = tagRest(d);
+  const rest = [min ? T(`${min} ${min === 1 ? 'Minute' : 'Minuten'}`, `${min} ${min === 1 ? 'minute' : 'minutes'}`) : '', aufgaben ? T(`${aufgaben} ${aufgaben === 1 ? 'Aufgabe' : 'Aufgaben'}`, `${aufgaben} ${aufgaben === 1 ? 'task' : 'tasks'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
+  return `<div class="serie"><div class="flamme" role="img" aria-label="${text}" title="${text}">${FLAMME}<b>${n}</b></div>${heuteGelernt(d) ? '' : `<span>${T(`Heute noch ${rest}`, `${rest} left today`)}</span>`}</div>`;
 }
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
 function homeSeite(seite){
