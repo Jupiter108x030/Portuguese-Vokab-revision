@@ -185,7 +185,6 @@ body.wischt{overflow-x:hidden}
 .mitwahl{display:flex;gap:8px;align-items:stretch}
 .mitwahl .bar{flex:1 1 0;min-width:0;padding-inline:10px}
 .mitwahl .bar::placeholder{font-size:.85rem}
-#wahlErr:empty{display:none}
 .wahl{flex:none;max-width:55%;border:2px solid var(--blue);border-radius:10px;background:#fff;color:var(--blue-dark);font:600 1rem var(--font-body);padding:0 8px;cursor:pointer}
 .wahl:focus{outline:3px solid #cfe2f8;outline-offset:0;border-color:var(--blue-dark)}
 .wahl:disabled{opacity:1;cursor:default}
@@ -680,7 +679,7 @@ function evaluate(answers){
     return false;
   });
 }
-/* Auswahlbox bei Vokabeln mit "frage" (ser: Wer oder was?, estar: Wo oder wie?): Die Antwort zählt nur, wenn auch die Box stimmt.
+/* Auswahlbox bei Vokabeln mit "frage" (ser: Wer oder was?, estar: Wo oder wie?): Die Antwort zählt nur, wenn auch die Box stimmt. Eine vergessene Box ist ein Fehler.
    Bei Deutsch → Portugiesisch muss die Box zum eingetippten Verb passen, denn dort sind beide Verben richtig. */
 const FRAGEN = [...new Set(VOCAB.map(v => v.frage).filter(Boolean))];
 const wahlZiel = v => (S.richtung === 'de' && VOCAB.find(x => x.frage && norm(ptOf(x)) === norm((S.answers||[])[0] || ''))) || v;
@@ -1097,7 +1096,7 @@ function viewQuiz(){
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? 'nur ' : '') + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
     <div><p class="eyebrow">${ausDe ? 'Deutsch → Portugiesisch' : 'Portugiesisch → Deutsch'}</p><div class="word">${ausDe ? esc(v.de.join(', ')) + (v.p ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div><p class="muted">${ausDe ? 'Wie heißt das auf Portugiesisch?' : n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
-    <div class="bars" id="bars">${wahl ? `<div class="mitwahl">${bars}${wahl}</div><div class="err" id="wahlErr" role="alert"></div>` : bars}</div>
+    <div class="bars" id="bars">${wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="Sonderzeichen einfügen">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">Weiter</button>` : `<button class="btn" data-act="check">Prüfen</button>`}
@@ -1183,15 +1182,11 @@ function render(){
 function doCheck(){
   const inputs = [...document.querySelectorAll('#bars .bar')];
   const v = VOCAB.find(x => x.id === S.item.id), box = document.getElementById('wahl');
-  if(box && !box.value && inputs.some(i => i.value.trim())){ // Box vergessen: noch nicht werten, nur erinnern
-    document.getElementById('wahlErr').textContent = `Wähle rechts noch aus: ${FRAGEN.map(f => `„${f}“`).join(' oder ')}`;
-    box.focus(); return;
-  }
   S.answers = inputs.map(i=>i.value);
   S.wahl = box ? box.value : '';
   S.flags = evaluate(S.answers);
   S.correct = S.flags.every(Boolean) && wahlStimmt(v);
-  if(S.flags.every(Boolean) && !S.correct) S.hinweis = 'Die Übersetzung stimmt, nur die Auswahl rechts nicht.';
+  if(S.flags.every(Boolean) && !S.correct) S.hinweis = S.wahl ? 'Die Übersetzung stimmt, nur die Auswahl rechts nicht.' : 'Die Übersetzung stimmt, aber du hast rechts nichts ausgewählt.';
   applyResult(S.correct);
   if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
   S.checked = true; render();
