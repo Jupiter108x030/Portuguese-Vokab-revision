@@ -25,11 +25,12 @@ const FB_VERSION = '10.12.2';
    Jeder sichtbare Text steht als T('deutsch', 'englisch') direkt an seiner Stelle, neue Texte bitte genauso schreiben.
    Die Sprache steht im Konto (d.sprache) und gilt auf jedem Gerät. Zusätzlich merkt sich der Browser die letzte (pv_sprache),
    damit auch Anmeldung und Ladetext passen. Gespeicherte Daten benutzen immer die deutschen Namen (z. B. "Stufe 1"),
-   deshalb bleibt der Lernfortschritt beim Umschalten gleich. */
-let SPRACHE = 'de';
+   deshalb bleibt der Lernfortschritt beim Umschalten gleich.
+   Beim ersten Besuch ist die Anmeldeseite englisch, beim Registrieren wählt man die Sprache. Konten ohne gespeicherte Sprache sind deutsch. */
+let SPRACHE = 'en';
 const T = (de, en) => SPRACHE === 'en' ? en : de;
-function setzeSprache(s){
-  SPRACHE = s === 'en' ? 'en' : 'de'; save('pv_sprache', SPRACHE);
+function setzeSprache(s, merken = true){
+  SPRACHE = s === 'en' ? 'en' : 'de'; if(merken) save('pv_sprache', SPRACHE);
   document.documentElement.lang = SPRACHE;
   document.title = T('Portuguese Vokab', 'Portuguese Vocab');
 }
@@ -627,6 +628,10 @@ function topbar(){
     <button class="btn ghost small" data-act="logout">${T('Abmelden', 'Log out')}</button></div></div>`;
 }
 
+/* Auswahl Deutsch oder Englisch, beim Registrieren und unter „Konto“ */
+function sprachFeld(){
+  return `<div class="field"><h3>${T('Sprache', 'Language')}</h3><div class="tabs" role="tablist" aria-label="${T('Sprache', 'Language')}">${[['de', 'Deutsch', 'German'], ['en', 'Englisch', 'English']].map(([s, de, en]) => `<button class="tab" role="tab" type="button" data-act="sprache" data-sprache="${s}" aria-selected="${SPRACHE === s}">${T(de, en)}</button>`).join('')}</div></div>`;
+}
 function sexField(id, val){
   return `<div class="field"><label for="${id}">${T('Ich bin', 'I am')}</label><select class="bar" id="${id}" name="sex"><option value="m" ${val==='m'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${val==='f'?'selected':''}>${T('weiblich', 'female')}</option></select></div>`;
 }
@@ -640,6 +645,7 @@ function viewAuth(){
       <button class="tab" role="tab" aria-selected="${reg}" data-act="tab" data-tab="register">${T('Registrieren', 'Sign up')}</button>
     </div>
     <form id="authForm" class="bars" autocomplete="on" novalidate>
+      ${reg ? sprachFeld() : ''}
       ${reg ? `<div class="field"><label for="n">Name</label><input class="bar" id="n" name="name" autocomplete="nickname" placeholder="${T('So soll dich die Seite nennen', 'What the page should call you')}"></div>` : ''}
       <div class="field"><label for="e">${T('E-Mail-Adresse', 'Email address')}</label><input class="bar" id="e" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"></div>
       ${reg ? sexField('sex', 'm') : ''}
@@ -950,7 +956,7 @@ function viewAccount(){
   <div class="card">
     <h2>${T('Konto', 'Account')}</h2>
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd></dl>
-    <div class="field"><h3>${T('Sprache', 'Language')}</h3><div class="tabs" role="tablist" aria-label="${T('Sprache', 'Language')}">${[['de', 'Deutsch', 'German'], ['en', 'Englisch', 'English']].map(([s, de, en]) => `<button class="tab" role="tab" type="button" data-act="sprache" data-sprache="${s}" aria-selected="${SPRACHE === s}">${T(de, en)}</button>`).join('')}</div></div>
+    ${sprachFeld()}
     <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
     <p class="small muted">${T('Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.', 'This decides whether you learn “obrigado” (man) or “obrigada” (woman).')}</p></div>
     ${bildFeld()}
@@ -1122,6 +1128,15 @@ function doCheck(){
   if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
   S.checked = true; render();
 }
+/* Umschalten unter „Konto“ oder beim Registrieren (dann bleibt stehen, was schon im Formular getippt ist) */
+function waehleSprache(s){
+  const getippt = S.profile ? [] : [...document.querySelectorAll('#authForm input, #authForm select')].map(f => [f.id, f.value]);
+  setzeSprache(s); tonHinweis(''); S.err = '';
+  if(S.profile){ S.data.sprache = SPRACHE; persist(); }
+  render();
+  getippt.forEach(([id, wert]) => { document.getElementById(id).value = wert; });
+  $app.querySelector(`[data-sprache=${SPRACHE}]`).focus({ preventScroll:true });
+}
 async function logout(){
   zeitSpeichern();
   try{ await B.logout(); }catch(e){ console.error(e); }
@@ -1142,7 +1157,7 @@ $app.addEventListener('click', e => {
   else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
   else if(act==='logout') logout();
   else if(act==='account'){ S.view='account'; S.bildMenue=''; S.confirmDelete=false; S.err=''; render(); }
-  else if(act==='sprache'){ S.data.sprache = t.dataset.sprache; setzeSprache(S.data.sprache); tonHinweis(''); persist(); render(); $app.querySelector(`[data-sprache=${SPRACHE}]`).focus({ preventScroll:true }); }
+  else if(act==='sprache') waehleSprache(t.dataset.sprache);
   else if(act==='bildwahl') document.getElementById('bildDatei').click();
   else if(act==='bildmenue'){ S.bildMenue = t.dataset.menue; erneuereBildFeld('', '', S.bildMenue in FORMATE ? `[data-menue=${S.bildMenue}]` : undefined); }
   else if(act==='vorlage') erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`);
@@ -1261,7 +1276,7 @@ $app.addEventListener('submit', async e => {
 setInterval(() => { if(S.view === 'choice' && S.data && document.querySelector('.goldbar:disabled')) render(); }, 15000);
 
 /* ---------- Start ---------- */
-setzeSprache(load('pv_sprache'));
+setzeSprache(load('pv_sprache') || 'en', false);
 $app.firstElementChild.textContent = T('Lade …', 'Loading …');
 (async function init(){
   try{
