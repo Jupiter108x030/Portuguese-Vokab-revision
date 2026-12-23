@@ -111,7 +111,7 @@ const VOCAB_DATA = {
       { id: 701, pt: "quarto",            de: ["schlafzimmer", "zimmer"], g: "m" },
       { id: 702, pt: "cama",              de: ["bett"], g: "f" },
       { id: 703, pt: "almofada",          de: ["kissen"], g: "f" },
-      { id: 704, pt: "cobertor",          de: ["decke"], g: "m" },
+      { id: 704, pt: "cobertor",          de: ["bettdecke"], g: "m" },
       { id: 705, pt: "lençol",            de: ["bettlaken"], g: "m" },
       { id: 706, pt: "colchão",           de: ["matratze"], g: "m" },
       { id: 707, pt: "armário",           de: ["schrank"], g: "m" },
