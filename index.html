@@ -173,6 +173,17 @@ body.wischt{overflow-x:hidden}
 .actions{display:flex;flex-direction:column;gap:10px}
 
 .gen{font-family:var(--font-body,inherit);font-weight:600;font-size:.45em;color:var(--blue);margin-left:.35em;vertical-align:baseline}
+/* Lautsprecher zum Vorlesen, neben einem Wort (groß) oder in Listen (.klein) */
+.laut{appearance:none;flex:none;display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:2px solid var(--blue);border-radius:50%;background:#fff;color:var(--blue-dark);cursor:pointer;vertical-align:middle;transition:background .15s}
+.laut:hover{background:var(--blue-soft)}
+.laut.spricht{background:var(--blue);color:#fff}
+.laut svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.laut.klein{width:32px;height:32px;border-width:1.5px}
+.laut.klein svg{width:16px;height:16px}
+.mitlaut{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mitlaut>div{min-width:0}
+.tonhinweis{position:fixed;z-index:30;left:16px;right:16px;bottom:16px;max-width:568px;margin:0 auto;padding:12px 14px;border-radius:10px;background:var(--blue-dark);color:#fff;font-size:.9rem}
+.tonhinweis:empty{display:none}
 .zeichen{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
 .zeichen button{appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--blue-dark);border-radius:8px;min-width:0;height:40px;padding:0;font:600 1.05rem var(--font-body);cursor:pointer}
 .zeichen button:hover{background:var(--blue-soft)}
@@ -229,6 +240,7 @@ body.wischt{overflow-x:hidden}
 </style>
 
 </head><body><div class="wrap" id="app"><p class="muted">Lade …</p></div>
+<div class="tonhinweis" id="tonhinweis" role="status"></div>
 
 <script src="vokabeln.js"></script>
 <script>
@@ -314,6 +326,34 @@ const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?'maskulin':'femini
 const person = v => v.p ? ` <span class="gen person">${esc(v.p)}</span>` : ''; // nur Personalpronomen, z. B. 1. P. Sg.
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- Vorlesen ----------
+   Der Lautsprecher liest mit der Stimme des Geräts vor, auf europäischem Portugiesisch. Zum Testen vorerst nur für die Stufen in TON_STUFEN. */
+const TON_STUFEN = ['Stufe 1'];
+const TON_IDS = new Set(STUFEN.filter(st => TON_STUFEN.includes(st.name)).flatMap(st => st.vokabeln.map(v => v.id)));
+const laut = (v, klein) => TON_IDS.has(v.id) ? `<button type="button" class="laut${klein ? ' klein' : ''}" data-act="laut" data-id="${v.id}" aria-label="„${esc(ptOf(v))}“ vorlesen" title="Vorlesen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>` : '';
+const TON = window.speechSynthesis;
+if(TON) TON.getVoices(); // stößt das Laden der Stimmen an, manche Browser liefern sie erst beim zweiten Mal
+let tonAktuell = null, tonTimer = 0; // die laufende Ausgabe muss festgehalten werden, sonst bricht Chrome sie manchmal ab
+function tonHinweis(text){
+  const el = document.getElementById('tonhinweis'); el.textContent = text;
+  clearTimeout(tonTimer); if(text) tonTimer = setTimeout(() => { el.textContent = ''; }, 7000);
+}
+function vorlesen(v, knopf){
+  if(!TON || !window.SpeechSynthesisUtterance) return tonHinweis('Hier ist Vorlesen nicht möglich. Öffne die Seite direkt in einem Browser, zum Beispiel in Chrome.');
+  const stimmen = TON.getVoices(), sprache = s => s.lang.toLowerCase().replace('_', '-');
+  const stimme = stimmen.find(s => sprache(s) === 'pt-pt') || stimmen.find(s => sprache(s).startsWith('pt'));
+  if(stimmen.length && !stimme) return tonHinweis('Auf diesem Gerät fehlt eine portugiesische Stimme. Du kannst sie in den Einstellungen bei „Sprachausgabe“ installieren.');
+  tonHinweis(stimme && sprache(stimme) !== 'pt-pt' ? 'Dieses Gerät hat keine Stimme aus Portugal, du hörst eine andere portugiesische Aussprache.' : '');
+  if(TON.speaking || TON.pending) TON.cancel();
+  const u = tonAktuell = new SpeechSynthesisUtterance(ptOf(v));
+  u.lang = 'pt-PT'; if(stimme){ u.voice = stimme; u.lang = stimme.lang.replace('_', '-'); }
+  u.rate = 0.85; // etwas langsamer, damit man die Laute gut hört
+  document.querySelectorAll('.laut.spricht').forEach(b => b.classList.remove('spricht'));
+  u.onstart = () => { if(tonAktuell === u) knopf.classList.add('spricht'); };
+  u.onend = () => knopf.classList.remove('spricht');
+  u.onerror = e => { knopf.classList.remove('spricht'); if(!['canceled', 'interrupted'].includes(e.error)) tonHinweis('Das Vorlesen hat nicht geklappt. Versuch es noch einmal.'); };
+  TON.speak(u);
+}
 const norm = s => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
 const ohneAkzent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
@@ -997,8 +1037,8 @@ function viewProgress(){
   const levels = STUFEN.filter(st => st.vokabeln.length);
   const chips = (list, got, gold) => list.length
     ? `<div class="chips">${list.map(v => got
-        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} ${gold ? esc(v.de.join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small></span>`
-        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} <small>${STATUS_TEXT.neu}</small></span>`).join('')}</div>`
+        ? `<span class="chip got"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} ${gold ? esc(v.de.join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${STATUS_TEXT[eintrag(d, v.id).status]}</small> ${laut(v, true)}</span>`
+        : `<span class="chip miss"><b>${esc(ptOf(v))}</b>${gen(v)}${person(v)} <small>${STATUS_TEXT.neu}</small> ${laut(v, true)}</span>`).join('')}</div>`
     : `<p class="small muted">${got ? 'Hier ist noch nichts.' : 'Nichts mehr offen. Alles gelernt.'}</p>`;
   const sections = levels.map(st => {
     const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id)), gold = !!d.gold[STUFEN.indexOf(st)];
@@ -1091,11 +1131,12 @@ function viewQuiz(){
       ? `<div class="result ok">Richtig!${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
       : `<div class="result bad">Nicht ganz. Richtig wäre: ${mitFrage(ausDe ? esc(ptOf(wahlZiel(v))) + gen(v) : esc(v.de.join(', ')), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
   }
+  // Aus dem Deutschen gibt es den Lautsprecher erst nach dem Prüfen, vorher würde er die Lösung verraten
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(STUFEN[S.test.level].name) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? 'nur ' : '') + esc(STUFEN[activeLevel()].name) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">Beenden</button></div>
-    <div><p class="eyebrow">${ausDe ? 'Deutsch → Portugiesisch' : 'Portugiesisch → Deutsch'}</p><div class="word">${ausDe ? esc(v.de.join(', ')) + (v.p ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div><p class="muted">${ausDe ? 'Wie heißt das auf Portugiesisch?' : n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
+    <div><p class="eyebrow">${ausDe ? 'Deutsch → Portugiesisch' : 'Portugiesisch → Deutsch'}</p><div class="mitlaut"><div class="word">${ausDe ? esc(v.de.join(', ')) + (v.p ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(v)}</div><p class="muted">${ausDe ? 'Wie heißt das auf Portugiesisch?' : n === 1 ? 'Es gibt 1 Übersetzung.' : `Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`}</p></div>
     <div class="bars" id="bars">${wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="Sonderzeichen einfügen">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
@@ -1135,7 +1176,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>Nicht bestanden</h2><p class="muted">Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.</p></div>
-    <div class="result bad">${S.richtung === 'de' ? `${esc(v.de.join(', '))}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(v.de.join(', ')), v)}`}<small>Deine Antwort: ${esc([...S.answers, S.wahl].filter(a => a.trim()).join(', ') || 'leer')}</small></div>
+    <div class="result bad mitlaut"><div>${S.richtung === 'de' ? `${esc(v.de.join(', '))}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(v.de.join(', ')), v)}`}<small>Deine Antwort: ${esc([...S.answers, S.wahl].filter(a => a.trim()).join(', ') || 'leer')}</small></div>${laut(v)}</div>
     <p class="muted">${t.gold ? `${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.` : `Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">Fehler jetzt üben</button><button class="btn ghost" data-act="home">Zur Übersicht</button></div>
   </div>`;
@@ -1149,7 +1190,7 @@ function viewWrongs(){
   const items = ids.map(id => {
     const v = VOCAB.find(x=>x.id===id), s = eintrag(d, id).status === 'falsch1' ? 1 : 0;
     const pips = Array.from({length:NEEDED},(_,i)=>`<span class="pip ${i<s?'on':''}"></span>`).join('');
-    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}${person(v)}</div>${istGold(id) ? `<div class="small muted">${esc(v.de.join(', '))}</div>` : ''}</div>
+    return `<div class="item"><div><div class="pt">${esc(ptOf(v))}${gen(v)}${person(v)} ${laut(v, true)}</div>${istGold(id) ? `<div class="small muted">${esc(v.de.join(', '))}</div>` : ''}</div>
       <div class="pips" title="${s} von ${NEEDED} richtig in Folge">${pips}</div></div>`;
   }).join('');
   return `${topbar()}
@@ -1225,11 +1266,12 @@ $app.addEventListener('click', e => {
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
   else if(act==='progress'){ S.view='progress'; render(); }
   else if(act==='zeichen'){ const f = document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
+  else if(act==='laut') vorlesen(VOCAB.find(v => v.id === Number(t.dataset.id)), t);
   else if(act==='check') doCheck();
   else if(act==='next'){ S.answers=[]; pickNext(); }
 });
-/* Sonderzeichen-Tasten nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
-$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen]')) e.preventDefault(); });
+/* Sonderzeichen-Tasten und Lautsprecher nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
+$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut]')) e.preventDefault(); });
 $app.addEventListener('keydown', e => {
   if(e.target.id === 'wahl' && e.key === 'Enter' && e.target.value && !S.checked){ // Enter in der geschlossenen Box prüft
     let offen = false; try{ offen = e.target.matches(':open'); }catch(err){ /* älterer Browser */ }
