@@ -269,7 +269,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, saveErr:false };
+const S = { seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -279,7 +279,93 @@ function persist(){
   if(!S.profile) return;
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; render(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; zeigeBild(); render(); }
+
+/* ---------- HINTERGRUNDBILD (pro Konto, nur auf diesem Gerät) ----------
+   Gespeichert ist entweder ein eigenes Bild (data:-Adresse) oder der Name eines vorbereiteten, z. B. "vorlage:saturn-quer" oder "vorlage:schwarz".
+   Ein eigenes Bild wird verkleinert und nur im Speicher dieses Browsers abgelegt. Es wird nie hochgeladen und steht nicht in S.data,
+   deshalb muss man es auf jedem Gerät neu auswählen. Ohne Anmeldung ist es nicht zu sehen. */
+const BILD_SEITE = 1600;       // längste Seite in Pixeln
+const BILD_ZEICHEN = 1000000;  // so groß darf das gespeicherte Bild höchstens sein, der Browser hat nur wenige MB Platz
+const bildKey = id => 'pv_bild_' + id;
+const $bild = document.getElementById('hintergrund');
+const meinBild = () => S.profile ? load(bildKey(S.profile.id)) : null;
+/* Vorbereitete Bilder: im Ordner bilder/ je einmal hochkant (-hoch, Handy) und quer (-quer, PC), dazu kleine Fassungen für die Auswahl (-klein) */
+const VORLAGEN = { jupiter:'Jupiter', saturn:'Saturn', erde:'Erde' };
+const FORMATE = { handy:'hoch', pc:'quer' };
+const VORLAGE_RE = new RegExp(`^vorlage:((?:${Object.keys(VORLAGEN).join('|')})-(?:hoch|quer))$`);
+/* Adresse des Bildes. Leer bei Schwarz: Dann bleibt nur die schwarze Fläche */
+function bildAdresse(bild, klein){ const m = VORLAGE_RE.exec(bild); return m ? `bilder/${m[1]}${klein ? '-klein' : ''}.jpg` : bild.startsWith('data:image/') ? bild : ''; }
+function zeigeBild(){
+  const bild = meinBild();
+  const adresse = bild ? bildAdresse(bild) : '';
+  $bild.style.backgroundImage = adresse ? `url("${adresse}")` : '';
+  $bild.hidden = !bild;
+  document.body.classList.toggle('mitbild', !!bild);
+}
+function loescheBild(id){ delete mem[bildKey(id)]; try{ localStorage.removeItem(bildKey(id)); }catch(e){} }
+/* Liest die gewählte Datei und gibt sie verkleinert als JPEG zurück (data:-Adresse, die erlaubt die Schutzregel in index.html) */
+async function verkleinereBild(datei){
+  const roh = await new Promise((res, rej) => { const l = new FileReader(); l.onload = () => res(l.result); l.onerror = rej; l.readAsDataURL(datei); });
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = roh; });
+  let seite = BILD_SEITE;
+  for(;;){
+    const f = Math.min(1, seite/Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth*f)); c.height = Math.max(1, Math.round(img.naturalHeight*f));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    for(const q of [.82, .7, .55]){
+      const url = c.toDataURL('image/jpeg', q);
+      if(!url.startsWith('data:image/jpeg')) throw new Error('Bild nicht lesbar');
+      if(url.length <= BILD_ZEICHEN) return url;
+    }
+    seite *= .75;
+  }
+}
+/* S.bildMenue: '' = Galerie oder vorbereitet, 'format' = Handy oder PC, 'handy' / 'pc' = die Bilder zum Antippen */
+function vorlagenFeld(){
+  const m = S.bildMenue, art = FORMATE[m], jetzt = meinBild();
+  const kachel = (wert, name, bild) => `<button class="vorlage" type="button" data-act="vorlage" data-bild="${wert}" aria-pressed="${jetzt === wert}">${bild}<span>${name}</span></button>`;
+  return `<p class="small muted">Für welches Gerät soll das Bild passen?</p>
+      <div class="tabs" role="tablist" aria-label="Gerät"><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="handy" aria-selected="${m === 'handy'}">Handy</button><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="pc" aria-selected="${m === 'pc'}">PC</button></div>
+      ${art ? `<div class="vorlagen ${art}">${Object.entries(VORLAGEN).map(([k, name]) => kachel(`vorlage:${k}-${art}`, name, `<img src="bilder/${k}-${art}-klein.jpg" alt="">`)).join('')}${kachel('vorlage:schwarz', 'Schwarz', '<i></i>')}</div>
+      <p class="note">Planetenkarten, bearbeitet: Jupiter und Saturn von <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Erde: NASA Blue Marble.</p>` : ''}
+      <button class="btn ghost" type="button" data-act="bildmenue" data-menue="">Zurück zur Auswahl</button>`;
+}
+function bildFeld(info = '', err = ''){
+  const bild = meinBild(), adresse = bild ? bildAdresse(bild, true) : '';
+  return `<div class="field" id="bildFeld">
+      <h3>Hintergrundbild</h3>
+      ${S.bildMenue ? vorlagenFeld() : `<p class="small muted">Deine Auswahl gilt nur auf diesem Gerät. Eigene Bilder werden nicht hochgeladen.</p>
+      ${!bild ? '' : adresse ? `<img class="bildvorschau" src="${esc(adresse)}" alt="Dein Hintergrundbild">` : '<div class="bildvorschau" role="img" aria-label="Schwarzer Hintergrund"></div>'}
+      <input type="file" id="bildDatei" accept="image/*" hidden>
+      <button class="btn ghost" type="button" data-act="bildwahl">Bild aus der Galerie</button>
+      <button class="btn ghost" type="button" data-act="bildmenue" data-menue="format">Vorbereitete Hintergrundbilder</button>`}
+      ${bild ? '<button class="linkbtn" type="button" data-act="bildweg">Hintergrundbild entfernen</button>' : ''}
+      ${err ? `<div class="err" role="alert">${esc(err)}</div>` : ''}${info ? `<p class="small muted" role="status">${esc(info)}</p>` : ''}
+    </div>`;
+}
+/* Nur diesen Teil der Konto-Seite erneuern, damit z. B. ein halb getipptes Passwort stehen bleibt. fokus = Knopf, der danach ausgewählt ist */
+function erneuereBildFeld(info, err, fokus = S.bildMenue ? '.tab' : '[data-act=bildwahl]'){
+  const el = document.getElementById('bildFeld'); if(!el) return;
+  el.outerHTML = bildFeld(info, err);
+  document.getElementById('bildFeld').querySelector(fokus).focus({ preventScroll:true });
+}
+/* Merkt sich das Bild auf diesem Gerät und zeigt es sofort. Gibt einen Hinweis zurück, wenn der Browser es nicht dauerhaft speichern konnte */
+function merkeBild(bild){
+  const key = bildKey(S.profile.id);
+  loescheBild(S.profile.id); save(key, bild); zeigeBild();
+  let bleibt = false; try{ bleibt = localStorage.getItem(key) !== null; }catch(e){}
+  return bleibt ? '' : 'Das Bild konnte nicht gespeichert werden und ist nach dem Schließen der Seite wieder weg.';
+}
+async function nimmBild(datei){
+  const id = S.profile.id, knopf = $app.querySelector('[data-act=bildwahl]');
+  knopf.disabled = true; knopf.textContent = 'Bild wird geladen …';
+  let bild;
+  try{ bild = await verkleinereBild(datei); }
+  catch(e){ console.error(e); erneuereBildFeld('', 'Dieses Bild kann die Seite nicht öffnen. Nimm ein anderes, zum Beispiel ein JPG oder PNG.'); return; }
+  if(!S.profile || S.profile.id !== id) return; // inzwischen abgemeldet
+  erneuereBildFeld(merkeBild(bild));
+}
 
 /* ---------- LERNZEIT (pro Konto) ----------
    d.lernzeit = gesamte Lernzeit in Millisekunden (Anzeige unter "Konto").
@@ -824,6 +910,7 @@ function viewAccount(){
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>E-Mail</dt><dd>${esc(S.profile.email)}</dd><dt>Gesamte Lernzeit</dt><dd>${lernzeitText(S.data.lernzeit)}</dd></dl>
     <div class="field"><label for="sexSel">Ich bin</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>männlich</option><option value="f" ${S.data.sex==='f'?'selected':''}>weiblich</option></select>
     <p class="small muted">Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.</p></div>
+    ${bildFeld()}
     <p class="note">Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.</p>
     <div class="danger-zone">
       <h3>Konto löschen</h3>
@@ -995,7 +1082,7 @@ function doCheck(){
 async function logout(){
   zeitSpeichern();
   try{ await B.logout(); }catch(e){ console.error(e); }
-  S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.info = ''; render();
+  S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.info = ''; zeigeBild(); render();
 }
 $app.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if(!t) return;
@@ -1011,7 +1098,11 @@ $app.addEventListener('click', e => {
   else if(act==='forgot'){ S.view='forgot'; S.err=''; S.info=''; render(); }
   else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
   else if(act==='logout') logout();
-  else if(act==='account'){ S.view='account'; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='account'){ S.view='account'; S.bildMenue=''; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='bildwahl') document.getElementById('bildDatei').click();
+  else if(act==='bildmenue'){ S.bildMenue = t.dataset.menue; erneuereBildFeld('', '', S.bildMenue in FORMATE ? `[data-menue=${S.bildMenue}]` : undefined); }
+  else if(act==='vorlage') erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`);
+  else if(act==='bildweg'){ loescheBild(S.profile.id); zeigeBild(); erneuereBildFeld(); }
   else if(act==='feedback'){ S.view='feedback'; S.info=''; render(); document.getElementById('fb').focus(); }
   else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
   else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
@@ -1061,6 +1152,7 @@ function setBusy(on){ S.busy = on; document.querySelectorAll('form button[type=s
 function showErr(id, text){ S.err = text; const el = document.getElementById(id); if(el) el.textContent = text; }
 $app.addEventListener('change', e => {
   if(e.target.id === 'sexSel'){ S.data.sex = e.target.value === 'f' ? 'f' : 'm'; persist(); }
+  if(e.target.id === 'bildDatei' && e.target.files[0]) nimmBild(e.target.files[0]);
 });
 $app.addEventListener('submit', async e => {
   e.preventDefault();
@@ -1109,9 +1201,9 @@ $app.addEventListener('submit', async e => {
     if(!pw) return showErr('deleteErr', 'Gib dein Passwort zur Bestätigung ein.');
     setBusy(true);
     try{
-      await B.remove(S.profile.id, pw);
+      await B.remove(S.profile.id, pw); loescheBild(S.profile.id);
       S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.confirmDelete = false; S.busy = false;
-      S.info = ''; render();
+      S.info = ''; zeigeBild(); render();
       const el = document.getElementById('authErr'); if(el){ el.style.color = 'var(--ok)'; el.textContent = 'Dein Konto wurde gelöscht.'; }
     }catch(err){
       setBusy(false);
