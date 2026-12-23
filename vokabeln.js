@@ -1,4 +1,4 @@
-// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 13 bis 20 sind noch leer. Ausnahme Stufe 12: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
+// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 14 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -6,8 +6,8 @@
 // en = englische Übersetzungen, wenn unter „Konto“ Englisch gewählt ist. Jede ist ein eigenes Pflichtfeld, wie bei de.
 //      Steht "a|b" in einem Eintrag, wird a angezeigt und b zählt im selben Feld auch als richtig (z. B. britisch/amerikanisch). Fehlt en, gilt de.
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
-// Stufe 12: Jeder Eintrag ist eine Endung im Präsens. gruppe = Verben auf -ar, -er oder -ir, person = 0 eu, 1 tu, 2 ele/ela/você, 3 nós, 4 eles/elas/vocês,
-//      de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
+// Stufe 12 (Einzahl) und 13 (Mehrzahl): Jeder Eintrag ist die Endung im Präsens für genau ein Pronomen. gruppe = Verben auf -ar, -er oder -ir,
+//      pron = Pronomen, de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
 const VOCAB_DATA = {
   stufen: [
     { name: "Stufe 1", vokabeln: [
@@ -198,23 +198,39 @@ const VOCAB_DATA = {
       { id: 1115, pt: "precisar",           de: ["brauchen"], en: ["to need"] }
     ] },
     { name: "Stufe 12", vokabeln: [
-      { id: 1201, pt: "eu (-ar)",               de: ["-o"], gruppe: "ar", person: 0 },
-      { id: 1202, pt: "tu (-ar)",               de: ["-as"], gruppe: "ar", person: 1 },
-      { id: 1203, pt: "ele/ela/você (-ar)",     de: ["-a"], gruppe: "ar", person: 2 },
-      { id: 1204, pt: "nós (-ar)",              de: ["-amos"], gruppe: "ar", person: 3 },
-      { id: 1205, pt: "eles/elas/vocês (-ar)",  de: ["-am"], gruppe: "ar", person: 4 },
-      { id: 1206, pt: "eu (-er)",               de: ["-o"], gruppe: "er", person: 0 },
-      { id: 1207, pt: "tu (-er)",               de: ["-es"], gruppe: "er", person: 1 },
-      { id: 1208, pt: "ele/ela/você (-er)",     de: ["-e"], gruppe: "er", person: 2 },
-      { id: 1209, pt: "nós (-er)",              de: ["-emos"], gruppe: "er", person: 3 },
-      { id: 1210, pt: "eles/elas/vocês (-er)",  de: ["-em"], gruppe: "er", person: 4 },
-      { id: 1211, pt: "eu (-ir)",               de: ["-o"], gruppe: "ir", person: 0 },
-      { id: 1212, pt: "tu (-ir)",               de: ["-es"], gruppe: "ir", person: 1 },
-      { id: 1213, pt: "ele/ela/você (-ir)",     de: ["-e"], gruppe: "ir", person: 2 },
-      { id: 1214, pt: "nós (-ir)",              de: ["-imos"], gruppe: "ir", person: 3 },
-      { id: 1215, pt: "eles/elas/vocês (-ir)",  de: ["-em"], gruppe: "ir", person: 4 }
+      { id: 1201, pt: "eu (-ar)",     de: ["-o"],    gruppe: "ar", pron: "eu" },
+      { id: 1202, pt: "tu (-ar)",     de: ["-as"],   gruppe: "ar", pron: "tu" },
+      { id: 1203, pt: "ele (-ar)",    de: ["-a"],    gruppe: "ar", pron: "ele" },
+      { id: 1204, pt: "ela (-ar)",    de: ["-a"],    gruppe: "ar", pron: "ela" },
+      { id: 1205, pt: "você (-ar)",   de: ["-a"],    gruppe: "ar", pron: "você" },
+      { id: 1206, pt: "eu (-er)",     de: ["-o"],    gruppe: "er", pron: "eu" },
+      { id: 1207, pt: "tu (-er)",     de: ["-es"],   gruppe: "er", pron: "tu" },
+      { id: 1208, pt: "ele (-er)",    de: ["-e"],    gruppe: "er", pron: "ele" },
+      { id: 1209, pt: "ela (-er)",    de: ["-e"],    gruppe: "er", pron: "ela" },
+      { id: 1210, pt: "você (-er)",   de: ["-e"],    gruppe: "er", pron: "você" },
+      { id: 1211, pt: "eu (-ir)",     de: ["-o"],    gruppe: "ir", pron: "eu" },
+      { id: 1212, pt: "tu (-ir)",     de: ["-es"],   gruppe: "ir", pron: "tu" },
+      { id: 1213, pt: "ele (-ir)",    de: ["-e"],    gruppe: "ir", pron: "ele" },
+      { id: 1214, pt: "ela (-ir)",    de: ["-e"],    gruppe: "ir", pron: "ela" },
+      { id: 1215, pt: "você (-ir)",   de: ["-e"],    gruppe: "ir", pron: "você" }
     ] },
-    { name: "Stufe 13", vokabeln: [] },
+    { name: "Stufe 13", vokabeln: [
+      { id: 1301, pt: "nós (-ar)",    de: ["-amos"], gruppe: "ar", pron: "nós" },
+      { id: 1302, pt: "vós (-ar)",    de: ["-ais"],  gruppe: "ar", pron: "vós" },
+      { id: 1303, pt: "eles (-ar)",   de: ["-am"],   gruppe: "ar", pron: "eles" },
+      { id: 1304, pt: "elas (-ar)",   de: ["-am"],   gruppe: "ar", pron: "elas" },
+      { id: 1305, pt: "vocês (-ar)",  de: ["-am"],   gruppe: "ar", pron: "vocês" },
+      { id: 1306, pt: "nós (-er)",    de: ["-emos"], gruppe: "er", pron: "nós" },
+      { id: 1307, pt: "vós (-er)",    de: ["-eis"],  gruppe: "er", pron: "vós" },
+      { id: 1308, pt: "eles (-er)",   de: ["-em"],   gruppe: "er", pron: "eles" },
+      { id: 1309, pt: "elas (-er)",   de: ["-em"],   gruppe: "er", pron: "elas" },
+      { id: 1310, pt: "vocês (-er)",  de: ["-em"],   gruppe: "er", pron: "vocês" },
+      { id: 1311, pt: "nós (-ir)",    de: ["-imos"], gruppe: "ir", pron: "nós" },
+      { id: 1312, pt: "vós (-ir)",    de: ["-is"],   gruppe: "ir", pron: "vós" },
+      { id: 1313, pt: "eles (-ir)",   de: ["-em"],   gruppe: "ir", pron: "eles" },
+      { id: 1314, pt: "elas (-ir)",   de: ["-em"],   gruppe: "ir", pron: "elas" },
+      { id: 1315, pt: "vocês (-ir)",  de: ["-em"],   gruppe: "ir", pron: "vocês" }
+    ] },
     { name: "Stufe 14", vokabeln: [] },
     { name: "Stufe 15", vokabeln: [] },
     { name: "Stufe 16", vokabeln: [] },
@@ -223,7 +239,7 @@ const VOCAB_DATA = {
     { name: "Stufe 19", vokabeln: [] },
     { name: "Stufe 20", vokabeln: [] }
   ],
-  // Verben für die Endungen der Stufe 12. Nur Verben, die im Präsens ganz regelmäßig sind.
+  // Verben für die Endungen der Stufen 12 und 13. Nur Verben, die im Präsens ganz regelmäßig sind.
   // formen = deutsche Formen für ich, du, er/sie, wir, ihr, sie. en = englisches Verb ohne „to“.
   verben: [
     { pt: "falar", de: "sprechen", en: "speak", formen: ["spreche", "sprichst", "spricht", "sprechen", "sprecht", "sprechen"] },

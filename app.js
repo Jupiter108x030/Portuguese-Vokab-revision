@@ -65,34 +65,31 @@ const satzPt = (s, v) => esc(s.pt).replace(SATZ_RE, (wort, vokabel) => {
   return x === v ? `<b>${esc(neu)}</b>` : esc(neu);
 });
 const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispielsatz', 'Example sentence')}</p><p class="satzpt" lang="pt">${satzPt(s, v)}</p><p class="muted">${esc(T(s.de, s.en))}</p></div>` : '';
-/* ---------- VERB-ENDUNGEN (Stufe 12, Einträge mit „gruppe“ in vokabeln.js) ----------
+/* ---------- VERB-ENDUNGEN (Stufe 12 Einzahl, Stufe 13 Mehrzahl, Einträge mit „gruppe“ in vokabeln.js) ----------
    Abgefragt wird die Endung im Präsens, z. B. „nós fal…“ → „amos“. Abstände, Fehler-Speicher und Tests gelten wie bei Vokabeln.
-   Verb und Pronomen werden bei jeder Frage neu ausgelost, damit man die Regel lernt und nicht einzelne Wörter. Es gibt nur diese eine Abfragerichtung. */
+   Jedes Pronomen ist mit jeder Gruppe (-ar, -er, -ir) ein eigener Eintrag. Das Verb wird bei jeder Frage neu ausgelost, damit man die Regel lernt und nicht einzelne Wörter. Es gibt nur diese eine Abfragerichtung. */
 const VERBEN = (typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.verben) || [];
-/* Pronomen je Person: [portugiesisch, deutsch, englisch, Nummer der deutschen Form] */
-const PRONOMEN = [
-  [['eu', 'ich', 'I', 0]],
-  [['tu', 'du', 'you', 1]],
-  [['ele', 'er', 'he', 2], ['ela', 'sie', 'she', 2], ['você', 'du', 'you', 1]],
-  [['nós', 'wir', 'we', 3]],
-  [['eles', 'sie', 'they', 5], ['elas', 'sie', 'they', 5], ['vocês', 'ihr', 'you', 4]]
-];
+/* Pronomen: [deutsch, englisch, Nummer der deutschen Form] */
+const PRONOMEN = {
+  eu:['ich', 'I', 0], tu:['du', 'you', 1], ele:['er', 'he', 2], ela:['sie', 'she', 2], 'você':['du', 'you', 1],
+  'nós':['wir', 'we', 3], 'vós':['ihr', 'you', 4], eles:['sie', 'they', 5], elas:['sie', 'they', 5], 'vocês':['ihr', 'you', 4]
+};
 const endungVon = v => v.de[0].slice(1); // ohne den Strich
 const zufall = liste => liste[Math.floor(Math.random() * liste.length)];
 function waehleForm(v){ // möglichst nicht zweimal hintereinander dasselbe Verb
   const passend = VERBEN.filter(x => x.pt.endsWith(v.gruppe)), andere = passend.filter(x => !S.form || x !== S.form.verb);
-  const verb = zufall(andere.length ? andere : passend), [pron, de, en, nr] = zufall(PRONOMEN[v.person]);
+  const verb = zufall(andere.length ? andere : passend), [de, en, nr] = PRONOMEN[v.pron];
   const stamm = verb.pt.slice(0, -2), enForm = ['he', 'she'].includes(en) ? verb.en + (verb.en.endsWith('s') ? 'es' : 's') : verb.en;
-  return { verb, pron, stamm, form:stamm + endungVon(v), sinn:T(`${de} ${verb.formen[nr]}`, `${en} ${enForm}`) };
+  return { verb, pron:v.pron, stamm, form:stamm + endungVon(v), sinn:T(`${de} ${verb.formen[nr]}`, `${en} ${enForm}`) };
 }
 /* Richtig ist die Endung allein, auch mit Strich, oder die ganze Form */
 function endungStimmt(answer, v){
   const n = norm(answer).replace(/^[-–…]\s*/, ''), f = S.form;
   return [endungVon(v), f.form, `${f.pron} ${f.form}`].includes(n);
 }
-/* Nach dem Prüfen: alle Formen des Verbs, die gefragte ist hervorgehoben */
-const formenFeld = v => `<div class="satz"><p class="eyebrow">${T('Alle Formen von', 'All forms of')} <span lang="pt">${esc(S.form.verb.pt)}</span></p><table class="formen" lang="pt">${VOCAB.filter(x => x.gruppe === v.gruppe).map(x =>
-  `<tr${x === v ? ' class="dran"' : ''}><td>${PRONOMEN[x.person].map(p => p[0]).join(', ')}</td><td>${esc(S.form.stamm)}<b>${esc(endungVon(x))}</b></td></tr>`).join('')}</table></div>`;
+/* Nach dem Prüfen: die Formen des Verbs aus dieser Stufe (Einzahl oder Mehrzahl), die gefragte ist hervorgehoben */
+const formenFeld = v => `<div class="satz"><p class="eyebrow">${T(v.id < 1300 ? 'Einzahl von' : 'Mehrzahl von', v.id < 1300 ? 'Singular of' : 'Plural of')} <span lang="pt">${esc(S.form.verb.pt)}</span></p><table class="formen" lang="pt">${STUFEN.find(st => st.vokabeln.includes(v)).vokabeln.filter(x => x.gruppe === v.gruppe).map(x =>
+  `<tr${x === v ? ' class="dran"' : ''}><td>${esc(x.pron)}</td><td>${esc(S.form.stamm)}<b>${esc(endungVon(x))}</b></td></tr>`).join('')}</table></div>`;
 /* „Vokabel“ oder „Endung“ in Texten zu einer Stufe */
 const nomen = (st, mehrere) => st.vokabeln.some(v => v.gruppe) ? mehrere ? T('Endungen', 'endings') : T('Endung', 'ending') : mehrere ? T('Vokabeln', 'words') : T('Vokabel', 'word');
 const nomenVon = v => nomen({ vokabeln:[v] });
@@ -1158,7 +1155,7 @@ async function sendFeedback(nachricht, kontakt){
   finally{ clearTimeout(uhr); }
 }
 
-/* „Noch 5 neue Vokabeln.“ In Stufe 12 können noch neue Endungen und ältere neue Vokabeln offen sein, deshalb dort allgemein „neue Aufgaben“ */
+/* „Noch 5 neue Vokabeln.“ In Stufe 12 und 13 können noch neue Endungen und ältere neue Vokabeln offen sein, deshalb dort allgemein „neue Aufgaben“ */
 const neuText = n => scopeVocab().some(v => v.gruppe && istNeu(data(), v.id))
   ? T(`Noch ${n} neue ${n === 1 ? 'Aufgabe' : 'Aufgaben'}.`, `${n} new ${n === 1 ? 'question' : 'questions'} left.`)
   : T(`Noch ${n} neue ${n === 1 ? 'Vokabel' : 'Vokabeln'}.`, `${n} new ${n === 1 ? 'word' : 'words'} left.`);
