@@ -304,15 +304,22 @@ function tagesserie(d){
      d.flammenkauf["2026-12-24"] = so viele Rettungsflammen wurden an diesem Tag gekauft
      d.flammenkosten["2026-12-24"] = so viele Pastéis wurden an diesem Tag dafür bezahlt
      d.kaeufe["lissabon"]        = Preis, der für dieses Hintergrundbild bezahlt wurde (gilt für Handy und PC)
+     d.kaeufe["stufe11"]         = Preis, der für diese Stufe bezahlt wurde (siehe STUFEN_PREIS)
+     d.stufenfrei                = so viele Tests waren schon bestanden, als die Stufen-Preise dazukamen. Was damit schon erreicht war, bleibt ohne Bezahlen offen
    Das Guthaben wird immer neu berechnet: alles Verdiente minus alles Ausgegebene. */
 const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5;
 /* Neue Preise gelten nur für neue Käufe. Käufe ohne Eintrag in d.flammenkosten stammen aus der Zeit, als eine Flamme FLAMME_PREIS_FRUEHER kostete */
 const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { lissabon:40, azulejo:70 };
+/* Diese Stufen kosten einmal Pastéis, zusätzlich zum Test der Stufe davor. index zählt ab 0 (10 = Stufe 11).
+   Ist es die erste Stufe einer Seite der Übersicht, kommt man ohne Bezahlen auch nicht auf diese Seite */
+const STUFEN_PREIS = { stufe11:{ index:10, preis:15 }, stufe15:{ index:14, preis:20 } };
+const stufenWare = i => Object.keys(STUFEN_PREIS).find(w => STUFEN_PREIS[w].index === i);
+const stufeBezahlt = (d, i) => { const w = stufenWare(i); return !w || !!d.kaeufe[w] || d.stufenfrei >= i || d.passed > i; };
 function baueKasse(d){
   const zahl = x => Math.max(0, Math.floor(Number(x)) || 0), flammenkauf = {}, flammenkosten = {}, kaeufe = {};
   Object.entries(d.flammenkauf || {}).forEach(([tag, n]) => { if(TAG_RE.test(tag) && zahl(n)){ flammenkauf[tag] = zahl(n); flammenkosten[tag] = zahl((d.flammenkosten || {})[tag]) || zahl(n) * FLAMME_PREIS_FRUEHER; } });
-  Object.keys(BILD_PREIS).forEach(k => { if(zahl((d.kaeufe || {})[k])) kaeufe[k] = zahl(d.kaeufe[k]); });
-  return { richtigFolge:zahl(d.richtigFolge), folgePasteis:zahl(d.folgePasteis), flammenkauf, flammenkosten, kaeufe };
+  [...Object.keys(BILD_PREIS), ...Object.keys(STUFEN_PREIS)].forEach(k => { if(zahl((d.kaeufe || {})[k])) kaeufe[k] = zahl(d.kaeufe[k]); });
+  return { richtigFolge:zahl(d.richtigFolge), folgePasteis:zahl(d.folgePasteis), flammenkauf, flammenkosten, kaeufe, stufenfrei:zahl(d.stufenfrei ?? d.passed) };
 }
 const summe = o => Object.values(o).reduce((a, b) => a + b, 0);
 const pasteisVerdient = d => d.folgePasteis + Math.floor((d.right + d.miss) / PASTEL_FRAGEN) + PASTEL_SILBER * d.passed + PASTEL_GOLD * Object.keys(d.gold).length;
@@ -330,12 +337,13 @@ function zaehlePasteis(d, correct){
   if(fragen % PASTEL_FRAGEN === 0) neu.push([1, T(`${fragen} Fragen beantwortet`, `${fragen} questions answered`)]);
   return neu;
 }
-/* Was gekauft werden kann: 'flamme' oder ein Name aus BILD_PREIS. kaufSperre sagt, warum es gerade nicht geht ('' = geht) */
-const preisVon = ware => ware === 'flamme' ? FLAMME_PREIS : BILD_PREIS[ware];
+/* Was gekauft werden kann: 'flamme' oder ein Name aus STUFEN_PREIS oder BILD_PREIS. kaufSperre sagt, warum es gerade nicht geht ('' = geht) */
+const preisVon = ware => ware === 'flamme' ? FLAMME_PREIS : STUFEN_PREIS[ware] ? STUFEN_PREIS[ware].preis : BILD_PREIS[ware];
 function kaufSperre(d, ware){
-  const { flammen, rekord } = tagesserie(d), fehlt = preisVon(ware) - pasteis(d);
+  const { flammen, rekord } = tagesserie(d), fehlt = preisVon(ware) - pasteis(d), st = STUFEN_PREIS[ware];
+  if(st && d.passed < st.index - 1) return T(`Du musst zuerst Stufe ${st.index} erreichen.`, `You need to reach level ${st.index} first.`);
   if(ware === 'flamme' && flammen >= FLAMMEN_MAX) return T(`Du hast schon ${FLAMMEN_MAX} Rettungsflammen, mehr passen nicht auf Lager.`, `You already have ${FLAMMEN_MAX} rescue flames, that is the maximum.`);
-  if(ware !== 'flamme' && rekord < VORLAGE_TAGE[ware]) return T(`Du brauchst zuerst eine Tagesserie von ${VORLAGE_TAGE[ware]} Tagen. Deine längste: ${rekord}.`, `You need a ${VORLAGE_TAGE[ware]}-day streak first. Your longest: ${rekord}.`);
+  if(BILD_PREIS[ware] && rekord < VORLAGE_TAGE[ware]) return T(`Du brauchst zuerst eine Tagesserie von ${VORLAGE_TAGE[ware]} Tagen. Deine längste: ${rekord}.`, `You need a ${VORLAGE_TAGE[ware]}-day streak first. Your longest: ${rekord}.`);
   return fehlt > 0 ? T(`Dir fehlen noch ${pastelText(fehlt)}.`, `You need ${pastelText(fehlt)} more.`) : '';
 }
 function kaufe(ware){
@@ -343,6 +351,7 @@ function kaufe(ware){
   if(!preisVon(ware) || d.kaeufe[ware] || kaufSperre(d, ware)) return false;
   if(ware === 'flamme'){ const tag = heutigerTag(); d.flammenkauf[tag] = (d.flammenkauf[tag] || 0) + 1; d.flammenkosten[tag] = (d.flammenkosten[tag] || 0) + FLAMME_PREIS; }
   else d.kaeufe[ware] = preisVon(ware);
+  checkAufstieg(d); // eine bezahlte Stufe geht sofort auf
   persist(); return true;
 }
 /* ---------- ABZEICHEN (pro Nutzer, nur unter „Konto“ zu sehen) ----------
@@ -368,7 +377,7 @@ const ABZEICHEN = [
   { farbe:'silber', bild:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', name:['Silber ohne Kratzer', 'Not a scratch'], info:['Einen Silber-Test ohne Fehler bestanden', 'Passed a silver test without a mistake'], da:d => !!d.ohneFehler.silber },
   { farbe:'gold', bild:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.900-.8z"/>', name:['Pures Gold', 'Pure gold'], info:['Einen Gold-Test ohne Fehler bestanden', 'Passed a gold test without a mistake'], da:d => !!d.ohneFehler.gold },
   { farbe:'gold', bild:'<path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5h-3c0 3 1 4.5 3.300 5M16.5 5.5h3c0 3-1 4.5-3.300 5M12 14v4M8 20h8M9.5 20c0-1.300 1-2 2.5-2s2.5.7 2.5 2"/>', name:['Goldrausch', 'Gold rush'], info:['Den ersten Gold-Test bestanden', 'Passed your first gold test'], da:d => Object.keys(d.gold).length > 0 },
-  { farbe:'blau', bild:'<path d="M3 15.5h18l-2.5 4.5h-13zM11.5 15.5V3M11.5 4c4 1.5 6 4.5 6.5 8.5h-6.5M9 6.5c-.5 2.5-1.800 4.5-4 6h4z"/>', name:['Auf zu neuen Ufern', 'On to new shores'], info:['Stufe 11 erreicht', 'Reached level 11'], da:d => STUFE_ELF > 0 && d.passed >= STUFE_ELF },
+  { farbe:'blau', bild:'<path d="M3 15.5h18l-2.5 4.5h-13zM11.5 15.5V3M11.5 4c4 1.5 6 4.5 6.5 8.5h-6.5M9 6.5c-.5 2.5-1.800 4.5-4 6h4z"/>', name:['Auf zu neuen Ufern', 'On to new shores'], info:['Stufe 11 erreicht', 'Reached level 11'], da:d => STUFE_ELF > 0 && d.passed >= STUFE_ELF && stufeBezahlt(d, STUFE_ELF) },
   { farbe:'bunt', bild:'<path d="M3.5 5h17v14h-17zM4 16.5l5-5.5 4 4.5 2.5-2.5 4.5 4.5"/><circle cx="15.5" cy="9" r="1.5"/>', name:['Voll im Bilde', 'The full picture'], info:['Alle Hintergrundbilder und eigene Bilder freigeschaltet', 'Unlocked all background pictures and your own pictures'], da:alleBilderFrei },
   /* Das letzte gibt es nur, wenn man ALLE anderen hat. Neue Abzeichen oben einfügen, dann zählen sie hier automatisch mit */
   { farbe:'krone', bild:'<path d="M4 17.5L3 7.5l5 4 4-7 4 7 5-4-1 10zM4.5 20.5h15"/>', name:['Die Krönung', 'Crowning glory'], info:['Alle anderen Abzeichen geschafft', 'Earned all the other badges'], da:d => ABZEICHEN.every(a => a.farbe === 'krone' || a.da(d)) }
@@ -662,8 +671,11 @@ function lernzeitText(ms){ const min = Math.floor(ms / 60000), h = Math.floor(mi
 /* Gekonnt = richtig beantwortet und nicht im Fehler-Speicher (zählt genauso wie der Ring um die Stufe) */
 const knownIn = (st, d) => (d.stufen[st.name] || []).filter(e => e.status.startsWith('richtig')).length;
 /* AUFSTIEG: d.passed = Anzahl bestandener Stufentests, d.level = erreichte Stufe (0 = Stufe 1).
-   Eine bestandene Stufe bleibt bestanden. Ist die nächste Stufe noch leer, bleibt man, bis sie Vokabeln hat. */
-function checkAufstieg(d){ d.level = Math.max(0, Math.min(d.passed, STUFEN.filter(st => st.vokabeln.length).length - 1)); }
+   Eine bestandene Stufe bleibt bestanden. Ist die nächste Stufe noch leer, bleibt man, bis sie Vokabeln hat.
+   Kostet sie Pastéis, bleibt man, bis sie bezahlt ist. */
+function checkAufstieg(d){ d.level = Math.max(0, Math.min(d.passed, STUFEN.filter(st => st.vokabeln.length).length - 1) - (wartetAufKauf(d) ? 1 : 0)); }
+/* Die Stufe, die als Nächstes dran wäre, aber noch nicht bezahlt ist: ihr Name in STUFEN_PREIS, sonst '' */
+const wartetAufKauf = d => STUFEN[d.passed] && STUFEN[d.passed].vokabeln.length && !stufeBezahlt(d, d.passed) ? stufenWare(d.passed) : '';
 /* Der Test ist nur frei, wenn der Ring um die erreichte Stufe ganz voll ist */
 function testReady(d){ const st = STUFEN[d.level]; return d.passed <= d.level && st.vokabeln.length > 0 && knownIn(st, d) === st.vokabeln.length; }
 const vocabUpTo = level => STUFEN.slice(0, level + 1).flatMap(st => st.vokabeln);
@@ -947,10 +959,10 @@ function ringSvg(filled){
 function pathNode(i, d){
   const st = STUFEN[i], n = i + 1;
   const rightN = knownIn(st, d);
-  const empty = !st.vokabeln.length, silver = i < d.passed && !empty, fade = silver && S.fade === i, gold = silver && !!d.gold[i];
+  const empty = !st.vokabeln.length, silver = i < d.passed && !empty, fade = silver && S.fade === i, gold = silver && !!d.gold[i], kaufbar = wartetAufKauf(d) && i === d.passed;
   const state = gold ? 'gold' + (fade ? ' vergoldet' : '') : silver ? 'silber' + (fade ? ' verblasst' : '') : empty || i > d.level ? 'gesperrt' : 'aktuell';
-  const label = gold ? 'Gold' : silver ? T('Silber, Test bestanden', 'Silver, test passed') : empty ? T('noch leer', 'still empty') : i > d.level ? T('noch nicht erreicht', 'not reached yet') : T(`${rightN} von ${SEGMENTE} richtig, einzeln übbar ab Silber`, `${rightN} of ${SEGMENTE} right, can be practised separately from silver on`);
-  return `<button class="node ${state}" type="button" ${!silver ? 'disabled' : /* nur silberne und goldene Stufen sind anklickbar */ `data-act="learnlevel" data-level="${i}"`} title="${esc(stufenName(st))}: ${label}" aria-label="${esc(stufenName(st))}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
+  const label = gold ? 'Gold' : silver ? T('Silber, Test bestanden', 'Silver, test passed') : empty ? T('noch leer', 'still empty') : kaufbar ? T(`für ${pastelText(preisVon(stufenWare(i)))} freischalten`, `unlock for ${pastelText(preisVon(stufenWare(i)))}`) : i > d.level ? T('noch nicht erreicht', 'not reached yet') : T(`${rightN} von ${SEGMENTE} richtig, einzeln übbar ab Silber`, `${rightN} of ${SEGMENTE} right, can be practised separately from silver on`);
+  return `<button class="node ${state}" type="button" ${kaufbar ? 'data-act="pasteis"' : !silver ? 'disabled' : /* nur silberne und goldene Stufen sind anklickbar */ `data-act="learnlevel" data-level="${i}"`} title="${esc(stufenName(st))}: ${label}" aria-label="${esc(stufenName(st))}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
 }
 /* ---------- Bildchen aus Portugal um die Stufen ----------
    Jedes Bildchen ist ein Umriss auf einer Fläche von 48 × 48. Klasse l = nur Linie, p = ausgefüllter Punkt. */
@@ -1050,14 +1062,22 @@ document.addEventListener('pointerover', e => {
 document.documentElement.addEventListener('mouseleave', infoWeg);
 document.addEventListener('keydown', e => { if(e.key === 'Escape') infoWeg(); });
 /* ---------- Seiten der Übersicht ----------
-   Seite 0 = Stufe 1–10, Seite 1 = Stufe 11–20. Die nächste Seite ist offen, sobald die letzte Stufe der Seite davor erreicht ist (Stufe 10). */
+   Seite 0 = Stufe 1–10, Seite 1 = Stufe 11–20. Die nächste Seite ist offen, sobald die letzte Stufe der Seite davor erreicht ist (Stufe 10)
+   und ihre erste Stufe bezahlt ist (STUFEN_PREIS). Fehlt nur das Bezahlen, steht dort ein Pfeil mit Schloss und Preis (kaufSeite). */
 const seiteVon = stufe => Math.floor(stufe / STUFEN_PRO_SEITE);
-const letzteSeite = d => Math.min(seiteVon(STUFEN.length - 1), seiteVon(d.level + 1));
+const erreichteSeite = d => Math.min(seiteVon(STUFEN.length - 1), seiteVon(d.level + 1));
+const seiteBezahlt = (d, seite) => stufeBezahlt(d, seite * STUFEN_PRO_SEITE);
+const letzteSeite = d => { let p = erreichteSeite(d); while(p > 0 && !seiteBezahlt(d, p)) p--; return p; };
+const kaufSeite = d => letzteSeite(d) < erreichteSeite(d) ? letzteSeite(d) + 1 : 0;
 const seitenText = p => `${p*STUFEN_PRO_SEITE + 1}–${(p + 1)*STUFEN_PRO_SEITE}`;
 function pfeil(nach, vor){
   const spitze = `<i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${vor ? 'M6 2.5 11.5 8 6 13.5' : 'M10 2.5 4.5 8l5.5 5.5'}"/></svg></i>`;
   const text = `<span>${T('Stufe', 'Level')} ${seitenText(nach)}</span>`;
   return `<button class="pfeil ${vor ? 'vor' : 'zurueck'}" type="button" data-act="seite" data-seite="${nach}">${vor ? text + spitze : spitze + text}</button>`;
+}
+function kaufPfeil(seite){
+  const preis = preisVon(stufenWare(seite * STUFEN_PRO_SEITE)), text = `${T('Stufe', 'Level')} ${seitenText(seite)}`;
+  return `<button class="pfeil vor" type="button" data-act="pasteis" aria-label="${text}: ${T(`für ${pastelText(preis)} freischalten`, `unlock for ${pastelText(preis)}`)}"><span>${text}</span><span class="preis">${preis} ${PASTEL}</span><i>${SCHLOSS}</i></button>`;
 }
 function viewHome(){
   return `${topbar()}${bildHinweis()}
@@ -1097,9 +1117,9 @@ function homeSeite(seite){
   const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
   const pct = Math.round(known/curTotal*100);
   const finished = done >= total;
-  const nd = i => pathNode(seite*STUFEN_PRO_SEITE + i, d), letzte = letzteSeite(d);
+  const nd = i => pathNode(seite*STUFEN_PRO_SEITE + i, d), letzte = letzteSeite(d), zuKaufen = seite === letzte ? kaufSeite(d) : 0, wartet = wartetAufKauf(d);
   return `<div class="seite">
-  ${letzte ? `<div class="blaettern">${seite > 0 ? pfeil(seite - 1, false) : ''}${seite < letzte ? pfeil(seite + 1, true) : ''}</div>` : ''}
+  ${letzte || zuKaufen ? `<div class="blaettern">${seite > 0 ? pfeil(seite - 1, false) : ''}${seite < letzte ? pfeil(seite + 1, true) : zuKaufen ? kaufPfeil(zuKaufen) : ''}</div>` : ''}
   <div class="stage" role="group" aria-label="${T('Pfad mit Stufe', 'Path with level')} ${seitenText(seite)}">
   <div class="trail" aria-hidden="true"></div>
   ${DEKO}
@@ -1111,6 +1131,7 @@ function homeSeite(seite){
       <div class="progress" role="progressbar" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
     </div>
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
+    ${wartet ? `<button class="testbar" type="button" data-act="pasteis"><span>${T(`Stufe ${d.passed + 1} freischalten`, `Unlock level ${d.passed + 1}`)}<small>${T(`Kostet einmal ${pastelText(preisVon(wartet))}.`, `Costs ${pastelText(preisVon(wartet))} once.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
     <div class="serienreihe">
       ${serieFeld(d)}
       <button class="feedbackbox" type="button" data-act="feedback" title="${T('Feedback geben', 'Give feedback')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5"/></svg><span>Feedback</span></button>
@@ -1323,14 +1344,17 @@ const PASTEL = '<svg class="pastel" viewBox="0 0 24 24" aria-hidden="true"><path
 /* liste = [[Anzahl, Grund], …], leer = nichts */
 const neuePasteisFeld = liste => liste.map(([n, grund]) => `<div class="pastelplus" role="status">${PASTEL}<div><b>+${pastelText(n)}</b><small>${grund}</small></div></div>`).join('');
 function zeigePasteis(){ S.view = 'pasteis'; S.kauf = ''; S.info = ''; render(); scrollTo(0, 0); }
-const warenName = ware => ware === 'flamme' ? T('Rettungsflamme', 'Rescue flame') : T(...VORLAGEN[ware]);
+const warenName = ware => ware === 'flamme' ? T('Rettungsflamme', 'Rescue flame') : ware === 'stufe11' ? T('Stufe 11 bis 20', 'Levels 11 to 20') : STUFEN_PREIS[ware] ? T(`Stufe ${STUFEN_PREIS[ware].index + 1}`, `Level ${STUFEN_PREIS[ware].index + 1}`) : T(...VORLAGEN[ware]);
 /* Eine Ware im Laden. Der erste Klick auf den Preis fragt nach (S.kauf), erst der zweite kauft */
 function wareFeld(ware){
   const d = data(), preis = preisVon(ware), name = warenName(ware), da = !!d.kaeufe[ware], sperre = da ? '' : kaufSperre(d, ware);
-  const text = da ? T('Gekauft. Du kannst es unter „Konto“ als Hintergrundbild auswählen.', 'Bought. You can choose it as your background picture under “Account”.')
+  const st = STUFEN_PREIS[ware], vorher = st && st.index; // vorher = Nummer der Stufe davor
+  const text = da && st ? (d.passed < st.index ? T(`Gekauft. Geht auf, sobald du den Test von Stufe ${vorher} bestanden hast.`, `Bought. Opens once you pass the test of level ${vorher}.`) : T('Gekauft und offen.', 'Bought and open.'))
+    : !sperre && st ? (ware === 'stufe11' ? T('Öffnet die nächste Seite der Übersicht.', 'Opens the next page of the overview.') + ' ' : '') + (d.passed < st.index ? T(`Für Stufe ${st.index + 1} musst du außerdem den Test von Stufe ${vorher} bestehen.`, `For level ${st.index + 1} you also need to pass the test of level ${vorher}.`) : T('Danach kannst du sofort weiterlernen.', 'You can carry on learning right away.'))
+    : da ? T('Gekauft. Du kannst es unter „Konto“ als Hintergrundbild auswählen.', 'Bought. You can choose it as your background picture under “Account”.')
     : sperre || (ware === 'flamme' ? T(`Auf Lager: ${tagesserie(d).flammen} von ${FLAMMEN_MAX}. Rettet deine Serie, wenn du danach einen Tag auslässt.`, `In stock: ${tagesserie(d).flammen} of ${FLAMMEN_MAX}. Saves your streak if you miss a day afterwards.`) : T('Hintergrundbild für Handy und PC.', 'Background picture for phone and PC.'));
   return `<div class="ware" data-ware="${ware}">
-      ${ware === 'flamme' ? `<span class="warenbild">${FLAMME}</span>` : `<img class="warenbild" src="bilder/${ware}-quer-klein.jpg" alt="">`}
+      ${ware === 'flamme' ? `<span class="warenbild">${FLAMME}</span>` : st ? `<span class="warenbild nummer" aria-hidden="true">${st.index + 1}</span>` : `<img class="warenbild" src="bilder/${ware}-quer-klein.jpg" alt="">`}
       <div class="warentext"><b>${name}</b><p class="small muted">${text}</p></div>
       ${da ? '' : S.kauf === ware && !sperre
         ? `<div class="row nachfrage"><button class="btn small" type="button" data-act="kaufen" data-ware="${ware}">${T(`Für ${pastelText(preis)} kaufen`, `Buy for ${pastelText(preis)}`)}</button><button class="btn ghost small" type="button" data-act="kaufweg">${T('Abbrechen', 'Cancel')}</button></div>`
@@ -1346,7 +1370,7 @@ function viewPasteis(){
     <div class="guthaben">${PASTEL}<b>${pasteis(d)}</b></div>
     ${S.info ? `<p class="info" role="status">${esc(S.info)}</p>` : ''}
     <h3>${T('Ausgeben', 'Spend')}</h3>
-    ${['flamme', ...Object.keys(BILD_PREIS)].map(wareFeld).join('')}
+    ${['flamme', ...Object.keys(STUFEN_PREIS).filter(w => d.kaeufe[w] || !stufeBezahlt(d, STUFEN_PREIS[w].index)), ...Object.keys(BILD_PREIS)].map(wareFeld).join('')}
     <h3>${T('Verdienen', 'Earn')}</h3>
     <ul class="verdienen">
       ${zeile(stufe, T(`${stufe * PASTEL_FOLGE} richtige Antworten hintereinander`, `${stufe * PASTEL_FOLGE} right answers in a row`), T(`Gerade ${folge} hintereinander, noch ${rest}. Alle ${PASTEL_FOLGE} gibt es einen Pastel mehr als beim Mal davor. Nach einem Fehler geht es wieder bei 0 los.`, `Currently ${folge} in a row, ${rest} to go. Every ${PASTEL_FOLGE} you get one more than the time before. A mistake takes you back to 0.`))}
@@ -1454,7 +1478,7 @@ function viewTestEnd(){
   if(t.passed) return `${topbar()}
   <div class="card">
     <div><h2>${T('Bestanden!', 'Passed!')}</h2><p class="muted">${T(`Du hast den Test für ${name} geschafft.`, `You passed the test for ${name}.`)}</p></div>
-    <div class="result ok">${next && next.vokabeln.length ? T(`${esc(next.name)} ist jetzt frei.`, `${esc(stufenName(next))} is now open.`) : T('Das war die letzte Stufe, die es bisher gibt.', 'That was the last level available so far.')}</div>
+    <div class="result ok">${wartetAufKauf(data()) ? T(`${esc(next.name)} kannst du jetzt für ${pastelText(preisVon(wartetAufKauf(data())))} freischalten.`, `You can now unlock ${esc(stufenName(next))} for ${pastelText(preisVon(wartetAufKauf(data())))}.`) : next && next.vokabeln.length ? T(`${esc(next.name)} ist jetzt frei.`, `${esc(stufenName(next))} is now open.`) : T('Das war die letzte Stufe, die es bisher gibt.', 'That was the last level available so far.')}</div>
     ${neuePasteisFeld([[PASTEL_SILBER, T('Silber-Test bestanden', 'Silver test passed')]])}
     <button class="btn" id="nextBtn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
   </div>`;
