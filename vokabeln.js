@@ -1,4 +1,4 @@
-// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 16 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
+// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 17 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -265,7 +265,23 @@ const VOCAB_DATA = {
       { id: 1514, pt: "escrever",           de: ["schreiben"], en: ["to write"] },
       { id: 1515, pt: "estudar",            de: ["lernen", "studieren"], en: ["to study"] }
     ] },
-    { name: "Stufe 16", vokabeln: [] },
+    { name: "Stufe 16", vokabeln: [
+      { id: 1601, pt: "futebol",          de: ["fußball"], en: ["football|soccer"], g: "m" },
+      { id: 1602, pt: "basquetebol",      de: ["basketball"], en: ["basketball"], g: "m" },
+      { id: 1603, pt: "voleibol",         de: ["volleyball"], en: ["volleyball"], g: "m" },
+      { id: 1604, pt: "andebol",          de: ["handball"], en: ["handball"], g: "m" },
+      { id: 1605, pt: "ténis",            de: ["tennis"], en: ["tennis"], g: "m" },
+      { id: 1606, pt: "ténis de mesa",    de: ["tischtennis"], en: ["table tennis|ping pong|ping-pong"], g: "m" },
+      { id: 1607, pt: "natação",          de: ["schwimmen"], en: ["swimming"], g: "f" },
+      { id: 1608, pt: "corrida",          de: ["laufen|joggen|rennen"], en: ["running|jogging"], g: "f" },
+      { id: 1609, pt: "ciclismo",         de: ["radfahren|rad fahren|fahrradfahren|fahrrad fahren|radsport"], en: ["cycling"], g: "m" },
+      { id: 1610, pt: "ginástica",        de: ["turnen|gymnastik"], en: ["gymnastics"], g: "f" },
+      { id: 1611, pt: "atletismo",        de: ["leichtathletik"], en: ["athletics|track and field"], g: "m" },
+      { id: 1612, pt: "equitação",        de: ["reiten|reitsport"], en: ["horse riding|horseback riding|riding"], g: "f" },
+      { id: 1613, pt: "surf",             de: ["surfen|wellenreiten"], en: ["surfing"], g: "m" },
+      { id: 1614, pt: "esqui",            de: ["skifahren|ski fahren|skilaufen"], en: ["skiing"], g: "m" },
+      { id: 1615, pt: "boxe",             de: ["boxen"], en: ["boxing"], g: "m" }
+    ] },
     { name: "Stufe 17", vokabeln: [] },
     { name: "Stufe 18", vokabeln: [] },
     { name: "Stufe 19", vokabeln: [] },
@@ -459,6 +475,21 @@ const VOCAB_DATA = {
     { pt: "A borracha e a régua estão no estojo.", de: "Der Radiergummi und das Lineal sind im Federmäppchen.", en: "The eraser and the ruler are in the pencil case." },
     { pt: "A minha irmã quer ler um livro.", de: "Meine Schwester möchte ein Buch lesen.", en: "My sister wants to read a book." },
     { pt: "Hoje eu tenho de estudar para o teste.", de: "Heute muss ich für den Test lernen.", en: "Today I have to study for the test." },
-    { pt: "Ela quer estudar em Lisboa.", de: "Sie möchte in Lissabon studieren.", en: "She wants to study in Lisbon." }
+    { pt: "Ela quer estudar em Lisboa.", de: "Sie möchte in Lissabon studieren.", en: "She wants to study in Lisbon." },
+    // Stufe 16
+    { pt: "O futebol é o meu desporto favorito.", de: "Fußball ist mein Lieblingssport.", en: "Football is my favourite sport." },
+    { pt: "O meu irmão quer ver o futebol na televisão.", de: "Mein Bruder möchte Fußball im Fernsehen sehen.", en: "My brother wants to watch the football on television." },
+    { pt: "O basquetebol e o voleibol são desportos de equipa.", de: "Basketball und Volleyball sind Mannschaftssportarten.", en: "Basketball and volleyball are team sports." },
+    { pt: "Hoje há andebol na escola.", de: "Heute gibt es Handball in der Schule.", en: "Today there is handball at school." },
+    { pt: "Eu jogo ténis com a minha amiga.", de: "Ich spiele Tennis mit meiner Freundin.", en: "I play tennis with my friend." },
+    { pt: "Nós jogamos ténis de mesa no intervalo.", de: "Wir spielen in der Pause Tischtennis.", en: "We play table tennis during the break." },
+    { pt: "A natação é boa para as costas.", de: "Schwimmen ist gut für den Rücken.", en: "Swimming is good for your back." },
+    { pt: "O meu pai gosta de corrida e de ciclismo.", de: "Mein Vater mag Laufen und Radfahren.", en: "My father likes running and cycling." },
+    { pt: "A aula de ginástica é às dez horas.", de: "Der Turnunterricht ist um zehn Uhr.", en: "The gymnastics lesson is at ten o'clock." },
+    { pt: "O professor fala de atletismo.", de: "Der Lehrer spricht über Leichtathletik.", en: "The teacher is talking about athletics." },
+    { pt: "A minha irmã faz equitação.", de: "Meine Schwester reitet.", en: "My sister goes horse riding." },
+    { pt: "O surf é muito popular em Portugal.", de: "Surfen ist in Portugal sehr beliebt.", en: "Surfing is very popular in Portugal." },
+    { pt: "No inverno, eles fazem esqui.", de: "Im Winter fahren sie Ski.", en: "In winter they go skiing." },
+    { pt: "O boxe é um desporto difícil.", de: "Boxen ist ein schwieriger Sport.", en: "Boxing is a difficult sport." }
   ]
 };
