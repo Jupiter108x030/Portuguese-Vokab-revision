@@ -760,11 +760,11 @@ function startQuiz(mode){
    Gold-Test (nur für silberne Stufen): gleiche Regeln, aber GOLD_RUNDEN-mal pro Vokabel.
    Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test wird die dritte Frage 50/50 ausgelost.
    Welche Richtung zuerst kommt, ist zufällig, aber immer bei der Hälfte der Vokabeln anders herum, also nie bei allen gleich.
-   Manche Silber-Tests fragen zusätzlich eine frühere Stufe ab (TEST_DAZU), jede ihrer Vokabeln einmal von Deutsch nach Portugiesisch.
+   Ab Stufe 11 fragt der Silber-Test zusätzlich die Stufe TEST_DAZU weiter unten ab (11 → 1, 12 → 2 … 20 → 10), jede ihrer Vokabeln einmal von Deutsch nach Portugiesisch.
    1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran, wieder einmal pro Richtung.
    2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
 const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
-const TEST_DAZU = { 'Stufe 11': 'Stufe 1' }; // Silber-Test der Stufe: zusätzlich abgefragte frühere Stufe
+const TEST_DAZU = 10; // Silber-Test: so viele Stufen weiter unten liegt die zusätzlich abgefragte Stufe
 const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
 const mischen = liste => { const l = [...liste]; for(let i = l.length - 1; i > 0; i--){ const j = rnd(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 /* Richtungen für n Fragen zu einer Vokabel: abwechselnd ab der ersten, eine überzählige letzte wird 50/50 ausgelost */
@@ -778,7 +778,7 @@ function startTest(goldLevel){
   if(gold ? !goldReady(d, level) : !testReady(d)) return;
   const left = {}, start = rnd(0, 1); // left[id] = Richtungen der Fragen, die zu dieser Vokabel noch kommen
   mischen(STUFEN[level].vokabeln).forEach((v, i) => { left[v.id] = testRichtungen(gold ? GOLD_RUNDEN : TEST_RUNDEN, (i + start) % 2 ? 'de' : 'pt'); });
-  const dazu = !gold && STUFEN.find(st => st.name === TEST_DAZU[STUFEN[level].name]);
+  const dazu = !gold && STUFEN[level - TEST_DAZU]; // bei Stufe 1 bis 10 gibt es keine
   if(dazu) dazu.vokabeln.forEach(v => { left[v.id] = ['de']; });
   S.test = { level, gold, left, errors:0, over:false, passed:false };
   S.mode = 'test'; S.level = null; S.nurStufe = false; S.view = 'quiz'; S.answers = []; S.lastId = null;
@@ -801,7 +801,7 @@ function applyTest(correct){
     t.errors++;
     if(t.errors >= TEST_MAX_FEHLER){ t.over = true; return; }
     t.left[id].push(...testRichtungen(TEST_EXTRA, rnd(0, 1) ? 'de' : 'pt'));
-    S.msg = T(`Diese ${nomenVon(S.item)} kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher ${nomenVon(S.item)}, und der Test ist vorbei.`, `This ${nomenVon(S.item)} will now come up ${TEST_EXTRA} extra times. One more mistake, on any ${nomenVon(S.item)}, and the test is over.`);
+    S.msg = T(`Diese ${nomenVon(S.item)} kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Frage, und der Test ist vorbei.`, `This ${nomenVon(S.item)} will now come up ${TEST_EXTRA} extra times. One more mistake, on any question, and the test is over.`);
   }
   if(testLeft() === 0){ t.over = true; t.passed = true; if(!t.errors) d.ohneFehler[t.gold ? 'gold' : 'silber'] = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
