@@ -274,21 +274,21 @@ function tagFehlt(d){
   return [min ? T(`${min} ${min === 1 ? 'Minute' : 'Minuten'} lernen`, `${min} ${min === 1 ? 'minute' : 'minutes'} of learning`) : '', n ? T(`${n} richtige ${n === 1 ? 'Antwort' : 'Antworten'}`, `${n} right ${n === 1 ? 'answer' : 'answers'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
 }
 const heuteGelernt = d => !!d.lerntage[heutigerTag()];
-/* Geht alle Tage vom ersten Lerntag bis heute durch und gibt { tage, flammen } zurück: Länge der Serie und Rettungsflammen auf Lager.
+/* Geht alle Tage vom ersten Lerntag bis heute durch und gibt { tage, flammen, rekord } zurück: Länge der Serie, Rettungsflammen auf Lager und die längste Serie bisher.
    Zählt heute noch nicht, passiert für heute nichts: Eine Flamme wird erst um Mitternacht verbraucht, und erst dann reißt die Serie */
 function tagesserie(d){
   const heute = heutigerTag(), erster = Object.keys(d.lerntage).sort()[0];
-  let tage = 0, flammen = 0, vor = 0;
-  if(!erster) return { tage, flammen };
+  let tage = 0, flammen = 0, rekord = 0, vor = 0;
+  if(!erster) return { tage, flammen, rekord };
   while(heutigerTag(vor) > erster) vor++;
   for(; vor >= 0; vor--){
     const tag = heutigerTag(vor);
-    if(d.lerntage[tag]){ tage++; if(d.doppeltage[tag]) flammen = Math.min(FLAMMEN_MAX, flammen + 1); }
+    if(d.lerntage[tag]){ tage++; rekord = Math.max(rekord, tage); if(d.doppeltage[tag]) flammen = Math.min(FLAMMEN_MAX, flammen + 1); }
     else if(tag === heute) break;
     else if(flammen) flammen--; // gerettet: Die Serie wächst nicht und schrumpft nicht
     else tage = 0;
   }
-  return { tage, flammen };
+  return { tage, flammen, rekord };
 }
 const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
 const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
@@ -418,9 +418,16 @@ const bildKey = id => 'pv_bild_' + id;
 const $bild = document.getElementById('hintergrund');
 const meinBild = () => S.profile ? load(bildKey(S.profile.id)) : null;
 /* Vorbereitete Bilder: im Ordner bilder/ je einmal hochkant (-hoch, Handy) und quer (-quer, PC), dazu kleine Fassungen für die Auswahl (-klein) */
-const VORLAGEN = { jupiter:['Jupiter', 'Jupiter'], saturn:['Saturn', 'Saturn'], erde:['Erde', 'Earth'] }; // Name deutsch, englisch
+const VORLAGEN = { jupiter:['Jupiter', 'Jupiter'], erde:['Erde', 'Earth'], saturn:['Saturn', 'Saturn'], lissabon:['Lissabon bei Nacht', 'Lisbon at night'], azulejo:['Blaues Azulejo', 'Blue azulejo'] }; // Name deutsch, englisch
+/* FREISCHALTEN: So viele Tage muss die Tagesserie einmal lang gewesen sein. Schwarz ist immer frei.
+   Es zählt die längste Serie bisher, deshalb bleibt Freigeschaltetes frei, auch wenn die Serie später reißt. Gespeichert wird dafür nichts.
+   Gesperrt ist nur das Auswählen: Ein Bild, das schon vorher ausgewählt war, bleibt, bis man es ändert oder entfernt */
+const VORLAGE_TAGE = { jupiter:5, erde:9, saturn:12, lissabon:20, azulejo:25 }, GALERIE_TAGE = 30;
+const bildFrei = tage => tagesserie(S.data).rekord >= tage;
 const FORMATE = { handy:'hoch', pc:'quer' };
 const VORLAGE_RE = new RegExp(`^vorlage:((?:${Object.keys(VORLAGEN).join('|')})-(?:hoch|quer))$`);
+const vorlageFrei = bild => { const m = VORLAGE_RE.exec(bild); return !m || bildFrei(VORLAGE_TAGE[m[1].split('-')[0]]); };
+const SCHLOSS = '<svg class="schloss" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z"/></svg>';
 /* Adresse des Bildes. Leer bei Schwarz: Dann bleibt nur die schwarze Fläche */
 function bildAdresse(bild, klein){ const m = VORLAGE_RE.exec(bild); return m ? `bilder/${m[1]}${klein ? '-klein' : ''}.jpg` : bild.startsWith('data:image/') ? bild : ''; }
 function zeigeBild(){
@@ -465,29 +472,34 @@ async function verkleinereBild(datei){
 }
 /* S.bildMenue: '' = Galerie oder vorbereitet, 'format' = Handy oder PC, 'handy' / 'pc' = die Bilder zum Antippen */
 function vorlagenFeld(){
-  const m = S.bildMenue, art = FORMATE[m], jetzt = meinBild();
-  const kachel = (wert, name, bild) => `<button class="vorlage" type="button" data-act="vorlage" data-bild="${wert}" aria-pressed="${jetzt === wert}">${bild}<span>${name}</span></button>`;
+  const m = S.bildMenue, art = FORMATE[m], jetzt = meinBild(), { rekord } = tagesserie(S.data);
+  const kachel = (wert, name, bild, tage = 0) => {
+    const zu = jetzt !== wert && !vorlageFrei(wert);
+    return `<button class="vorlage" type="button" data-act="vorlage" data-bild="${wert}" aria-pressed="${jetzt === wert}"${zu ? ' disabled' : ''}><span class="vorlagebild">${bild}${zu ? SCHLOSS : ''}</span><span>${name}</span>${zu ? `<small>${T(`ab ${tage} Tagen`, `from ${tage} days`)}</small>` : ''}</button>`;
+  };
   return `<p class="small muted">${T('Für welches Gerät soll das Bild passen?', 'Which device should the picture fit?')}</p>
       <div class="tabs" role="tablist" aria-label="${T('Gerät', 'Device')}"><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="handy" aria-selected="${m === 'handy'}">${T('Handy', 'Phone')}</button><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="pc" aria-selected="${m === 'pc'}">PC</button></div>
-      ${art ? `<div class="vorlagen ${art}">${Object.entries(VORLAGEN).map(([k, namen]) => kachel(`vorlage:${k}-${art}`, T(...namen), `<img src="bilder/${k}-${art}-klein.jpg" alt="">`)).join('')}${kachel('vorlage:schwarz', T('Schwarz', 'Black'), '<i></i>')}</div>
+      ${art ? `<p class="small muted">${T('Mit deiner Tagesserie schaltest du Bilder frei. Sie bleiben frei, auch wenn die Serie reißt.', 'Your streak unlocks pictures. They stay unlocked even if the streak breaks.')} ${T(`Deine längste Serie: ${rekord} ${rekord === 1 ? 'Tag' : 'Tage'}.`, `Your longest streak: ${rekord} ${rekord === 1 ? 'day' : 'days'}.`)}</p>
+      <div class="vorlagen ${art}">${kachel('vorlage:schwarz', T('Schwarz', 'Black'), '<i></i>')}${Object.entries(VORLAGEN).map(([k, namen]) => kachel(`vorlage:${k}-${art}`, T(...namen), `<img src="bilder/${k}-${art}-klein.jpg" alt="">`, VORLAGE_TAGE[k])).join('')}</div>
       <p class="note">${T('Planetenkarten, bearbeitet: Jupiter und Saturn von', 'Planet maps, edited: Jupiter and Saturn by')} <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.${SPRACHE}" target="_blank" rel="noopener">CC BY 4.0</a>. ${T('Erde', 'Earth')}: NASA Blue Marble.</p>` : ''}
       <button class="btn ghost" type="button" data-act="bildmenue" data-menue="">${T('Zurück zur Auswahl', 'Back to selection')}</button>`;
 }
 function bildFeld(info = '', err = ''){
-  const bild = meinBild(), adresse = bild ? bildAdresse(bild, true) : '';
+  const bild = meinBild(), adresse = bild ? bildAdresse(bild, true) : '', galerie = bildFrei(GALERIE_TAGE);
   return `<div class="field" id="bildFeld">
       <h3>${T('Hintergrundbild', 'Background picture')}</h3>
       ${S.bildMenue ? vorlagenFeld() : `<p class="small muted">${T('Deine Auswahl gilt nur auf diesem Gerät. Eigene Bilder werden nicht hochgeladen.', 'Your choice only applies to this device. Your own pictures are not uploaded.')}</p>
       ${!bild ? '' : adresse ? `<img class="bildvorschau" src="${esc(adresse)}" alt="${T('Dein Hintergrundbild', 'Your background picture')}">` : `<div class="bildvorschau" role="img" aria-label="${T('Schwarzer Hintergrund', 'Black background')}"></div>`}
       <input type="file" id="bildDatei" accept="image/*" hidden>
-      <button class="btn ghost" type="button" data-act="bildwahl">${T('Bild aus der Galerie', 'Picture from the gallery')}</button>
+      <button class="btn ghost" type="button" data-act="bildwahl"${galerie ? '' : ' disabled'}>${galerie ? '' : SCHLOSS}${T('Bild aus der Galerie', 'Picture from the gallery')}</button>
+      ${galerie ? '' : `<p class="note">${T(`Eigene Bilder aus der Galerie schaltest du mit einer Tagesserie von ${GALERIE_TAGE} Tagen frei.`, `You unlock your own pictures from the gallery with a ${GALERIE_TAGE}-day streak.`)}</p>`}
       <button class="btn ghost" type="button" data-act="bildmenue" data-menue="format">${T('Vorbereitete Hintergrundbilder', 'Ready-made background pictures')}</button>`}
       ${bild ? `<button class="linkbtn" type="button" data-act="bildweg">${T('Hintergrundbild entfernen', 'Remove background picture')}</button>` : ''}
       ${err ? `<div class="err" role="alert">${esc(err)}</div>` : ''}${info ? `<p class="small muted" role="status">${esc(info)}</p>` : ''}
     </div>`;
 }
 /* Nur diesen Teil der Konto-Seite erneuern, damit z. B. ein halb getipptes Passwort stehen bleibt. fokus = Knopf, der danach ausgewählt ist */
-function erneuereBildFeld(info, err, fokus = S.bildMenue ? '.tab' : '[data-act=bildwahl]'){
+function erneuereBildFeld(info, err, fokus = S.bildMenue ? '.tab' : '[data-act=bildwahl]:enabled, [data-menue=format]'){
   const el = document.getElementById('bildFeld'); if(!el) return;
   el.outerHTML = bildFeld(info, err);
   document.getElementById('bildFeld').querySelector(fokus).focus({ preventScroll:true });
@@ -500,6 +512,7 @@ function merkeBild(bild){
   return bleibt ? '' : T('Das Bild konnte nicht gespeichert werden und ist nach dem Schließen der Seite wieder weg.', 'The picture could not be saved and will be gone after you close the page.');
 }
 async function nimmBild(datei){
+  if(!bildFrei(GALERIE_TAGE)) return;
   const id = S.profile.id, knopf = $app.querySelector('[data-act=bildwahl]');
   knopf.disabled = true; knopf.textContent = T('Bild wird geladen …', 'Loading picture …');
   let bild;
@@ -1338,7 +1351,7 @@ $app.addEventListener('click', e => {
   else if(act==='sprache') waehleSprache(t.dataset.sprache);
   else if(act==='bildwahl') document.getElementById('bildDatei').click();
   else if(act==='bildmenue'){ S.bildMenue = t.dataset.menue; erneuereBildFeld('', '', S.bildMenue in FORMATE ? `[data-menue=${S.bildMenue}]` : undefined); }
-  else if(act==='vorlage') erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`);
+  else if(act==='vorlage'){ if(vorlageFrei(t.dataset.bild)) erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`); }
   else if(act==='bildweg'){ loescheBild(S.profile.id); zeigeBild(); erneuereBildFeld(); }
   else if(act==='hinweisweg'){ save(hinweisKey(S.profile.id), true); document.getElementById('bildHinweis').remove(); }
   else if(act==='installieren') appInstallieren();
