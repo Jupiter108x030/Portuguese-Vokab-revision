@@ -194,7 +194,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -250,7 +250,8 @@ function baueZeiten(d, passed){
    Gespeichert wird nur der Tag, genau wie oben:
      d.doppeltage["2026-12-23"] = true
    Fehlt später ein Lerntag, wird automatisch eine Flamme verbraucht und die Serie bleibt so lang wie am Tag davor.
-   Vorrat und Serie werden immer neu aus beiden Ordnern berechnet, deshalb wird das Verbrauchen nirgends gespeichert. */
+   Rettungsflammen kann man auch mit Pastéis kaufen (d.flammenkauf, siehe PASTÉIS-KASSE), sie zählen ab dem Tag des Kaufs.
+   Vorrat und Serie werden immer neu aus diesen Ordnern berechnet, deshalb wird das Verbrauchen nirgends gespeichert. */
 const TAG_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TAG_MS = 5 * 60000, TAG_RICHTIG = 10;
 const FLAMME_MS = 2 * TAG_MS, FLAMME_RICHTIG = 2 * TAG_RICHTIG, FLAMMEN_MAX = 3;
@@ -274,21 +275,73 @@ function tagFehlt(d){
   return [min ? T(`${min} ${min === 1 ? 'Minute' : 'Minuten'} lernen`, `${min} ${min === 1 ? 'minute' : 'minutes'} of learning`) : '', n ? T(`${n} richtige ${n === 1 ? 'Antwort' : 'Antworten'}`, `${n} right ${n === 1 ? 'answer' : 'answers'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
 }
 const heuteGelernt = d => !!d.lerntage[heutigerTag()];
-/* Geht alle Tage vom ersten Lerntag bis heute durch und gibt { tage, flammen, rekord } zurück: Länge der Serie, Rettungsflammen auf Lager und die längste Serie bisher.
+/* Geht alle Tage vom ersten Lerntag (oder Flammenkauf) bis heute durch und gibt { tage, flammen, rekord } zurück: Länge der Serie, Rettungsflammen auf Lager und die längste Serie bisher.
    Zählt heute noch nicht, passiert für heute nichts: Eine Flamme wird erst um Mitternacht verbraucht, und erst dann reißt die Serie */
 function tagesserie(d){
-  const heute = heutigerTag(), erster = Object.keys(d.lerntage).sort()[0];
+  const heute = heutigerTag(), erster = [...Object.keys(d.lerntage), ...Object.keys(d.flammenkauf)].sort()[0];
   let tage = 0, flammen = 0, rekord = 0, vor = 0;
   if(!erster) return { tage, flammen, rekord };
   while(heutigerTag(vor) > erster) vor++;
   for(; vor >= 0; vor--){
     const tag = heutigerTag(vor);
+    flammen = Math.min(FLAMMEN_MAX, flammen + (d.flammenkauf[tag] || 0)); // zuerst, damit eine heute gekaufte Flamme schon den heutigen Tag retten kann
     if(d.lerntage[tag]){ tage++; rekord = Math.max(rekord, tage); if(d.doppeltage[tag]) flammen = Math.min(FLAMMEN_MAX, flammen + 1); }
     else if(tag === heute) break;
+    else if(!tage) continue; // keine Serie, die gerettet werden müsste: Gekaufte Flammen bleiben auf Lager
     else if(flammen) flammen--; // gerettet: Die Serie wächst nicht und schrumpft nicht
     else tage = 0;
   }
   return { tage, flammen, rekord };
+}
+/* ---------- PASTÉIS-KASSE (pro Nutzer) ----------
+   Pastéis de Nata sind die Währung der App. Man bekommt sie so (Lernen, Fehler üben und Tests zählen alle):
+     - für 10 richtige Antworten hintereinander 1, bei 20 noch 2 dazu, bei 30 noch 3 dazu und immer so weiter. Ein Fehler setzt die Reihe auf 0
+     - für je PASTEL_FRAGEN beantwortete Fragen 1, egal ob richtig oder falsch
+     - für jeden bestandenen Silber-Test PASTEL_SILBER und für jeden bestandenen Gold-Test PASTEL_GOLD (jeden Test kann man nur einmal bestehen)
+   Gespeichert wird nur, was sich nicht aus den anderen Zahlen berechnen lässt:
+     d.richtigFolge              so viele Antworten waren zuletzt hintereinander richtig
+     d.folgePasteis              alle Pastéis aus solchen Reihen zusammen
+     d.flammenkauf["2026-12-24"] = so viele Rettungsflammen wurden an diesem Tag gekauft
+     d.kaeufe["lissabon"]        = Preis, der für dieses Hintergrundbild bezahlt wurde (gilt für Handy und PC)
+   Das Guthaben wird immer neu berechnet: alles Verdiente minus alles Ausgegebene. */
+const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5;
+const FLAMME_PREIS = 10, BILD_PREIS = { lissabon:20, azulejo:32 };
+function baueKasse(d){
+  const zahl = x => Math.max(0, Math.floor(Number(x)) || 0), flammenkauf = {}, kaeufe = {};
+  Object.entries(d.flammenkauf || {}).forEach(([tag, n]) => { if(TAG_RE.test(tag) && zahl(n)) flammenkauf[tag] = zahl(n); });
+  Object.keys(BILD_PREIS).forEach(k => { if(zahl((d.kaeufe || {})[k])) kaeufe[k] = zahl(d.kaeufe[k]); });
+  return { richtigFolge:zahl(d.richtigFolge), folgePasteis:zahl(d.folgePasteis), flammenkauf, kaeufe };
+}
+const summe = o => Object.values(o).reduce((a, b) => a + b, 0);
+const pasteisVerdient = d => d.folgePasteis + Math.floor((d.right + d.miss) / PASTEL_FRAGEN) + PASTEL_SILBER * d.passed + PASTEL_GOLD * Object.keys(d.gold).length;
+const pasteis = d => Math.max(0, pasteisVerdient(d) - FLAMME_PREIS * summe(d.flammenkauf) - summe(d.kaeufe));
+const pastelText = n => n === 1 ? '1 Pastel de Nata' : `${n} Pastéis de Nata`;
+/* Nach jeder Antwort, wenn d.right und d.miss schon erhöht sind. Gibt zurück, wofür es gerade Pastéis gab: [[Anzahl, Grund], …] */
+function zaehlePasteis(d, correct){
+  const neu = [];
+  d.richtigFolge = correct ? d.richtigFolge + 1 : 0;
+  if(correct && d.richtigFolge % PASTEL_FOLGE === 0){
+    const n = d.richtigFolge / PASTEL_FOLGE;
+    d.folgePasteis += n; neu.push([n, T(`${d.richtigFolge} richtige Antworten hintereinander`, `${d.richtigFolge} right answers in a row`)]);
+  }
+  const fragen = d.right + d.miss;
+  if(fragen % PASTEL_FRAGEN === 0) neu.push([1, T(`${fragen} Fragen beantwortet`, `${fragen} questions answered`)]);
+  return neu;
+}
+/* Was gekauft werden kann: 'flamme' oder ein Name aus BILD_PREIS. kaufSperre sagt, warum es gerade nicht geht ('' = geht) */
+const preisVon = ware => ware === 'flamme' ? FLAMME_PREIS : BILD_PREIS[ware];
+function kaufSperre(d, ware){
+  const { flammen, rekord } = tagesserie(d), fehlt = preisVon(ware) - pasteis(d);
+  if(ware === 'flamme' && flammen >= FLAMMEN_MAX) return T(`Du hast schon ${FLAMMEN_MAX} Rettungsflammen, mehr passen nicht auf Lager.`, `You already have ${FLAMMEN_MAX} rescue flames, that is the maximum.`);
+  if(ware !== 'flamme' && rekord < VORLAGE_TAGE[ware]) return T(`Du brauchst zuerst eine Tagesserie von ${VORLAGE_TAGE[ware]} Tagen. Deine längste: ${rekord}.`, `You need a ${VORLAGE_TAGE[ware]}-day streak first. Your longest: ${rekord}.`);
+  return fehlt > 0 ? T(`Dir fehlen noch ${pastelText(fehlt)}.`, `You need ${pastelText(fehlt)} more.`) : '';
+}
+function kaufe(ware){
+  const d = data();
+  if(!preisVon(ware) || d.kaeufe[ware] || kaufSperre(d, ware)) return false;
+  if(ware === 'flamme'){ const tag = heutigerTag(); d.flammenkauf[tag] = (d.flammenkauf[tag] || 0) + 1; }
+  else d.kaeufe[ware] = preisVon(ware);
+  persist(); return true;
 }
 const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
 const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
@@ -396,7 +449,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { form:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
+const S = { form:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -421,12 +474,14 @@ const meinBild = () => S.profile ? load(bildKey(S.profile.id)) : null;
 const VORLAGEN = { jupiter:['Jupiter', 'Jupiter'], erde:['Erde', 'Earth'], saturn:['Saturn', 'Saturn'], lissabon:['Lissabon bei Nacht', 'Lisbon at night'], azulejo:['Blaues Azulejo', 'Blue azulejo'] }; // Name deutsch, englisch
 /* FREISCHALTEN: So viele Tage muss die Tagesserie einmal lang gewesen sein. Schwarz ist immer frei.
    Es zählt die längste Serie bisher, deshalb bleibt Freigeschaltetes frei, auch wenn die Serie später reißt. Gespeichert wird dafür nichts.
+   Bilder in BILD_PREIS muss man danach zusätzlich mit Pastéis kaufen (einmal, für Handy und PC zusammen).
    Gesperrt ist nur das Auswählen: Ein Bild, das schon vorher ausgewählt war, bleibt, bis man es ändert oder entfernt */
-const VORLAGE_TAGE = { jupiter:5, erde:9, saturn:12, lissabon:20, azulejo:25 }, GALERIE_TAGE = 30;
+const VORLAGE_TAGE = { jupiter:5, erde:9, saturn:12, lissabon:20, azulejo:32 }, GALERIE_TAGE = 50;
 const bildFrei = tage => tagesserie(S.data).rekord >= tage;
 const FORMATE = { handy:'hoch', pc:'quer' };
 const VORLAGE_RE = new RegExp(`^vorlage:((?:${Object.keys(VORLAGEN).join('|')})-(?:hoch|quer))$`);
-const vorlageFrei = bild => { const m = VORLAGE_RE.exec(bild); return !m || bildFrei(VORLAGE_TAGE[m[1].split('-')[0]]); };
+const vorlageName = bild => { const m = VORLAGE_RE.exec(bild); return m ? m[1].split('-')[0] : ''; };
+const vorlageFrei = bild => { const k = vorlageName(bild); return !k || (bildFrei(VORLAGE_TAGE[k]) && (!BILD_PREIS[k] || !!S.data.kaeufe[k])); };
 const SCHLOSS = '<svg class="schloss" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z"/></svg>';
 /* Adresse des Bildes. Leer bei Schwarz: Dann bleibt nur die schwarze Fläche */
 function bildAdresse(bild, klein){ const m = VORLAGE_RE.exec(bild); return m ? `bilder/${m[1]}${klein ? '-klein' : ''}.jpg` : bild.startsWith('data:image/') ? bild : ''; }
@@ -474,12 +529,13 @@ async function verkleinereBild(datei){
 function vorlagenFeld(){
   const m = S.bildMenue, art = FORMATE[m], jetzt = meinBild(), { rekord } = tagesserie(S.data);
   const kachel = (wert, name, bild, tage = 0) => {
-    const zu = jetzt !== wert && !vorlageFrei(wert);
-    return `<button class="vorlage" type="button" data-act="vorlage" data-bild="${wert}" aria-pressed="${jetzt === wert}"${zu ? ' disabled' : ''}><span class="vorlagebild">${bild}${zu ? SCHLOSS : ''}</span><span>${name}</span>${zu ? `<small>${T(`ab ${tage} Tagen`, `from ${tage} days`)}</small>` : ''}</button>`;
+    const zu = jetzt !== wert && !vorlageFrei(wert), preis = BILD_PREIS[vorlageName(wert)], kaufbar = zu && bildFrei(tage); // kaufbar: Die Tage sind geschafft, der Klick führt zu den Pastéis
+    const wofuer = [kaufbar ? '' : T(`ab ${tage} Tagen`, `from ${tage} days`), preis ? `<span class="preis" title="${pastelText(preis)}">${kaufbar ? '' : '+ '}${preis} ${PASTEL}</span>` : ''].filter(Boolean).join(' ');
+    return `<button class="vorlage" type="button" data-act="vorlage" data-bild="${wert}" aria-pressed="${jetzt === wert}"${zu && !kaufbar ? ' disabled' : ''}><span class="vorlagebild${zu ? ' zu' : ''}">${bild}${zu ? SCHLOSS : ''}</span><span>${name}</span>${zu ? `<small>${wofuer}</small>` : ''}</button>`;
   };
   return `<p class="small muted">${T('Für welches Gerät soll das Bild passen?', 'Which device should the picture fit?')}</p>
       <div class="tabs" role="tablist" aria-label="${T('Gerät', 'Device')}"><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="handy" aria-selected="${m === 'handy'}">${T('Handy', 'Phone')}</button><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="pc" aria-selected="${m === 'pc'}">PC</button></div>
-      ${art ? `<p class="small muted">${T('Mit deiner Tagesserie schaltest du Bilder frei. Sie bleiben frei, auch wenn die Serie reißt.', 'Your streak unlocks pictures. They stay unlocked even if the streak breaks.')} ${T(`Deine längste Serie: ${rekord} ${rekord === 1 ? 'Tag' : 'Tage'}.`, `Your longest streak: ${rekord} ${rekord === 1 ? 'day' : 'days'}.`)}</p>
+      ${art ? `<p class="small muted">${T('Mit deiner Tagesserie schaltest du Bilder frei. Sie bleiben frei, auch wenn die Serie reißt.', 'Your streak unlocks pictures. They stay unlocked even if the streak breaks.')} ${T('Lissabon bei Nacht und Blaues Azulejo kosten zusätzlich Pastéis.', 'Lisbon at night and Blue azulejo also cost pastéis.')} ${T(`Deine längste Serie: ${rekord} ${rekord === 1 ? 'Tag' : 'Tage'}.`, `Your longest streak: ${rekord} ${rekord === 1 ? 'day' : 'days'}.`)}</p>
       <div class="vorlagen ${art}">${kachel('vorlage:schwarz', T('Schwarz', 'Black'), '<i></i>')}${Object.entries(VORLAGEN).map(([k, namen]) => kachel(`vorlage:${k}-${art}`, T(...namen), `<img src="bilder/${k}-${art}-klein.jpg" alt="">`, VORLAGE_TAGE[k])).join('')}</div>
       <p class="note">${T('Planetenkarten, bearbeitet: Jupiter und Saturn von', 'Planet maps, edited: Jupiter and Saturn by')} <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.${SPRACHE}" target="_blank" rel="noopener">CC BY 4.0</a>. ${T('Erde', 'Earth')}: NASA Blue Marble.</p>` : ''}
       <button class="btn ghost" type="button" data-act="bildmenue" data-menue="">${T('Zurück zur Auswahl', 'Back to selection')}</button>`;
@@ -756,6 +812,7 @@ function applyResult(correct){
     S.msg = T(`Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`, `It is in the mistake list. You need to get it right ${NEEDED}× in a row.`);
   }
   planen(e, d.frage);
+  S.neuePasteis = zaehlePasteis(d, correct);
   if(S.mode === 'test') applyTest(correct);
   S.lastId = id; checkAufstieg(d); persist();
 }
@@ -1003,6 +1060,7 @@ function homeSeite(seite){
       ${serieFeld(d)}
       <button class="feedbackbox" type="button" data-act="feedback" title="${T('Feedback geben', 'Give feedback')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5"/></svg><span>Feedback</span></button>
     </div>
+    <button class="kasse" type="button" data-act="pasteis" title="${T('Pastéis verdienen und ausgeben', 'Earn and spend pastéis')}">${PASTEL}<b>${pasteis(d)}</b><span>${pasteis(d) === 1 ? 'Pastel' : 'Pastéis'} de Nata</span><i aria-hidden="true">›</i></button>
     <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
     <div class="stats">
       <div class="stat"><b>${heute.richtig + heute.falsch}</b><span>${T('heute beantwortet', 'answered today')}</span></div>
@@ -1011,8 +1069,8 @@ function homeSeite(seite){
     </div>
     <div class="actions">
       <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
-      <button class="btn ghost" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
-      <button class="btn ghost" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')}</button>
+      <button class="btn ghost flach" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
+      <button class="btn ghost flach" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')}</button>
     </div>
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
   </div>
@@ -1179,6 +1237,46 @@ function viewAccount(){
   </div>`;
 }
 
+/* ---------- PASTÉIS: Anzeige und Laden ---------- */
+const PASTEL = '<svg class="pastel" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e0a052" stroke="#a9672a" stroke-width="1.1" stroke-linejoin="round" d="M2.2 9.5 5 18.6c.3 1 1.2 1.6 2.2 1.6h9.6c1 0 1.9-.6 2.2-1.6l2.8-9.1z"/><path fill="none" stroke="#a9672a" stroke-width=".9" stroke-linecap="round" d="M6.3 14l1.4 5M10 15l.5 4.5M14 15l-.5 4.5M17.7 14l-1.4 5"/><ellipse cx="12" cy="9.3" rx="10.2" ry="5" fill="#efb866" stroke="#a9672a" stroke-width="1.1"/><ellipse cx="12" cy="9.2" rx="8" ry="3.5" fill="#ffd95a"/><path fill="#8a4a1c" d="M7 8.2c.9-.8 2.5-.7 2.7 0s-1 1.2-1.9 1.1-1.3-.6-.8-1.1zM12.6 7c.8-.4 2.2-.2 2.2.4s-1.2.8-1.9.6-.9-.7-.3-1zM14.3 9.7c.9-.7 2.7-.6 2.9.1s-1.1 1.2-2 1.1-1.5-.7-.9-1.2zM10.3 10.7c.5-.3 1.5-.2 1.5.3s-.8.6-1.3.4-.6-.5-.2-.7z"/></svg>';
+/* liste = [[Anzahl, Grund], …], leer = nichts */
+const neuePasteisFeld = liste => liste.map(([n, grund]) => `<div class="pastelplus" role="status">${PASTEL}<div><b>+${pastelText(n)}</b><small>${grund}</small></div></div>`).join('');
+function zeigePasteis(){ S.view = 'pasteis'; S.kauf = ''; S.info = ''; render(); scrollTo(0, 0); }
+const warenName = ware => ware === 'flamme' ? T('Rettungsflamme', 'Rescue flame') : T(...VORLAGEN[ware]);
+/* Eine Ware im Laden. Der erste Klick auf den Preis fragt nach (S.kauf), erst der zweite kauft */
+function wareFeld(ware){
+  const d = data(), preis = preisVon(ware), name = warenName(ware), da = !!d.kaeufe[ware], sperre = da ? '' : kaufSperre(d, ware);
+  const text = da ? T('Gekauft. Du kannst es unter „Konto“ als Hintergrundbild auswählen.', 'Bought. You can choose it as your background picture under “Account”.')
+    : sperre || (ware === 'flamme' ? T(`Auf Lager: ${tagesserie(d).flammen} von ${FLAMMEN_MAX}. Rettet deine Serie, wenn du danach einen Tag auslässt.`, `In stock: ${tagesserie(d).flammen} of ${FLAMMEN_MAX}. Saves your streak if you miss a day afterwards.`) : T('Hintergrundbild für Handy und PC.', 'Background picture for phone and PC.'));
+  return `<div class="ware" data-ware="${ware}">
+      ${ware === 'flamme' ? `<span class="warenbild">${FLAMME}</span>` : `<img class="warenbild" src="bilder/${ware}-quer-klein.jpg" alt="">`}
+      <div class="warentext"><b>${name}</b><p class="small muted">${text}</p></div>
+      ${da ? '' : S.kauf === ware && !sperre
+        ? `<div class="row nachfrage"><button class="btn small" type="button" data-act="kaufen" data-ware="${ware}">${T(`Für ${pastelText(preis)} kaufen`, `Buy for ${pastelText(preis)}`)}</button><button class="btn ghost small" type="button" data-act="kaufweg">${T('Abbrechen', 'Cancel')}</button></div>`
+        : `<button class="btn ghost small preisknopf" type="button" data-act="kauf" data-ware="${ware}" aria-label="${name}: ${pastelText(preis)}"${sperre ? ' disabled' : ''}>${preis} ${PASTEL}</button>`}
+    </div>`;
+}
+function viewPasteis(){
+  const d = data(), folge = d.richtigFolge, stufe = Math.floor(folge / PASTEL_FOLGE) + 1, rest = stufe * PASTEL_FOLGE - folge, fragen = PASTEL_FRAGEN - (d.right + d.miss) % PASTEL_FRAGEN;
+  const zeile = (n, was, stand) => `<li><span class="lohn">+${n} ${PASTEL}</span><div>${was}${stand ? `<small>${stand}</small>` : ''}</div></li>`;
+  return `${topbar()}
+  <div class="card">
+    <h2>Pastéis de Nata</h2>
+    <div class="guthaben">${PASTEL}<b>${pasteis(d)}</b></div>
+    ${S.info ? `<p class="info" role="status">${esc(S.info)}</p>` : ''}
+    <h3>${T('Ausgeben', 'Spend')}</h3>
+    ${['flamme', ...Object.keys(BILD_PREIS)].map(wareFeld).join('')}
+    <h3>${T('Verdienen', 'Earn')}</h3>
+    <ul class="verdienen">
+      ${zeile(stufe, T(`${stufe * PASTEL_FOLGE} richtige Antworten hintereinander`, `${stufe * PASTEL_FOLGE} right answers in a row`), T(`Gerade ${folge} hintereinander, noch ${rest}. Alle ${PASTEL_FOLGE} gibt es einen Pastel mehr als beim Mal davor. Nach einem Fehler geht es wieder bei 0 los.`, `Currently ${folge} in a row, ${rest} to go. Every ${PASTEL_FOLGE} you get one more than the time before. A mistake takes you back to 0.`))}
+      ${zeile(1, T(`Je ${PASTEL_FRAGEN} beantwortete Fragen`, `Every ${PASTEL_FRAGEN} questions answered`), T(`Noch ${fragen} bis zum nächsten.`, `${fragen} to go until the next one.`))}
+      ${zeile(PASTEL_SILBER, T('Silber-Test bestanden', 'Pass a silver test'))}
+      ${zeile(PASTEL_GOLD, T('Gold-Test bestanden', 'Pass a gold test'))}
+    </ul>
+    <button class="btn ghost" data-act="home">${T('Zurück', 'Back')}</button>
+  </div>`;
+}
+
 /* Feedback: ohne Häkchen gehen Name und E-Mail-Adresse nicht mit */
 function viewFeedback(){
   if(S.info) return `${topbar()}
@@ -1243,6 +1341,7 @@ function viewQuiz(){
     <div class="bars" id="bars">${f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
+    ${S.checked ? neuePasteisFeld(S.neuePasteis) : ''}
     ${!S.checked ? '' : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}
     <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? neuText(left) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
@@ -1268,12 +1367,14 @@ function viewTestEnd(){
   <div class="card">
     <div><h2>Gold!</h2><p class="muted">${T(`Du hast den Gold-Test für ${name} geschafft.`, `You passed the gold test for ${name}.`)}</p></div>
     <div class="result ok">${T(`${name} ist jetzt eine Gold-Stufe.`, `${name} is now a gold level.`)}</div>
+    ${neuePasteisFeld([[PASTEL_GOLD, T('Gold-Test bestanden', 'Gold test passed')]])}
     <button class="btn" id="nextBtn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
   </div>`;
   if(t.passed) return `${topbar()}
   <div class="card">
     <div><h2>${T('Bestanden!', 'Passed!')}</h2><p class="muted">${T(`Du hast den Test für ${name} geschafft.`, `You passed the test for ${name}.`)}</p></div>
     <div class="result ok">${next && next.vokabeln.length ? T(`${esc(next.name)} ist jetzt frei.`, `${esc(stufenName(next))} is now open.`) : T('Das war die letzte Stufe, die es bisher gibt.', 'That was the last level available so far.')}</div>
+    ${neuePasteisFeld([[PASTEL_SILBER, T('Silber-Test bestanden', 'Silver test passed')]])}
     <button class="btn" id="nextBtn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
   </div>`;
   const v = S.item;
@@ -1281,6 +1382,7 @@ function viewTestEnd(){
   <div class="card">
     <div><h2>${T('Nicht bestanden', 'Not passed')}</h2><p class="muted">${T(`Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.`, `You made two mistakes, so the ${t.gold ? 'gold test' : 'test'} for ${name} is over.`)}</p></div>
     <div class="result bad mitlaut"><div>${v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(woerter(v).join(', '))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(woerter(v).join(', ')), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${laut(wahlZiel(v))}</div>
+    ${neuePasteisFeld(S.neuePasteis)}
     <p class="muted">${t.gold ? T(`${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.`, `${name} stays silver. It is best to practise the words in the mistake list first and then try again.`) : testReady(data()) ? T('Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.', 'It is best to practise the words in the mistake list first and then restart the test.') : T(`Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`, `Practise the words in the mistake list. Once the ring around ${name} is full again, you can restart the test.`)}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">${T('Fehler jetzt üben', 'Practise mistakes now')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
   </div>`;
@@ -1309,7 +1411,7 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   $app.innerHTML = views[S.view]();
@@ -1370,8 +1472,16 @@ $app.addEventListener('click', e => {
   else if(act==='sprache') waehleSprache(t.dataset.sprache);
   else if(act==='bildwahl') document.getElementById('bildDatei').click();
   else if(act==='bildmenue'){ S.bildMenue = t.dataset.menue; erneuereBildFeld('', '', S.bildMenue in FORMATE ? `[data-menue=${S.bildMenue}]` : undefined); }
-  else if(act==='vorlage'){ if(vorlageFrei(t.dataset.bild)) erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`); }
+  else if(act==='vorlage'){ if(!vorlageFrei(t.dataset.bild)) zeigePasteis(); else erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`); }
   else if(act==='bildweg'){ loescheBild(S.profile.id); zeigeBild(); erneuereBildFeld(); }
+  else if(act==='pasteis') zeigePasteis();
+  else if(act==='kauf'){ S.kauf = t.dataset.ware; S.info = ''; render(); $app.querySelector('[data-act=kaufen]').focus(); }
+  else if(act==='kaufweg'){ const w = S.kauf; S.kauf = ''; render(); $app.querySelector(`[data-act=kauf][data-ware=${w}]`).focus(); }
+  else if(act==='kaufen'){
+    const w = t.dataset.ware; S.kauf = '';
+    S.info = kaufe(w) ? T(`${warenName(w)} gekauft.`, `${warenName(w)} bought.`) : '';
+    render(); const k = $app.querySelector(`[data-ware=${w}] button:enabled`) || $app.querySelector('.card [data-act=home]'); k.focus({ preventScroll:true });
+  }
   else if(act==='hinweisweg'){ save(hinweisKey(S.profile.id), true); document.getElementById('bildHinweis').remove(); }
   else if(act==='installieren') appInstallieren();
   else if(act==='feedback'){ S.view='feedback'; S.info=''; render(); document.getElementById('fb').focus(); }

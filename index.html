@@ -70,6 +70,8 @@ p{margin:0}
 .btn.ghost{background:#fff;color:var(--blue-dark)}
 .btn.ghost:hover{background:var(--blue-soft)}
 .btn.small{padding:7px 12px;font-size:.875rem}
+/* Niedrige Knöpfe unter „Weiterlernen“ auf der Übersicht, am Handy passt der Text in eine Zeile */
+.btn.flach{min-height:40px;padding:6px 12px;font-size:.875rem;line-height:1.2}
 .btn.danger{background:#fff;border-color:var(--bad);color:var(--bad)}
 .btn.danger:hover{background:var(--bad-soft)}
 .btn.danger.solid{background:var(--bad);color:#fff}
@@ -200,6 +202,34 @@ body.wischt{overflow-x:hidden}
 /* Ab 100 Tagen am Handy: Zahl etwas kleiner, damit die Flamme daneben groß bleibt */
 @media (max-width:420px){.serienzahl.lang{gap:2px;padding-inline:4px}.serienzahl.lang svg{flex:none;width:36px;height:38px;margin-left:-4px}.serienzahl.lang b{font-size:min(1.5rem,25px)}}
 @media (max-width:350px){.serienzahl.lang{gap:0;padding-inline:2px}.serienzahl.lang svg{width:32px;height:32px}.serienzahl.lang b{font-size:min(1.3rem,21px)}}
+/* Pastéis de Nata: Guthaben auf der Übersicht, Hinweis nach einer Antwort (.pastelplus) und Laden (.ware) */
+.pastel{width:24px;height:24px;flex:none;vertical-align:-6px}
+.kasse{appearance:none;display:flex;align-items:center;gap:10px;width:100%;padding:8px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:600 .9rem var(--font-body);text-align:left;cursor:pointer;transition:background .15s}
+.kasse:hover{background:var(--blue-soft)}
+.kasse .pastel{width:34px;height:34px}
+.kasse b{font-family:var(--font-head);font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.kasse span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.kasse i{font-style:normal}
+.pastelplus{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1.5px solid #e6bd6c;border-radius:10px;background:#fff6dd;color:#5f3d08}
+.pastelplus .pastel{width:36px;height:36px}
+.pastelplus small{display:block}
+.guthaben{display:flex;align-items:center;justify-content:center;gap:12px}
+.guthaben .pastel{width:64px;height:64px}
+.guthaben b{font-family:var(--font-head);font-size:2.8rem;line-height:1;color:var(--blue-dark);font-variant-numeric:tabular-nums}
+.ware{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px;border:1.5px solid var(--line);border-radius:10px}
+.warenbild{flex:none;width:56px;height:56px;border-radius:8px;object-fit:cover;display:grid;place-items:center;background:var(--blue-soft)}
+.warenbild svg{width:36px;height:36px;fill:#9cc2ee;stroke:var(--blue);stroke-width:1.6;stroke-linejoin:round}
+.warentext{flex:1 1 130px;min-width:0;overflow-wrap:break-word}
+.preisknopf{flex:none;margin-left:auto;min-height:44px;white-space:nowrap}
+.nachfrage{flex:1 1 100%}
+.nachfrage .btn{min-height:44px}
+.preis{white-space:nowrap}
+.preis .pastel{width:18px;height:18px;vertical-align:-4px}
+.verdienen{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.verdienen li{display:flex;gap:12px;align-items:flex-start}
+.verdienen li div{min-width:0;overflow-wrap:anywhere}
+.verdienen small{display:block;color:var(--muted);font-size:.85rem}
+.lohn{flex:none;min-width:min(4.2rem,72px);white-space:nowrap;font-weight:600;color:var(--blue-dark)}
 .heute{font-size:.875rem;color:var(--muted)}
 .stat.lernzeit{margin-bottom:-6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -304,13 +334,15 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .vorlage small{font-weight:500;color:var(--muted)}
 .vorlagebild{position:relative;display:block}
 .vorlage:disabled{background:#fff;color:var(--muted);cursor:not-allowed}
-.vorlage:disabled img{filter:grayscale(.7) brightness(.55)}
+.vorlagebild.zu img{filter:grayscale(.7) brightness(.55)}
 .schloss{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .vorlagebild .schloss{position:absolute;inset:0;width:32px;height:32px;margin:auto;color:#fff}
 [data-act=bildwahl] .schloss{margin-right:8px;vertical-align:-4px}
 .note a{color:var(--blue-dark)}
 @media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
+@media (max-width:420px){.stage .btn.flach{padding-inline:4px;font-size:.8rem}}
+@media (max-width:420px){.kasse{gap:6px;padding:8px 10px;font-size:min(.9rem,18px)}.kasse .pastel{width:28px;height:28px}.kasse b{font-size:min(1.4rem,26px)}.guthaben .pastel{width:52px;height:52px}.guthaben b{font-size:min(2.6rem,46px)}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -323,6 +355,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="vokabeln.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body></html>
