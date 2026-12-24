@@ -194,7 +194,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -343,6 +343,32 @@ function kaufe(ware){
   else d.kaeufe[ware] = preisVon(ware);
   persist(); return true;
 }
+/* ---------- ABZEICHEN (pro Nutzer, nur unter „Konto“ zu sehen) ----------
+   Jedes Abzeichen hat einen Namen, darunter klein, wofür es das gibt, und eine Prüfung (da), ob man es schon hat.
+   Fast alles wird aus den anderen Zahlen berechnet. Gespeichert wird nur, was sonst nirgends steht:
+     d.ohneFehler.silber / d.ohneFehler.gold = true, sobald ein solcher Test ohne einen einzigen Fehler bestanden wurde
+   Bei Tests vor dem Einbau der Abzeichen wurden die Fehler nicht gespeichert, sie zählen dafür deshalb nicht.
+   Kommt ein neues vorbereitetes Hintergrundbild dazu, gehört es automatisch zu „Voll im Bilde“. */
+function baueOhneFehler(d){
+  const alt = d.ohneFehler || {}, neu = {};
+  ['silber', 'gold'].forEach(k => { if(alt[k]) neu[k] = true; });
+  return neu;
+}
+const beantwortet = d => d.right + d.miss;
+const alleBilderFrei = d => { const { rekord } = tagesserie(d); return rekord >= GALERIE_TAGE && Object.keys(VORLAGEN).every(k => rekord >= VORLAGE_TAGE[k] && (!BILD_PREIS[k] || !!d.kaeufe[k])); };
+const STUFE_ELF = STUFEN.findIndex(st => st.name === 'Stufe 11');
+/* farbe = Klasse in index.html, bild = Zeichnung in der Medaille (24 × 24), text = stattdessen eine Zahl */
+const ABZEICHEN = [
+  { farbe:'bronze', text:() => T('1.000', '1,000'), name:['Warmgelaufen', 'Warmed up'], info:['1.000 Fragen beantwortet', '1,000 questions answered'], da:d => beantwortet(d) >= 1000 },
+  { farbe:'silber', text:() => T('100.000', '100,000'), name:['Nicht zu bremsen', 'Unstoppable'], info:['100.000 Fragen beantwortet', '100,000 questions answered'], da:d => beantwortet(d) >= 100000 },
+  { farbe:'diamant', text:() => T('1 Mio.', '1M'), name:['Lebende Legende', 'Living legend'], info:['1.000.000 Fragen beantwortet', '1,000,000 questions answered'], da:d => beantwortet(d) >= 1000000 },
+  { farbe:'silber', bild:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', name:['Silber ohne Kratzer', 'Not a scratch'], info:['Einen Silber-Test ohne Fehler bestanden', 'Passed a silver test without a mistake'], da:d => !!d.ohneFehler.silber },
+  { farbe:'gold', bild:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.900-.8z"/>', name:['Pures Gold', 'Pure gold'], info:['Einen Gold-Test ohne Fehler bestanden', 'Passed a gold test without a mistake'], da:d => !!d.ohneFehler.gold },
+  { farbe:'gold', bild:'<path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5h-3c0 3 1 4.5 3.300 5M16.5 5.5h3c0 3-1 4.5-3.300 5M12 14v4M8 20h8M9.5 20c0-1.300 1-2 2.5-2s2.5.7 2.5 2"/>', name:['Goldrausch', 'Gold rush'], info:['Den ersten Gold-Test bestanden', 'Passed your first gold test'], da:d => Object.keys(d.gold).length > 0 },
+  { farbe:'blau', bild:'<path d="M3 15.5h18l-2.5 4.5h-13zM11.5 15.5V3M11.5 4c4 1.5 6 4.5 6.5 8.5h-6.5M9 6.5c-.5 2.5-1.800 4.5-4 6h4z"/>', name:['Auf zu neuen Ufern', 'On to new shores'], info:['Stufe 11 erreicht', 'Reached level 11'], da:d => STUFE_ELF > 0 && d.passed >= STUFE_ELF },
+  { farbe:'bunt', bild:'<path d="M3.5 5h17v14h-17zM4 16.5l5-5.5 4 4.5 2.5-2.5 4.5 4.5"/><circle cx="15.5" cy="9" r="1.5"/>', name:['Voll im Bilde', 'The full picture'], info:['Alle Hintergrundbilder und eigene Bilder freigeschaltet', 'Unlocked all background pictures and your own pictures'], da:alleBilderFrei }
+];
+
 const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
 const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
 const zeitText = ms => new Date(ms).toLocaleString(T('de-DE', 'en-GB'), { day:'2-digit', month:T('2-digit', 'short'), year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' }) + T(' Uhr', '');
@@ -736,7 +762,7 @@ function applyTest(correct){
     t.left[id].push(...testRichtungen(TEST_EXTRA, rnd(0, 1) ? 'de' : 'pt'));
     S.msg = T(`Diese ${nomenVon(S.item)} kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher ${nomenVon(S.item)}, und der Test ist vorbei.`, `This ${nomenVon(S.item)} will now come up ${TEST_EXTRA} extra times. One more mistake, on any ${nomenVon(S.item)}, and the test is over.`);
   }
-  if(testLeft() === 0){ t.over = true; t.passed = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
+  if(testLeft() === 0){ t.over = true; t.passed = true; if(!t.errors) d.ohneFehler[t.gold ? 'gold' : 'silber'] = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
 /* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch.
    War im laufenden Block noch keine aus dem Deutschen, ist jede der übrigen Abfragen gleich wahrscheinlich, die letzte also sicher */
@@ -1208,12 +1234,24 @@ async function appInstallieren(){
 /* Der Service Worker (sw.js) hält die Dateien der App bereit. In Vorschauen ist er nicht erlaubt, dort läuft die Seite ohne ihn */
 try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e => console.warn('Ohne Service Worker:', e.message)); }catch(e){}
 
+/* Abzeichen: Was man noch nicht hat, ist blass und hat ein Schloss */
+function abzeichenFeld(){
+  const liste = ABZEICHEN.map(a => ({ ...a, hat:a.da(S.data) }));
+  return `<div class="field" id="abzeichenFeld">
+      <h3>${T('Abzeichen', 'Badges')}</h3>
+      <p class="small muted">${T(`${liste.filter(a => a.hat).length} von ${liste.length} geschafft`, `${liste.filter(a => a.hat).length} of ${liste.length} earned`)}</p>
+      <ul class="abzeichen">${liste.map(a => `<li${a.hat ? '' : ' class="zu"'}>
+        <span class="medaille ${a.farbe}" aria-hidden="true"><i></i><span>${a.text ? `<b>${a.text()}</b>` : `<svg viewBox="0 0 24 24">${a.bild}</svg>`}</span>${a.hat ? '' : SCHLOSS}</span>
+        <b>${T(...a.name)}</b><small>${T(...a.info)}</small>${a.hat ? '' : `<span class="nurvorlesen">${T('Noch nicht geschafft', 'Not earned yet')}</span>`}</li>`).join('')}</ul>
+    </div>`;
+}
 function viewAccount(){
   return `${topbar()}
   <div class="card">
     <h2>${T('Konto', 'Account')}</h2>
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Fragen beantwortet', 'Questions answered')}</dt><dd>${S.data.right + S.data.miss}</dd><dt>${T('Davon richtig', 'Of these right')}</dt><dd>${S.data.right}</dd><dt>${T('Davon falsch', 'Of these wrong')}</dt><dd>${S.data.miss}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
     <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)} ${T(`Ab ${FLAMME_MS / 60000} Minuten und ${FLAMME_RICHTIG} richtigen Antworten an einem Tag bekommst du zusätzlich eine Rettungsflamme. Sie rettet deine Serie automatisch, wenn du einen Tag auslässt. Du kannst höchstens ${FLAMMEN_MAX} sammeln.`, `With at least ${FLAMME_MS / 60000} minutes and ${FLAMME_RICHTIG} right answers in one day you also get a rescue flame. It saves your streak automatically if you miss a day. You can collect up to ${FLAMMEN_MAX}.`)}</p>
+    ${abzeichenFeld()}
     ${sprachFeld()}
     <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
     <p class="small muted">${T('Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.', 'This decides whether you learn “obrigado” (man) or “obrigada” (woman).')}</p></div>
