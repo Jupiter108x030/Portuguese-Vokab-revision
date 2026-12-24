@@ -338,6 +338,26 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .schloss{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .vorlagebild .schloss{position:absolute;inset:0;width:32px;height:32px;margin:auto;color:#fff}
 [data-act=bildwahl] .schloss{margin-right:8px;vertical-align:-4px}
+/* Rang (Konto): Zeichen und Name, Balken bis zum nächsten Rang, Liste aller Ränge. Noch nicht erreichte (.zu) sind blass */
+.rang{display:flex;align-items:center;gap:14px}
+.rang h3{font-size:1.5rem;color:var(--blue-dark)}
+.rang>div,.raenge li>div{min-width:0;overflow-wrap:anywhere}
+.rangbild{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:16px;background:var(--blue);color:#fff}
+.rangbild svg{width:60%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rangziele,.raenge ol{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.rangziele li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:.9rem}
+.rangziele li>span+span{color:var(--muted)}
+.rangziele .da>span+span{color:var(--ok);font-weight:600}
+.rangziele li>i{flex:0 0 100%;height:8px;border-radius:99px;background:var(--blue-soft);overflow:hidden}
+.rangziele i i{display:block;height:100%;border-radius:99px;background:var(--blue)}
+.rangziele .da i i{background:var(--ok)}
+.raenge summary{padding:10px 0;color:var(--blue-dark);font-weight:600;font-size:.9rem;cursor:pointer}
+.raenge li{display:flex;align-items:center;gap:12px;padding:6px;border-radius:12px}
+.raenge li[aria-current]{background:var(--blue-soft)}
+.raenge .rangbild{width:40px;height:40px;border-radius:11px}
+.raenge b,.raenge small{display:block}
+.raenge small{color:var(--muted);font-size:.8rem;line-height:1.35}
+.raenge .zu .rangbild{background:#f6f7f9;color:#a3abb6}
 /* Abzeichen (Konto): Medaille mit Band, darunter Name und klein, wofür es das gibt. Noch nicht geschaffte (.zu) sind blass mit Schloss */
 .abzeichen{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr));gap:18px 10px}
 .abzeichen li{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;text-align:center;overflow-wrap:break-word}
@@ -377,6 +397,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="vokabeln.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body></html>

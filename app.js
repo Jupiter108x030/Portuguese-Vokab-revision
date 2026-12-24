@@ -194,7 +194,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -355,7 +355,8 @@ function baueOhneFehler(d){
   return neu;
 }
 const beantwortet = d => d.right + d.miss;
-const alleBilderFrei = d => { const { rekord } = tagesserie(d); return rekord >= GALERIE_TAGE && Object.keys(VORLAGEN).every(k => rekord >= VORLAGE_TAGE[k] && (!BILD_PREIS[k] || !!d.kaeufe[k])); };
+const freieVorlagen = d => { const { rekord } = tagesserie(d); return Object.keys(VORLAGEN).filter(k => rekord >= VORLAGE_TAGE[k] && (!BILD_PREIS[k] || !!d.kaeufe[k])).length; };
+const alleBilderFrei = d => tagesserie(d).rekord >= GALERIE_TAGE && freieVorlagen(d) === Object.keys(VORLAGEN).length;
 const STUFE_ELF = STUFEN.findIndex(st => st.name === 'Stufe 11');
 /* farbe = Klasse in index.html, bild = Zeichnung in der Medaille (24 × 24), text = stattdessen eine Zahl */
 const ABZEICHEN = [
@@ -370,6 +371,29 @@ const ABZEICHEN = [
   /* Das letzte gibt es nur, wenn man ALLE anderen hat. Neue Abzeichen oben einfügen, dann zählen sie hier automatisch mit */
   { farbe:'krone', bild:'<path d="M4 17.5L3 7.5l5 4 4-7 4 7 5-4-1 10zM4.5 20.5h15"/>', name:['Die Krönung', 'Crowning glory'], info:['Alle anderen Abzeichen geschafft', 'Earned all the other badges'], da:d => ABZEICHEN.every(a => a.farbe === 'krone' || a.da(d)) }
 ];
+/* ---------- RÄNGE (pro Nutzer, nur unter „Konto“ zu sehen) ----------
+   Man hat den höchsten Rang, dessen Bedingungen ALLE erfüllt sind. Die Namen sind portugiesisch und in beiden Sprachen gleich.
+   stunden = gesamte Lernzeit, gold = Stufen mit bestandenem Gold-Test, bilder = alle vorbereiteten Hintergrundbilder,
+   eigene = eigene Bilder aus der Galerie, abzeichen = alle Abzeichen.
+   Gespeichert wird nur d.rang = Nummer des höchsten Rangs bisher: Kommen später Bilder oder Abzeichen dazu, behält man seinen Rang. */
+const RAENGE = [
+  { name:'Turista', bild:'<path d="M4 8h16v12H4zM9 8V4.5h6V8M8 8v12M16 8v12"/>' },
+  { name:'Viajante', stunden:1, gold:3, bild:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>' },
+  { name:'Estudante', stunden:2, gold:6, bilder:true, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
+  { name:'Residente', stunden:5, gold:10, bilder:true, eigene:true, bild:'<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>' },
+  { name:'Lisboeta', stunden:100, gold:20, abzeichen:true, bild:'<path d="M5 7h14v11H5zM5 13h14M12 7v6M9 3.5h6M12 3.5V7M7.5 18v2.5M16.5 18v2.5"/>' }
+];
+/* Bedingungen eines Rangs mit Stand: [{ text, stand, anteil }], anteil 1 = erfüllt */
+function rangBedingungen(d, r){
+  const von = (n, ziel) => ({ stand:T(`${Math.min(n, ziel)} von ${ziel}`, `${Math.min(n, ziel)} of ${ziel}`), anteil:Math.min(1, n / ziel) }), liste = [];
+  if(r.stunden) liste.push({ text:T(`${r.stunden} ${r.stunden === 1 ? 'Stunde' : 'Stunden'} gelernt`, `${r.stunden} ${r.stunden === 1 ? 'hour' : 'hours'} of learning`), stand:lernzeitText(d.lernzeit), anteil:Math.min(1, d.lernzeit / (r.stunden * 3600000)) });
+  if(r.gold) liste.push({ text:T(`${r.gold} Gold-Stufen`, `${r.gold} gold levels`), ...von(Object.keys(d.gold).length, r.gold) });
+  if(r.bilder) liste.push({ text:T('Alle vorbereiteten Hintergrundbilder', 'All ready-made background pictures'), ...von(freieVorlagen(d), Object.keys(VORLAGEN).length) });
+  if(r.eigene){ const x = von(tagesserie(d).rekord, GALERIE_TAGE); liste.push({ text:T('Eigene Hintergrundbilder freigeschaltet', 'Your own background pictures unlocked'), ...x, stand:T(`Serie: ${x.stand} Tagen`, `Streak: ${x.stand} days`) }); }
+  if(r.abzeichen) liste.push({ text:T('Alle Abzeichen', 'All badges'), ...von(ABZEICHEN.filter(a => a.da(d)).length, ABZEICHEN.length) });
+  return liste;
+}
+const rangVon = d => Math.max(Math.min(d.rang, RAENGE.length - 1), RAENGE.map(r => rangBedingungen(d, r).every(b => b.anteil === 1)).lastIndexOf(true));
 
 const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
 const goldErlaubt = (d, l) => Date.now() >= goldAb(d, l);
@@ -485,6 +509,7 @@ function pwField(id, name, ac, label){
 }
 function persist(){
   if(!S.profile) return;
+  S.data.rang = rangVon(S.data);
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
 function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; zeigeBild(); render(); }
@@ -1236,6 +1261,19 @@ async function appInstallieren(){
 /* Der Service Worker (sw.js) hält die Dateien der App bereit. In Vorschauen ist er nicht erlaubt, dort läuft die Seite ohne ihn */
 try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e => console.warn('Ohne Service Worker:', e.message)); }catch(e){}
 
+/* Rang: oben der eigene, darunter was bis zum nächsten fehlt, aufklappbar alle Ränge */
+function rangFeld(){
+  const d = S.data, n = rangVon(d), r = RAENGE[n], naechster = RAENGE[n + 1];
+  const zeichen = x => `<span class="rangbild" aria-hidden="true"><svg viewBox="0 0 24 24">${x.bild}</svg></span>`;
+  return `<div class="field" id="rangFeld">
+      <div class="rang">${zeichen(r)}<div><span class="small muted">${T('Dein Rang', 'Your rank')}</span><h3 lang="pt">${r.name}</h3></div></div>
+      ${naechster ? `<p class="small muted">${T('Für den nächsten Rang', 'To reach the next rank,')} <b lang="pt">${naechster.name}</b>${T(' brauchst du:', ', you need:')}</p>
+      <ul class="rangziele">${rangBedingungen(d, naechster).map(b => `<li class="${b.anteil === 1 ? 'da' : ''}"><span>${b.text}</span><span>${b.anteil === 1 ? T('Geschafft', 'Done') : b.stand}</span><i aria-hidden="true"><i style="width:${Math.floor(b.anteil * 100)}%"></i></i></li>`).join('')}</ul>`
+      : `<p class="small muted">${T('Du hast den höchsten Rang erreicht.', 'You have reached the highest rank.')}</p>`}
+      <details class="raenge"><summary>${T('Alle Ränge', 'All ranks')}</summary>
+      <ol>${RAENGE.map((x, i) => `<li class="${i > n ? 'zu' : ''}"${i === n ? ' aria-current="true"' : ''}>${zeichen(x)}<div><b lang="pt">${x.name}</b><small>${rangBedingungen(d, x).map(b => b.text).join(' · ') || T('Von Anfang an', 'From the start')}</small></div></li>`).join('')}</ol></details>
+    </div>`;
+}
 /* Abzeichen: Was man noch nicht hat, ist blass und hat ein Schloss */
 function abzeichenFeld(){
   const liste = ABZEICHEN.map(a => ({ ...a, hat:a.da(S.data) }));
@@ -1251,6 +1289,7 @@ function viewAccount(){
   return `${topbar()}
   <div class="card">
     <h2>${T('Konto', 'Account')}</h2>
+    ${rangFeld()}
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Fragen beantwortet', 'Questions answered')}</dt><dd>${S.data.right + S.data.miss}</dd><dt>${T('Davon richtig', 'Of these right')}</dt><dd>${S.data.right}</dd><dt>${T('Davon falsch', 'Of these wrong')}</dt><dd>${S.data.miss}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
     <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)} ${T(`Ab ${FLAMME_MS / 60000} Minuten und ${FLAMME_RICHTIG} richtigen Antworten an einem Tag bekommst du zusätzlich eine Rettungsflamme. Sie rettet deine Serie automatisch, wenn du einen Tag auslässt. Du kannst höchstens ${FLAMMEN_MAX} sammeln.`, `With at least ${FLAMME_MS / 60000} minutes and ${FLAMME_RICHTIG} right answers in one day you also get a rescue flame. It saves your streak automatically if you miss a day. You can collect up to ${FLAMMEN_MAX}.`)}</p>
     ${abzeichenFeld()}
