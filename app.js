@@ -476,7 +476,7 @@ const VORLAGEN = { jupiter:['Jupiter', 'Jupiter'], erde:['Erde', 'Earth'], satur
    Es zählt die längste Serie bisher, deshalb bleibt Freigeschaltetes frei, auch wenn die Serie später reißt. Gespeichert wird dafür nichts.
    Bilder in BILD_PREIS muss man danach zusätzlich mit Pastéis kaufen (einmal, für Handy und PC zusammen).
    Gesperrt ist nur das Auswählen: Ein Bild, das schon vorher ausgewählt war, bleibt, bis man es ändert oder entfernt */
-const VORLAGE_TAGE = { jupiter:5, erde:9, saturn:12, lissabon:20, azulejo:32 }, GALERIE_TAGE = 30;
+const VORLAGE_TAGE = { jupiter:5, erde:9, saturn:12, lissabon:20, azulejo:32 }, GALERIE_TAGE = 50;
 const bildFrei = tage => tagesserie(S.data).rekord >= tage;
 const FORMATE = { handy:'hoch', pc:'quer' };
 const VORLAGE_RE = new RegExp(`^vorlage:((?:${Object.keys(VORLAGEN).join('|')})-(?:hoch|quer))$`);
