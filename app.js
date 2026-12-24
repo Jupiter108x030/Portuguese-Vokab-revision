@@ -302,19 +302,21 @@ function tagesserie(d){
      d.richtigFolge              so viele Antworten waren zuletzt hintereinander richtig
      d.folgePasteis              alle Pastéis aus solchen Reihen zusammen
      d.flammenkauf["2026-12-24"] = so viele Rettungsflammen wurden an diesem Tag gekauft
+     d.flammenkosten["2026-12-24"] = so viele Pastéis wurden an diesem Tag dafür bezahlt
      d.kaeufe["lissabon"]        = Preis, der für dieses Hintergrundbild bezahlt wurde (gilt für Handy und PC)
    Das Guthaben wird immer neu berechnet: alles Verdiente minus alles Ausgegebene. */
 const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5;
-const FLAMME_PREIS = 10, BILD_PREIS = { lissabon:20, azulejo:32 };
+/* Neue Preise gelten nur für neue Käufe. Käufe ohne Eintrag in d.flammenkosten stammen aus der Zeit, als eine Flamme FLAMME_PREIS_FRUEHER kostete */
+const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { lissabon:40, azulejo:70 };
 function baueKasse(d){
-  const zahl = x => Math.max(0, Math.floor(Number(x)) || 0), flammenkauf = {}, kaeufe = {};
-  Object.entries(d.flammenkauf || {}).forEach(([tag, n]) => { if(TAG_RE.test(tag) && zahl(n)) flammenkauf[tag] = zahl(n); });
+  const zahl = x => Math.max(0, Math.floor(Number(x)) || 0), flammenkauf = {}, flammenkosten = {}, kaeufe = {};
+  Object.entries(d.flammenkauf || {}).forEach(([tag, n]) => { if(TAG_RE.test(tag) && zahl(n)){ flammenkauf[tag] = zahl(n); flammenkosten[tag] = zahl((d.flammenkosten || {})[tag]) || zahl(n) * FLAMME_PREIS_FRUEHER; } });
   Object.keys(BILD_PREIS).forEach(k => { if(zahl((d.kaeufe || {})[k])) kaeufe[k] = zahl(d.kaeufe[k]); });
-  return { richtigFolge:zahl(d.richtigFolge), folgePasteis:zahl(d.folgePasteis), flammenkauf, kaeufe };
+  return { richtigFolge:zahl(d.richtigFolge), folgePasteis:zahl(d.folgePasteis), flammenkauf, flammenkosten, kaeufe };
 }
 const summe = o => Object.values(o).reduce((a, b) => a + b, 0);
 const pasteisVerdient = d => d.folgePasteis + Math.floor((d.right + d.miss) / PASTEL_FRAGEN) + PASTEL_SILBER * d.passed + PASTEL_GOLD * Object.keys(d.gold).length;
-const pasteis = d => Math.max(0, pasteisVerdient(d) - FLAMME_PREIS * summe(d.flammenkauf) - summe(d.kaeufe));
+const pasteis = d => Math.max(0, pasteisVerdient(d) - summe(d.flammenkosten) - summe(d.kaeufe));
 const pastelText = n => n === 1 ? '1 Pastel de Nata' : `${n} Pastéis de Nata`;
 /* Nach jeder Antwort, wenn d.right und d.miss schon erhöht sind. Gibt zurück, wofür es gerade Pastéis gab: [[Anzahl, Grund], …] */
 function zaehlePasteis(d, correct){
@@ -339,7 +341,7 @@ function kaufSperre(d, ware){
 function kaufe(ware){
   const d = data();
   if(!preisVon(ware) || d.kaeufe[ware] || kaufSperre(d, ware)) return false;
-  if(ware === 'flamme'){ const tag = heutigerTag(); d.flammenkauf[tag] = (d.flammenkauf[tag] || 0) + 1; }
+  if(ware === 'flamme'){ const tag = heutigerTag(); d.flammenkauf[tag] = (d.flammenkauf[tag] || 0) + 1; d.flammenkosten[tag] = (d.flammenkosten[tag] || 0) + FLAMME_PREIS; }
   else d.kaeufe[ware] = preisVon(ware);
   persist(); return true;
 }
