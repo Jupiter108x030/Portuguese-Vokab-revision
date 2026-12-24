@@ -366,7 +366,9 @@ const ABZEICHEN = [
   { farbe:'gold', bild:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.900-.8z"/>', name:['Pures Gold', 'Pure gold'], info:['Einen Gold-Test ohne Fehler bestanden', 'Passed a gold test without a mistake'], da:d => !!d.ohneFehler.gold },
   { farbe:'gold', bild:'<path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5h-3c0 3 1 4.5 3.300 5M16.5 5.5h3c0 3-1 4.5-3.300 5M12 14v4M8 20h8M9.5 20c0-1.300 1-2 2.5-2s2.5.7 2.5 2"/>', name:['Goldrausch', 'Gold rush'], info:['Den ersten Gold-Test bestanden', 'Passed your first gold test'], da:d => Object.keys(d.gold).length > 0 },
   { farbe:'blau', bild:'<path d="M3 15.5h18l-2.5 4.5h-13zM11.5 15.5V3M11.5 4c4 1.5 6 4.5 6.5 8.5h-6.5M9 6.5c-.5 2.5-1.800 4.5-4 6h4z"/>', name:['Auf zu neuen Ufern', 'On to new shores'], info:['Stufe 11 erreicht', 'Reached level 11'], da:d => STUFE_ELF > 0 && d.passed >= STUFE_ELF },
-  { farbe:'bunt', bild:'<path d="M3.5 5h17v14h-17zM4 16.5l5-5.5 4 4.5 2.5-2.5 4.5 4.5"/><circle cx="15.5" cy="9" r="1.5"/>', name:['Voll im Bilde', 'The full picture'], info:['Alle Hintergrundbilder und eigene Bilder freigeschaltet', 'Unlocked all background pictures and your own pictures'], da:alleBilderFrei }
+  { farbe:'bunt', bild:'<path d="M3.5 5h17v14h-17zM4 16.5l5-5.5 4 4.5 2.5-2.5 4.5 4.5"/><circle cx="15.5" cy="9" r="1.5"/>', name:['Voll im Bilde', 'The full picture'], info:['Alle Hintergrundbilder und eigene Bilder freigeschaltet', 'Unlocked all background pictures and your own pictures'], da:alleBilderFrei },
+  /* Das letzte gibt es nur, wenn man ALLE anderen hat. Neue Abzeichen oben einfügen, dann zählen sie hier automatisch mit */
+  { farbe:'krone', bild:'<path d="M4 17.5L3 7.5l5 4 4-7 4 7 5-4-1 10zM4.5 20.5h15"/>', name:['Die Krönung', 'Crowning glory'], info:['Alle anderen Abzeichen geschafft', 'Earned all the other badges'], da:d => ABZEICHEN.every(a => a.farbe === 'krone' || a.da(d)) }
 ];
 
 const goldAb = (d, l) => Date.parse(d.zeiten[STUFEN[l].name].silber) + GOLD_WARTEZEIT;
@@ -1240,7 +1242,7 @@ function abzeichenFeld(){
   return `<div class="field" id="abzeichenFeld">
       <h3>${T('Abzeichen', 'Badges')}</h3>
       <p class="small muted">${T(`${liste.filter(a => a.hat).length} von ${liste.length} geschafft`, `${liste.filter(a => a.hat).length} of ${liste.length} earned`)}</p>
-      <ul class="abzeichen">${liste.map(a => `<li${a.hat ? '' : ' class="zu"'}>
+      <ul class="abzeichen">${liste.map(a => `<li class="${a.farbe === 'krone' ? 'kroenung' : ''}${a.hat ? '' : ' zu'}">
         <span class="medaille ${a.farbe}" aria-hidden="true"><i></i><span>${a.text ? `<b>${a.text()}</b>` : `<svg viewBox="0 0 24 24">${a.bild}</svg>`}</span>${a.hat ? '' : SCHLOSS}</span>
         <b>${T(...a.name)}</b><small>${T(...a.info)}</small>${a.hat ? '' : `<span class="nurvorlesen">${T('Noch nicht geschafft', 'Not earned yet')}</span>`}</li>`).join('')}</ul>
     </div>`;
