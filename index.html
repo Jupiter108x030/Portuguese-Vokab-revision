@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="de" translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="robots" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- SCHUTZ (Content Security Policy): Der Browser lädt und startet nur, was hier steht. Eingeschleuster Code läuft dadurch nicht.
      Deshalb: Programmcode nur in app.js und vokabeln.js, nie als <script> mit Inhalt oder als onclick="…" in diese Datei schreiben.
      Kommt ein neuer Dienst dazu, muss seine Adresse hier eingetragen werden, sonst blockiert ihn der Browser. -->
@@ -312,7 +312,10 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-</head><body><div class="hintergrund" id="hintergrund" aria-hidden="true" hidden></div><div class="wrap" id="app"><p class="muted">Lade …</p></div>
+</head>
+<!-- KEINE AUTOMATISCHE ÜBERSETZUNG: Browser und Übersetzer achten auf unterschiedliche Angaben, deshalb stehen translate="no" und notranslate
+     bei <html> und <body> und oben in zwei <meta>-Zeilen (google: Chrome, robots: Google-Suche). Deutsch/Englisch stellt man in der App um. -->
+<body translate="no" class="notranslate"><div class="hintergrund" id="hintergrund" aria-hidden="true" hidden></div><div class="wrap" id="app"><p class="muted">Lade …</p></div>
 <div class="tonhinweis" id="tonhinweis" role="status"></div>
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
