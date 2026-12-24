@@ -1069,8 +1069,8 @@ function homeSeite(seite){
     </div>
     <div class="actions">
       <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
-      <button class="btn ghost" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
-      <button class="btn ghost" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')}</button>
+      <button class="btn ghost flach" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
+      <button class="btn ghost flach" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')}</button>
     </div>
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
   </div>
