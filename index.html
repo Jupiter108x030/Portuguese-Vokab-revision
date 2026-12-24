@@ -338,6 +338,28 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .schloss{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .vorlagebild .schloss{position:absolute;inset:0;width:32px;height:32px;margin:auto;color:#fff}
 [data-act=bildwahl] .schloss{margin-right:8px;vertical-align:-4px}
+/* Abzeichen (Konto): Medaille mit Band, darunter Name und klein, wofür es das gibt. Noch nicht geschaffte (.zu) sind blass mit Schloss */
+.abzeichen{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr));gap:18px 10px}
+.abzeichen li{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;text-align:center;overflow-wrap:break-word}
+.abzeichen li>b{font-family:var(--font-head);font-size:.95rem;line-height:1.2}
+.abzeichen small{color:var(--muted);font-size:.8rem;line-height:1.35}
+.medaille{--hell:#eaf2fc;--dunkel:#3f7fcf;--schrift:#2f68b0;position:relative;display:block;width:72px;height:88px;margin-bottom:4px}
+.medaille i{position:absolute;left:16px;bottom:0;width:40px;height:36px;background:linear-gradient(90deg,var(--blue) 50%,var(--blue-dark) 50%);clip-path:polygon(0 0,100% 0,100% 100%,75% 78%,50% 100%,25% 78%,0 100%)}
+.medaille>span{position:absolute;top:0;left:0;width:72px;height:72px;border:5px solid var(--dunkel);border-radius:50%;background:var(--hell);box-shadow:inset 0 0 0 2px #fff;color:var(--schrift);display:grid;place-items:center}
+.medaille b{font:700 13px/1 var(--font-head);white-space:nowrap}
+.medaille>span svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.medaille.bronze{--hell:#f8e3d0;--dunkel:#b9743c;--schrift:#7d4516}
+.medaille.silber{--hell:#edf0f4;--dunkel:#a3acb7;--schrift:#3d4754}
+.medaille.gold{--hell:#fdeeb5;--dunkel:#d9a520;--schrift:#7a5600}
+.medaille.diamant{--hell:#dcf7fb;--dunkel:#45b5cc;--schrift:#0f6478}
+.medaille.bunt{--hell:#e9f6ec;--dunkel:#2e8b57;--schrift:#1f6a40}
+.medaille.krone{--hell:#f1e6fc;--dunkel:#8a4fc7;--schrift:#5d2a94}
+.abzeichen .kroenung{grid-column:1/-1} /* „Die Krönung“ steht allein in der letzten Reihe */
+.zu .medaille{--hell:#f6f7f9;--dunkel:#d3d8de;--schrift:#a3abb6}
+.zu .medaille i{background:linear-gradient(90deg,#d3d8de 50%,#c3c9d1 50%)}
+.zu>b{color:var(--muted)}
+.medaille .schloss{position:absolute;right:-2px;top:46px;width:28px;height:28px;padding:5px;border-radius:50%;background:#fff;border:1.5px solid var(--line);color:var(--muted)}
+.nurvorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .note a{color:var(--blue-dark)}
 @media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
@@ -355,6 +377,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="vokabeln.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body></html>
