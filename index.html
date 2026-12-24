@@ -197,6 +197,9 @@ body.wischt{overflow-x:hidden}
 .feedbackbox svg{width:26px;height:26px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:420px){.serienreihe{gap:8px}.serie{flex-basis:104px}.serienzahl{padding:11px 8px}.rettung{padding:6px 8px}.serienzahl b{font-size:min(2rem,36px)}.feedbackbox{min-width:64px;padding:8px 5px;font-size:min(.75rem,14px)}}
 @media (max-width:350px){.serienreihe{gap:6px}.serie{flex-basis:80px}.rettung{gap:4px;padding:6px 4px}.rettung span{flex-basis:20px}.serienzahl{gap:4px;padding:11px 4px}.serienzahl svg{width:30px;height:30px}.serienzahl b{font-size:min(1.7rem,28px)}.feedbackbox{min-width:0;padding:8px 2px;font-size:min(.7rem,12px)}}
+/* Ab 100 Tagen am Handy: Zahl etwas kleiner, damit die Flamme daneben groß bleibt */
+@media (max-width:420px){.serienzahl.lang{gap:2px;padding-inline:4px}.serienzahl.lang svg{flex:none;width:36px;height:38px;margin-left:-4px}.serienzahl.lang b{font-size:min(1.5rem,25px)}}
+@media (max-width:350px){.serienzahl.lang{gap:0;padding-inline:2px}.serienzahl.lang svg{width:32px;height:32px}.serienzahl.lang b{font-size:min(1.3rem,21px)}}
 .heute{font-size:.875rem;color:var(--muted)}
 .stat.lernzeit{margin-bottom:-6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -320,6 +323,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="vokabeln.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body></html>

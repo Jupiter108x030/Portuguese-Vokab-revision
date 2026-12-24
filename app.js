@@ -952,12 +952,31 @@ function viewHome(){
   <div class="seiten${letzteSeite(data()) ? ' wischbar' : ''}">${homeSeite(S.seite)}</div>`;
 }
 /* Tagesserie auf der Übersicht: oben Flamme und Zahl, darunter die Plätze für die Rettungsflammen, von links nach rechts gefüllt. Was heute noch fehlt, steht unter „Konto“ */
-const FLAMME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.6 5.8 6.4 5.8 12a5.8 5.8 0 0 1-11.6 0c0-2.3 1-4 2.3-5.3.2 1.6.9 2.5 1.9 2.9C10.1 8.2 10.4 4.7 12 2z"/></svg>';
+const FLAMMENFORM = 'M12 2c.6 3.6 5.8 6.4 5.8 12a5.8 5.8 0 0 1-11.6 0c0-2.3 1-4 2.3-5.3.2 1.6.9 2.5 1.9 2.9C10.1 8.2 10.4 4.7 12 2z';
+const FLAMME = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FLAMMENFORM}"/></svg>`;
+/* FARBE DER GROSSEN FLAMME: richtet sich nach der Serie, die gerade läuft. Reißt sie, ist die Flamme wieder blau. Rettungsflammen bleiben immer blau.
+   Jede Farbe: ab wie vielen Tagen, Farbverlauf von oben nach unten, Rand (damit auch helle Flammen auf Weiß gut zu sehen sind), was innen dazukommt */
+const KERN = farbe => `<path transform="translate(12 18.9) scale(.54) translate(-12 -19.8)" fill="${farbe}" d="${FLAMMENFORM}"/>`;
+const SCHLIFF = '<g clip-path="url(#flammenclip)" stroke="#fff" stroke-width=".35" stroke-linejoin="round"><path fill="#e9fbff" d="M12 2 8.8 11.5 12 9.5z"/><path fill="#9fe3f7" d="M12 2v7.5l3.4 2z"/><path fill="#c3f0fb" d="M12 2l3.4 9.5L19 10z"/><path fill="#8ed6f2" d="M8.8 11.5 5 8v7z"/><path fill="#fff" d="M12 9.5l-3.2 2L12 15.5l3.4-4z"/><path fill="#6fc3ea" d="M19 10l-3.6 1.5L19 16z"/><path fill="#bcebfa" d="M8.8 11.5 5 15l3 6 4-5.5z"/><path fill="#7fcdf0" d="M15.4 11.5 12 15.5l4 5.5 3-5z"/><path fill="#a9e2f8" d="M12 15.5 8 21h8z"/></g>';
+const FUNKELN = '<path fill="#5fb9e6" d="M19.6 2.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7zM4.2 4.6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/>';
+const FLAMMENFARBEN = [
+  { ab:365, verlauf:['#d5f6ff', '#7fcdf0'], rand:'#4aa3d6', innen:SCHLIFF + FUNKELN }, // Diamant
+  { ab:100, verlauf:['#ffe37a', '#f2b91d', '#c98a06'], rand:'#b27a05', innen:KERN('#fff0ad') }, // Gold
+  { ab:32, verlauf:['#eef4fb', '#b4c6dc', '#8199b8'], rand:'#6d87a8', innen:KERN('#e6eff9') }, // Silber, leicht bläulich
+  { ab:14, verlauf:['#e02d1b', '#f2561d', '#ff8a1f'], rand:'#d92c17', innen:KERN('#ffd23b') }, // Rot und Gelb wie echtes Feuer
+  { ab:7, verlauf:['#1fc4bd', '#12a8a6'], rand:'#0f9c9b', innen:'' } // Türkis
+];
+function serienFlamme(tage){
+  const f = FLAMMENFARBEN.find(x => tage >= x.ab);
+  if(!f) return FLAMME; // die ersten Tage: blau
+  const stufen = f.verlauf.map((farbe, i) => `<stop offset="${i / (f.verlauf.length - 1)}" stop-color="${farbe}"/>`).join('');
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="flammenverlauf" x1="0" y1="0" x2="0" y2="1">${stufen}</linearGradient><clipPath id="flammenclip"><path d="${FLAMMENFORM}"/></clipPath></defs><path fill="url(#flammenverlauf)" d="${FLAMMENFORM}"/>${f.innen}<path fill="none" stroke="${f.rand}" stroke-width=".7" stroke-linejoin="round" d="${FLAMMENFORM}"/></svg>`;
+}
 function serieFeld(d){
   const { tage, flammen } = tagesserie(d);
   const text = T(`Tagesserie: ${tage} ${tage === 1 ? 'Tag' : 'Tage'}, ${flammen} von ${FLAMMEN_MAX} Rettungsflammen`, `Streak: ${tage} ${tage === 1 ? 'day' : 'days'}, ${flammen} of ${FLAMMEN_MAX} rescue flames`);
   const plaetze = Array.from({ length:FLAMMEN_MAX }, (_, i) => `<span${i < flammen ? ' class="voll"' : ''}>${FLAMME}</span>`).join('');
-  return `<div class="serie" role="img" aria-label="${text}" title="${text}"><div class="serienzahl">${FLAMME}<b>${tage}</b></div><div class="rettung">${plaetze}</div></div>`;
+  return `<div class="serie" role="img" aria-label="${text}" title="${text}"><div class="serienzahl${tage > 99 ? ' lang' : ''}">${serienFlamme(tage)}<b>${tage}</b></div><div class="rettung">${plaetze}</div></div>`;
 }
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
 function homeSeite(seite){
