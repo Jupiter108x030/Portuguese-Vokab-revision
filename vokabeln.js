@@ -8,7 +8,7 @@
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
 // Stufe 12 (Einzahl) und 13 (Mehrzahl): Jeder Eintrag ist die Endung im Präsens für genau ein Pronomen. gruppe = Verben auf -ar, -er oder -ir,
 //      pron = Pronomen, de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
-// nurAusPt = steht bei einer Stufe, die nur vom Portugiesischen ins Deutsche abgefragt wird, beim Lernen und in ihren Tests (nur Stufe 17, schwere Vokabeln).
+// nurAusPt = steht bei einer Stufe, deren Vokabeln nur vom Portugiesischen ins Deutsche abgefragt werden, beim Lernen und in Tests (nur Stufe 17, schwere Vokabeln).
 const VOCAB_DATA = {
   stufen: [
     { name: "Stufe 1", vokabeln: [
