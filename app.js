@@ -125,8 +125,10 @@ const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
    Das zählt für jede Vokabel einzeln: Von je RICHTUNG_BLOCK Abfragen derselben Vokabel geht genau eine, zufällig ausgeloste,
    vom Deutschen ins Portugiesische, die anderen vom Portugiesischen ins Deutsche.
    Beim allerersten Mal wird eine neue Vokabel immer vom Portugiesischen ins Deutsche abgefragt, das zählt im ersten Block mit. Der Abstand zwischen den Abfragen ist egal.
+   Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), wird immer vom Portugiesischen ins Deutsche gefragt.
    Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest) und zählen hier nicht mit. */
 const RICHTUNG_BLOCK = 4;
+const NUR_AUS_PT = new Set(STUFEN.filter(st => st.nurAusPt).flatMap(st => st.vokabeln.map(v => v.id)));
 const SONDERZEICHEN = ['á','â','ã','à','é','ê','í','ó','ô','õ','ú','ç'];
 const STUFEN_PRO_SEITE = 10;  // so viele Stufen zeigt die Übersicht auf einmal
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
@@ -761,14 +763,16 @@ function startQuiz(mode){
    Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test wird die dritte Frage 50/50 ausgelost.
    Welche Richtung zuerst kommt, ist zufällig, aber immer bei der Hälfte der Vokabeln anders herum, also nie bei allen gleich.
    Ab Stufe 11 fragt der Silber-Test zusätzlich die Stufe TEST_DAZU weiter unten ab (11 → 1, 12 → 2 … 20 → 10), jede ihrer Vokabeln einmal von Deutsch nach Portugiesisch.
+   Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), gehen in ihren Tests alle Fragen vom Portugiesischen ins Deutsche, auch die zur Stufe weiter unten und die Extrafragen.
    1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran, wieder einmal pro Richtung.
    2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
 const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
 const TEST_DAZU = 10; // Silber-Test: so viele Stufen weiter unten liegt die zusätzlich abgefragte Stufe
 const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
 const mischen = liste => { const l = [...liste]; for(let i = l.length - 1; i > 0; i--){ const j = rnd(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-/* Richtungen für n Fragen zu einer Vokabel: abwechselnd ab der ersten, eine überzählige letzte wird 50/50 ausgelost */
-function testRichtungen(n, erste){
+/* Richtungen für n Fragen zu einer Vokabel im Test der Stufe level: abwechselnd ab der ersten, eine überzählige letzte wird 50/50 ausgelost */
+function testRichtungen(level, n, erste){
+  if(STUFEN[level].nurAusPt) return Array(n).fill('pt');
   const zweite = erste === 'de' ? 'pt' : 'de';
   return Array.from({ length:n }, (_, i) => i === n - 1 && n % 2 ? (Math.random() < 0.5 ? 'de' : 'pt') : i % 2 ? zweite : erste);
 }
@@ -777,9 +781,9 @@ function startTest(goldLevel){
   if(gold && goldReady(d, level) && !goldErlaubt(d, level)){ render(); return; } // 24 Stunden noch nicht um
   if(gold ? !goldReady(d, level) : !testReady(d)) return;
   const left = {}, start = rnd(0, 1); // left[id] = Richtungen der Fragen, die zu dieser Vokabel noch kommen
-  mischen(STUFEN[level].vokabeln).forEach((v, i) => { left[v.id] = testRichtungen(gold ? GOLD_RUNDEN : TEST_RUNDEN, (i + start) % 2 ? 'de' : 'pt'); });
+  mischen(STUFEN[level].vokabeln).forEach((v, i) => { left[v.id] = testRichtungen(level, gold ? GOLD_RUNDEN : TEST_RUNDEN, (i + start) % 2 ? 'de' : 'pt'); });
   const dazu = !gold && STUFEN[level - TEST_DAZU]; // bei Stufe 1 bis 10 gibt es keine
-  if(dazu) dazu.vokabeln.forEach(v => { left[v.id] = ['de']; });
+  if(dazu) dazu.vokabeln.forEach(v => { left[v.id] = [STUFEN[level].nurAusPt ? 'pt' : 'de']; });
   S.test = { level, gold, left, errors:0, over:false, passed:false };
   S.mode = 'test'; S.level = null; S.nurStufe = false; S.view = 'quiz'; S.answers = []; S.lastId = null;
   pickNext();
@@ -800,7 +804,7 @@ function applyTest(correct){
   if(!correct){
     t.errors++;
     if(t.errors >= TEST_MAX_FEHLER){ t.over = true; return; }
-    t.left[id].push(...testRichtungen(TEST_EXTRA, rnd(0, 1) ? 'de' : 'pt'));
+    t.left[id].push(...testRichtungen(t.level, TEST_EXTRA, rnd(0, 1) ? 'de' : 'pt'));
     S.msg = T(`Diese ${nomenVon(S.item)} kommt jetzt ${TEST_EXTRA}× extra dran. Noch ein Fehler, egal bei welcher Frage, und der Test ist vorbei.`, `This ${nomenVon(S.item)} will now come up ${TEST_EXTRA} extra times. One more mistake, on any question, and the test is over.`);
   }
   if(testLeft() === 0){ t.over = true; t.passed = true; if(!t.errors) d.ohneFehler[t.gold ? 'gold' : 'silber'] = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
@@ -808,6 +812,7 @@ function applyTest(correct){
 /* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch.
    War im laufenden Block noch keine aus dem Deutschen, ist jede der übrigen Abfragen gleich wahrscheinlich, die letzte also sicher */
 function waehleRichtung(id){
+  if(NUR_AUS_PT.has(id)) return 'pt';
   const { status, ausPt, ausDe } = eintrag(data(), id), n = ausPt + ausDe;
   if(status === 'neu') return 'pt'; // zum ersten Mal
   if(ausDe > Math.floor(n / RICHTUNG_BLOCK)) return 'pt';
