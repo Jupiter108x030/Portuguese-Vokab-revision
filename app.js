@@ -1592,8 +1592,8 @@ function zeigeSchritt(nr, richtung){
   kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="weiter">${T('Überspringen', 'Skip')}</button>`}</div>
     <h2 id="tutTitel">${T(...s.titel)}</h2><p id="tutText">${T(...s.text)}</p>
     <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
-  loch.setAttribute('aria-label', s.tippen ? T('Konto öffnen', 'Open account') : T('Weiter', 'Next'));
-  loch.tabIndex = s.tippen ? 0 : -1;
+  loch.disabled = !s.tippen; // nur bei „Konto“ reagiert der helle Teil, sonst passiert nur bei den Knöpfen im Kasten etwas (Jupiters Wunsch)
+  loch.setAttribute('aria-label', T('Konto öffnen', 'Open account')); loch.ariaHidden = String(!s.tippen);
   loch.classList.toggle('tippen', !!s.tippen);
   richteTutorial(true);
   (s.tippen ? loch : kasten.querySelector('.btn:not(.ghost)')).focus({ preventScroll:true });

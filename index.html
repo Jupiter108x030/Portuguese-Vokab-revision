@@ -386,9 +386,10 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 /* Tutorial: liegt über der ganzen Seite und scrollt mit. Das Grau ist der Schatten von .tutloch, der helle Teil ist das Loch selbst */
 .tutorial{position:absolute;z-index:40;top:0;left:0;width:100%;overflow:hidden}
 .tutorial[hidden]{display:none}
-.tutloch{appearance:none;position:absolute;padding:0;border:0;border-radius:14px;background:none;box-shadow:0 0 0 3px #fff,0 0 0 9999px rgba(52,58,68,.8);cursor:pointer;transition:left .3s,top .3s,width .3s,height .3s}
+.tutloch{appearance:none;position:absolute;padding:0;border:0;border-radius:14px;background:none;box-shadow:0 0 0 3px #fff,0 0 0 9999px rgba(52,58,68,.8);transition:left .3s,top .3s,width .3s,height .3s}
 .tutloch.leer{box-shadow:0 0 0 9999px rgba(52,58,68,.8);pointer-events:none}
 .tutloch:focus-visible{outline:4px solid #9cc2ee;outline-offset:3px}
+.tutloch.tippen{cursor:pointer}
 .tutloch.tippen::after{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid var(--blue);animation:tutpuls 1.3s ease-out infinite}
 @keyframes tutpuls{to{transform:scale(1.25,1.45);opacity:0}}
 .tutpfeil{position:absolute;width:44px;height:44px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;animation:tuthoch .7s ease-in-out infinite alternate}
