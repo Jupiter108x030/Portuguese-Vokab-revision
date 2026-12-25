@@ -1,4 +1,4 @@
-// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 17 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
+// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 18 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -8,6 +8,7 @@
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
 // Stufe 12 (Einzahl) und 13 (Mehrzahl): Jeder Eintrag ist die Endung im Präsens für genau ein Pronomen. gruppe = Verben auf -ar, -er oder -ir,
 //      pron = Pronomen, de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
+// nurAusPt = steht bei einer Stufe, deren Vokabeln nur vom Portugiesischen ins Deutsche abgefragt werden, beim Lernen und in Tests (nur Stufe 17, schwere Vokabeln).
 const VOCAB_DATA = {
   stufen: [
     { name: "Stufe 1", vokabeln: [
@@ -282,7 +283,23 @@ const VOCAB_DATA = {
       { id: 1614, pt: "esqui",            de: ["skifahren|ski fahren|skilaufen"], en: ["skiing"], g: "m" },
       { id: 1615, pt: "boxe",             de: ["boxen"], en: ["boxing"], g: "m" }
     ] },
-    { name: "Stufe 17", vokabeln: [] },
+    { name: "Stufe 17", nurAusPt: true, vokabeln: [
+      { id: 1701, pt: "otorrinolaringologista", de: ["hno-arzt|hno arzt|hno-ärztin|hno ärztin|hals-nasen-ohren-arzt|hals-nasen-ohren-ärztin"], en: ["ent doctor|ent specialist|ear, nose and throat doctor|otolaryngologist|otorhinolaryngologist"], g: "m" },
+      { id: 1702, pt: "desassossego",           de: ["unruhe|ruhelosigkeit|rastlosigkeit"], en: ["restlessness|unrest|disquiet|unease"], g: "m" },
+      { id: 1703, pt: "constrangimento",        de: ["verlegenheit|peinlichkeit"], en: ["embarrassment|awkwardness"], g: "m" },
+      { id: 1704, pt: "verosimilhança",         de: ["plausibilität|glaubwürdigkeit|wahrscheinlichkeit"], en: ["plausibility|verisimilitude|likelihood"], g: "f" },
+      { id: 1705, pt: "redemoinho",             de: ["strudel|wirbel"], en: ["whirlpool|swirl|whirlwind|eddy"], g: "m" },
+      { id: 1706, pt: "penhasco",               de: ["klippe|felsklippe|steilklippe|fels|felsen"], en: ["cliff|crag"], g: "m" },
+      { id: 1707, pt: "ourives",                de: ["goldschmied|goldschmiedin"], en: ["goldsmith"], g: "m" },
+      { id: 1708, pt: "ferrugem",               de: ["rost"], en: ["rust"], g: "f" },
+      { id: 1709, pt: "sobrancelha",            de: ["augenbraue|braue"], en: ["eyebrow|brow"], g: "f" },
+      { id: 1710, pt: "alfândega",              de: ["zoll|zollamt"], en: ["customs|customs office"], g: "f" },
+      { id: 1711, pt: "relâmpago",              de: ["blitz"], en: ["lightning|flash of lightning|lightning flash"], g: "m" },
+      { id: 1712, pt: "imprescindível",         de: ["unentbehrlich|unverzichtbar|unerlässlich"], en: ["indispensable|essential"] },
+      { id: 1713, pt: "efémero",                de: ["vergänglich|kurzlebig|flüchtig"], en: ["ephemeral|fleeting|short-lived"] },
+      { id: 1714, pt: "desabrochar",            de: ["aufblühen|erblühen"], en: ["to blossom|to bloom|blossom|bloom"] },
+      { id: 1715, pt: "espreguiçar-se",         de: ["sich strecken|strecken|sich räkeln|sich rekeln|sich recken"], en: ["to stretch|stretch|to stretch oneself"] }
+    ] },
     { name: "Stufe 18", vokabeln: [] },
     { name: "Stufe 19", vokabeln: [] },
     { name: "Stufe 20", vokabeln: [] }
@@ -490,6 +507,22 @@ const VOCAB_DATA = {
     { pt: "A minha irmã faz equitação.", de: "Meine Schwester reitet.", en: "My sister goes horse riding." },
     { pt: "O surf é muito popular em Portugal.", de: "Surfen ist in Portugal sehr beliebt.", en: "Surfing is very popular in Portugal." },
     { pt: "No inverno, eles fazem esqui.", de: "Im Winter fahren sie Ski.", en: "In winter they go skiing." },
-    { pt: "O boxe é um desporto difícil.", de: "Boxen ist ein schwieriger Sport.", en: "Boxing is a difficult sport." }
+    { pt: "O boxe é um desporto difícil.", de: "Boxen ist ein schwieriger Sport.", en: "Boxing is a difficult sport." },
+    // Stufe 17
+    { pt: "O otorrinolaringologista trabalha no hospital.", de: "Der HNO-Arzt arbeitet im Krankenhaus.", en: "The ENT doctor works at the hospital." },
+    { pt: "O desassossego não me deixa dormir.", de: "Die Unruhe lässt mich nicht schlafen.", en: "The restlessness does not let me sleep." },
+    { pt: "Ela ficou vermelha de constrangimento.", de: "Sie wurde rot vor Verlegenheit.", en: "She turned red with embarrassment." },
+    { pt: "O professor fala da verosimilhança da história.", de: "Der Lehrer spricht über die Plausibilität der Geschichte.", en: "The teacher is talking about the plausibility of the story." },
+    { pt: "O redemoinho no rio é perigoso.", de: "Der Strudel im Fluss ist gefährlich.", en: "The whirlpool in the river is dangerous." },
+    { pt: "Do penhasco, nós vemos o mar.", de: "Von der Klippe aus sehen wir das Meer.", en: "From the cliff we can see the sea." },
+    { pt: "O ourives faz um anel de ouro.", de: "Der Goldschmied macht einen Ring aus Gold.", en: "The goldsmith is making a gold ring." },
+    { pt: "A bicicleta velha tem muita ferrugem.", de: "Das alte Fahrrad hat viel Rost.", en: "The old bicycle has a lot of rust." },
+    { pt: "Ele tem uma cicatriz na sobrancelha.", de: "Er hat eine Narbe an der Augenbraue.", en: "He has a scar on his eyebrow." },
+    { pt: "Na alfândega, eles querem ver a minha mochila.", de: "Beim Zoll wollen sie meinen Rucksack sehen.", en: "At customs they want to see my backpack." },
+    { pt: "A criança tem medo do relâmpago.", de: "Das Kind hat Angst vor dem Blitz.", en: "The child is afraid of the lightning." },
+    { pt: "A água é imprescindível para a vida.", de: "Wasser ist für das Leben unentbehrlich.", en: "Water is indispensable for life." },
+    { pt: "O amor de verão foi efémero.", de: "Die Sommerliebe war vergänglich.", en: "The summer love was ephemeral." },
+    { pt: "Na primavera, as flores começam a desabrochar.", de: "Im Frühling beginnen die Blumen aufzublühen.", en: "In spring the flowers begin to blossom." },
+    { pt: "De manhã, o meu avô gosta de espreguiçar-se na cama.", de: "Morgens streckt sich mein Großvater gern im Bett.", en: "In the morning my grandfather likes to stretch in bed." }
   ]
 };
