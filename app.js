@@ -64,7 +64,7 @@ const satzPt = (s, v) => esc(s.pt).replace(SATZ_RE, (wort, vokabel) => {
   const form = ptOf(x), neu = form === x.pt ? wort : wort[0] === wort[0].toUpperCase() ? form[0].toUpperCase() + form.slice(1) : form;
   return x === v ? `<b>${esc(neu)}</b>` : esc(neu);
 });
-const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispielsatz', 'Example sentence')}</p><p class="satzpt" lang="pt">${satzPt(s, v)}</p><p class="muted">${esc(T(s.de, s.en))}</p></div>` : '';
+const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispielsatz', 'Example sentence')}</p><div class="mitlaut"><p class="satzpt" lang="pt">${satzPt(s, v)}</p>${lautKnopf(satzPt(s))}</div><p class="muted">${esc(T(s.de, s.en))}</p></div>` : '';
 /* ---------- VERB-ENDUNGEN (Stufe 12 Einzahl, Stufe 13 Mehrzahl, Einträge mit „gruppe“ in vokabeln.js) ----------
    Abgefragt wird die Endung im Präsens, z. B. „nós fal…“ → „amos“. Abstände, Fehler-Speicher und Tests gelten wie bei Vokabeln.
    Jedes Pronomen ist mit jeder Gruppe (-ar, -er, -ir) ein eigener Eintrag. Das Verb wird bei jeder Frage neu ausgelost, damit man die Regel lernt und nicht einzelne Wörter. Es gibt nur diese eine Abfragerichtung. */
@@ -91,7 +91,7 @@ function endungStimmt(answer, v){
   return [endungVon(v), f.form, `${f.pron} ${f.form}`].includes(n);
 }
 /* Beispielsatz zur abgefragten Form, erst nach dem Prüfen und nicht in Tests */
-const formSatz = ({ satz, form }) => `<div class="satz"><p class="eyebrow">${T('Beispielsatz', 'Example sentence')}</p><p class="satzpt" lang="pt">${esc(satz.anfang)} <b>${esc(form)}</b> ${esc(satz.ende)}.</p><p class="muted">${esc(T(satz.de, satz.en))}</p></div>`;
+const formSatz = ({ satz, form }) => `<div class="satz"><p class="eyebrow">${T('Beispielsatz', 'Example sentence')}</p><div class="mitlaut"><p class="satzpt" lang="pt">${esc(satz.anfang)} <b>${esc(form)}</b> ${esc(satz.ende)}.</p>${lautKnopf(esc(`${satz.anfang} ${form} ${satz.ende}.`))}</div><p class="muted">${esc(T(satz.de, satz.en))}</p></div>`;
 /* „Vokabel“ oder „Endung“ in Texten zu einer Stufe */
 const nomen = (st, mehrere) => st.vokabeln.some(v => v.gruppe) ? mehrere ? T('Endungen', 'endings') : T('Endung', 'ending') : mehrere ? T('Vokabeln', 'words') : T('Vokabel', 'word');
 const nomenVon = v => nomen({ vokabeln:[v] });
@@ -159,9 +159,11 @@ const person = v => [v.p && personText(v.p), v.hoeflich && T('Höflichkeitsform'
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Vorlesen ----------
-   Der Lautsprecher liest mit der Stimme des Geräts vor, auf europäischem Portugiesisch. Das gilt automatisch für jede Vokabel in vokabeln.js, auch für neue. */
+   Der Lautsprecher liest mit der Stimme des Geräts vor, auf europäischem Portugiesisch. Das gilt automatisch für jede Vokabel und jeden Beispielsatz in vokabeln.js, auch für neue. */
+/* Knopf, der „text“ vorliest. Der Text muss schon durch esc() gelaufen sein */
+const lautKnopf = (text, klein) => `<button type="button" class="laut${klein ? ' klein' : ''}" data-act="laut" data-text="${text}" aria-label="${T(`„${text}“ vorlesen`, `Read “${text}” aloud`)}" title="${T('Vorlesen', 'Read aloud')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>`;
 const hoerText = v => v.gruppe ? `${S.form.pron} ${S.form.form}` : ptOf(v); // bei Endungen die ganze Form, z. B. „nós falamos“
-const laut = (v, klein) => v.gruppe && (klein || !S.form) ? '' : `<button type="button" class="laut${klein ? ' klein' : ''}" data-act="laut" data-id="${v.id}" aria-label="${T(`„${esc(hoerText(v))}“ vorlesen`, `Read “${esc(hoerText(v))}” aloud`)}" title="${T('Vorlesen', 'Read aloud')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>`;
+const laut = (v, klein) => v.gruppe && (klein || !S.form) ? '' : lautKnopf(esc(hoerText(v)), klein);
 const TON = window.speechSynthesis;
 if(TON) TON.getVoices(); // stößt das Laden der Stimmen an, manche Browser liefern sie erst beim zweiten Mal
 let tonAktuell = null, tonTimer = 0; // die laufende Ausgabe muss festgehalten werden, sonst bricht Chrome sie manchmal ab
@@ -173,13 +175,13 @@ function tonHinweis(text){
 const sprache = s => s.lang.toLowerCase().replace('_', '-');
 const klang = s => /natural|neural|premium/i.test(s.name) ? 3 : /enhanced|erweitert|online|google/i.test(s.name) ? 2 : /espeak|compact/i.test(s.name + ' ' + s.voiceURI) ? 0 : 1;
 const besteStimme = stimmen => stimmen.filter(s => /^pt\b/.test(sprache(s))).sort((a, b) => (sprache(b) === 'pt-pt') - (sprache(a) === 'pt-pt') || klang(b) - klang(a))[0];
-function vorlesen(v, knopf){
+function vorlesen(text, knopf){
   if(!TON || !window.SpeechSynthesisUtterance) return tonHinweis(T('Hier ist Vorlesen nicht möglich. Öffne die Seite direkt in einem Browser, zum Beispiel in Chrome.', 'Reading aloud is not possible here. Open the page directly in a browser, for example Chrome.'));
   const stimmen = TON.getVoices(), stimme = besteStimme(stimmen);
   if(stimmen.length && !stimme) return tonHinweis(T('Auf diesem Gerät fehlt eine portugiesische Stimme. Du kannst sie in den Einstellungen bei „Sprachausgabe“ installieren.', 'This device has no Portuguese voice. You can install one in the settings under “Text-to-speech”.'));
   tonHinweis(stimme && sprache(stimme) !== 'pt-pt' ? T('Dieses Gerät hat keine Stimme aus Portugal, du hörst eine andere portugiesische Aussprache.', 'This device has no voice from Portugal, so you hear a different Portuguese pronunciation.') : '');
   if(TON.speaking || TON.pending) TON.cancel();
-  const u = tonAktuell = new SpeechSynthesisUtterance(hoerText(v));
+  const u = tonAktuell = new SpeechSynthesisUtterance(text);
   u.lang = 'pt-PT'; if(stimme){ u.voice = stimme; u.lang = stimme.lang.replace('_', '-'); }
   u.rate = 0.95; // fast normales Tempo: langsamer klingt schnell künstlich
   document.querySelectorAll('.laut.spricht').forEach(b => b.classList.remove('spricht'));
@@ -819,6 +821,7 @@ function waehleRichtung(id){
   return Math.random() < 1 / (RICHTUNG_BLOCK - n % RICHTUNG_BLOCK) ? 'de' : 'pt';
 }
 function pickNext(){
+  if(TON) TON.cancel(); // ein noch laufender Satz soll nicht in die nächste Frage hineinreden
   if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
   S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
   if(S.item && S.item.gruppe){ S.richtung = 'pt'; S.form = waehleForm(S.item); }
@@ -1720,7 +1723,7 @@ $app.addEventListener('click', e => {
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
   else if(act==='progress'){ S.view='progress'; render(); }
   else if(act==='zeichen'){ const f = document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
-  else if(act==='laut') vorlesen(VOCAB.find(v => v.id === Number(t.dataset.id)), t);
+  else if(act==='laut') vorlesen(t.dataset.text, t);
   else if(act==='check') doCheck();
   else if(act==='next'){ S.answers=[]; pickNext(); }
 });
