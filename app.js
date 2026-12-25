@@ -1550,13 +1550,22 @@ function render(){
    Die Ebene liegt außerhalb von #app und scrollt mit der Seite, sie übersteht deshalb auch ein render().
    ansicht = Seite, auf der der Schritt spielt; ziel = die hellen Elemente (keine Angabe = alles grau, Kasten in der Mitte).
    tippen = es gibt kein „Weiter“, man muss selbst auf den hellen Knopf tippen. Schritte, deren Ziel es gerade nicht gibt, fallen weg.
-   „Überspringen“ überspringt nur den einen Schritt, nicht das ganze Tutorial (Jupiters Wunsch). */
+   „Überspringen“ beendet das ganze Tutorial (Jupiters Wunsch).
+   stufenbild = kleine Stufe neben der Überschrift, silber oder gold. */
 const feldMit = wahl => { const el = $app.querySelector(wahl); return el ? [el.closest('.field')] : []; };
 const alle = wahl => [...$app.querySelectorAll(wahl)];
+/* Die Stufe, bei der man gerade ist. Wartet die nächste noch auf ihren Kauf, die letzte geschaffte */
+const eigeneStufe = () => { const da = alle('.node.aktuell'); return da.length ? da.slice(0, 1) : alle('.node[data-act=learnlevel]').sort((a, b) => a.dataset.level - b.dataset.level).slice(-1); };
 const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
   { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
-  { ansicht:'home', ziel:() => alle('.node.aktuell').slice(0, 1), rund:true, titel:['Deine Stufe', 'Your level'], text:['Der Ring füllt sich mit jeder Vokabel, die du kannst. Ist er voll, kommt ein Test. Bestehst du ihn, wird die Stufe silber und die nächste geht auf.', 'The ring fills up with every word you know. Once it is full, there is a test. Pass it and the level turns silver and the next one opens.'] },
+  { ansicht:'home', titel:['Hilfen beim Lernen', 'Help while you learn'], text:['Der Lautsprecher liest dir die portugiesischen Wörter vor. Nach jeder Antwort siehst du außerdem einen Beispielsatz mit Übersetzung.', 'The speaker button reads the Portuguese words out loud. After each answer you also see an example sentence with its translation.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=progress]'), titel:['Alle Vokabeln ansehen', 'See all words'], text:['Tippst du später hier drauf, siehst du alle Vokabeln: welche du schon gelernt hast und welche noch fehlen.', 'Tap here later to see all words: which ones you have learned and which are still missing.'] },
+  { ansicht:'home', ziel:eigeneStufe, rund:true, titel:['Deine Stufe', 'Your level'], text:['Der Ring füllt sich mit jeder Vokabel, die du kannst. Ist er voll, erscheint auf der Übersicht ein Knopf für den Silber-Test.', 'The ring fills up with every word you know. Once it is full, a button for the silver test appears on the overview.'] },
+  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Der Silber-Test', 'The silver test'], text:[`Jede Vokabel der Stufe kommt ${TEST_RUNDEN}× dran. Ein Fehler ist erlaubt, beim ${TEST_MAX_FEHLER}. ist der Test vorbei, du kannst ihn aber wiederholen. Bestehst du, wird die Stufe silber, du bekommst ${pastelText(PASTEL_SILBER)} und kannst zur nächsten Stufe.`, `Each word of the level comes up ${TEST_RUNDEN}×. One mistake is allowed, a second one ends the test, but you can try again. If you pass, the level turns silver, you get ${pastelText(PASTEL_SILBER)} and can move on to the next level.`] },
+  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Der Gold-Test', 'The gold test'], text:[`Er geht erst ${GOLD_WARTEZEIT / 3600000} Stunden nach dem Silber-Test. So zeigst du, dass du dir die Vokabeln wirklich gemerkt hast. Jede kommt ${GOLD_RUNDEN}× dran, und wieder ist nur ein Fehler erlaubt. Zum Starten tippst du auf die silberne Stufe.`, `It opens ${GOLD_WARTEZEIT / 3600000} hours after the silver test. This way you show that you really remember the words. Each one comes up ${GOLD_RUNDEN}×, and again only one mistake is allowed. Tap the silver level to start it.`] },
+  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Das Besondere an Gold', 'What makes gold special'], text:[`Bei Gold-Stufen siehst du in der Vokabelliste und im Fehler-Speicher auch die Übersetzungen. Du bekommst ${pastelText(PASTEL_GOLD)}, und für höhere Ränge brauchst du Gold-Stufen.`, `For gold levels, the word list and the mistake list also show the translations. You get ${pastelText(PASTEL_GOLD)}, and you need gold levels to reach higher ranks.`] },
+  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
@@ -1578,10 +1587,10 @@ let tut = null; // laufendes Tutorial: { nr }
 const tutZiel = s => s.ziel ? s.ziel() : [];
 function starteTutorial(){ $tut.innerHTML = '<button class="tutloch" type="button" data-tut="weiter"></button><svg class="tutpfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div class="tutkasten" role="dialog" aria-modal="true" aria-labelledby="tutTitel" aria-describedby="tutText"></div>'; tut = { nr:0 }; $tut.hidden = false; $app.inert = true; zeigeSchritt(0, 1); }
 function schliesseTutorial(){ tut = null; $tut.hidden = true; $tut.innerHTML = ''; $app.inert = false; }
-function beendeTutorial(){
+function beendeTutorial(ganz){ // ganz = bis zum Schluss angesehen
   schliesseTutorial();
   S.data.tutorial = false; persist();
-  save(hinweisKey(S.profile.id), true); // der Tipp zum Hintergrundbild ist damit auch erledigt
+  if(ganz) save(hinweisKey(S.profile.id), true); // der Tipp zum Hintergrundbild ist damit auch erledigt
   S.view = 'home'; render(); scrollTo(0, 0);
   $app.querySelector('[data-act=learn]').focus({ preventScroll:true });
 }
@@ -1596,8 +1605,8 @@ function zeigeSchritt(nr, richtung){
   if(s.ziel && !tutZiel(s).length) return zeigeSchritt(nr + richtung, richtung);
   const letzter = nr === TUTORIAL.length - 1;
   const kasten = $tut.querySelector('.tutkasten'), loch = $tut.querySelector('.tutloch');
-  kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="weiter">${T('Überspringen', 'Skip')}</button>`}</div>
-    <h2 id="tutTitel">${T(...s.titel)}</h2><p id="tutText">${T(...s.text)}</p>
+  kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="ende">${T('Überspringen', 'Skip')}</button>`}</div>
+    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>
     <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
   loch.disabled = !s.tippen; // nur bei „Konto“ reagiert der helle Teil, sonst passiert nur bei den Knöpfen im Kasten etwas (Jupiters Wunsch)
   loch.setAttribute('aria-label', T('Konto öffnen', 'Open account')); loch.ariaHidden = String(!s.tippen);
@@ -1647,8 +1656,9 @@ function richteTutorial(scrollen){
 $tut.addEventListener('click', e => {
   const b = e.target.closest('[data-tut]'); if(!b || !tut) return;
   const was = b.dataset.tut, letzter = tut.nr === TUTORIAL.length - 1;
-  if(was === 'zurueck') zeigeSchritt(tut.nr - 1, -1);
-  else if(letzter) beendeTutorial();
+  if(was === 'ende') beendeTutorial(false);
+  else if(was === 'zurueck') zeigeSchritt(tut.nr - 1, -1);
+  else if(letzter) beendeTutorial(true);
   else zeigeSchritt(tut.nr + 1, 1);
 });
 addEventListener('resize', () => richteTutorial());
