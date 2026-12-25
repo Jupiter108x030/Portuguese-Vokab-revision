@@ -71,7 +71,7 @@ const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispi
 const VERBEN = (typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.verben) || [];
 /* Pronomen: [deutsch, englisch, Nummer der deutschen Form] */
 const PRONOMEN = {
-  eu:['ich', 'I', 0], tu:['du', 'you', 1], ele:['er', 'he', 2], ela:['sie', 'she', 2], 'você':['du', 'you', 1],
+  eu:['ich', 'I', 0], tu:['du', 'you', 1], ele:['er', 'he', 2], ela:['sie', 'she', 2], 'você':['Sie', 'you', 5],
   'nós':['wir', 'we', 3], 'vós':['ihr', 'you', 4], eles:['sie', 'they', 5], elas:['sie', 'they', 5], 'vocês':['ihr', 'you', 4]
 };
 const endungVon = v => v.de[0].slice(1); // ohne den Strich
