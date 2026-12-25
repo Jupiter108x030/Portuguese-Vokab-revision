@@ -193,23 +193,25 @@ body.wischt{overflow-x:hidden}
 .rettung span{flex:0 1 23px;min-width:0}
 .rettung svg{display:block;width:100%;height:23px;fill:none;stroke:var(--blue);stroke-width:1.6;stroke-linejoin:round}
 .rettung .voll svg{fill:#9cc2ee}
-/* Kleine Feedback-Box rechts neben der Serie, gleich hoch */
-.feedbackbox{appearance:none;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:76px;padding:8px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:600 .8rem var(--font-body);cursor:pointer;transition:background .15s}
-.feedbackbox:hover{background:var(--blue-soft)}
-.feedbackbox svg{width:26px;height:26px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (max-width:420px){.serienreihe{gap:8px}.serie{flex-basis:104px}.serienzahl{padding:11px 8px}.rettung{padding:6px 8px}.serienzahl b{font-size:min(2rem,36px)}.feedbackbox{min-width:64px;padding:8px 5px;font-size:min(.75rem,14px)}}
-@media (max-width:350px){.serienreihe{gap:6px}.serie{flex-basis:80px}.rettung{gap:4px;padding:6px 4px}.rettung span{flex-basis:20px}.serienzahl{gap:4px;padding:11px 4px}.serienzahl svg{width:30px;height:30px}.serienzahl b{font-size:min(1.7rem,28px)}.feedbackbox{min-width:0;padding:8px 2px;font-size:min(.7rem,12px)}}
-/* Ab 100 Tagen am Handy: Zahl etwas kleiner, damit die Flamme daneben groß bleibt */
-@media (max-width:420px){.serienzahl.lang{gap:2px;padding-inline:4px}.serienzahl.lang svg{flex:none;width:36px;height:38px;margin-left:-4px}.serienzahl.lang b{font-size:min(1.5rem,25px)}}
-@media (max-width:350px){.serienzahl.lang{gap:0;padding-inline:2px}.serienzahl.lang svg{width:32px;height:32px}.serienzahl.lang b{font-size:min(1.3rem,21px)}}
-/* Pastéis de Nata: Guthaben auf der Übersicht, Hinweis nach einer Antwort (.pastelplus) und Laden (.ware) */
-.pastel{width:24px;height:24px;flex:none;vertical-align:-6px}
-.kasse{appearance:none;display:flex;align-items:center;gap:10px;width:100%;padding:8px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:600 .9rem var(--font-body);text-align:left;cursor:pointer;transition:background .15s}
-.kasse:hover{background:var(--blue-soft)}
+/* Kacheln rechts neben der Serie (Pastéis, Feedback), alle gleich hoch */
+.kachel{appearance:none;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;padding:8px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:600 .8rem var(--font-body);cursor:pointer;transition:background .15s}
+.kachel:hover{background:var(--blue-soft)}
+.kachel>svg{width:26px;height:26px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kasse>span:first-child{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 8px}
 .kasse .pastel{width:34px;height:34px}
 .kasse b{font-family:var(--font-head);font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums}
-.kasse span{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
-.kasse i{font-style:normal}
+@media (max-width:420px){.serienreihe{gap:8px}.serie{flex-basis:104px}.serienzahl{padding:11px 8px}.rettung{padding:6px 8px}.serienzahl b{font-size:min(2rem,36px)}.serie{flex-shrink:1}.kachel{flex:1 0 auto;padding:8px 5px;gap:4px;font-size:min(.72rem,11.5px)}.kasse>span:first-child{flex-direction:column}.kasse .pastel{width:28px;height:28px}.kasse b{font-size:min(1.4rem,24px)}}
+/* Schmale Handys: Pastéis und Feedback nur als Zeichen, damit die Flammen groß genug bleiben */
+@media (max-width:400px){.kachel{padding:8px 4px}.kachel>span:last-child{display:none}}
+@media (max-width:350px){.serienreihe{gap:6px}.serie{flex-basis:80px}.rettung{gap:4px;padding:6px 4px}.rettung span{flex-basis:20px}.serienzahl{gap:4px;padding:11px 4px}.serienzahl svg{width:30px;height:30px}.serienzahl b{font-size:min(1.7rem,28px)}}
+/* Ab 100 Tagen am Handy: Zahl etwas kleiner, damit die Flamme daneben groß bleibt */
+@media (max-width:420px){.serienzahl.lang{gap:2px;padding-inline:4px}.serienzahl.lang svg{flex:none;width:36px;height:38px;margin-left:-4px}.serienzahl.lang b{font-size:min(1.5rem,25px)}}
+@media (max-width:350px){.serienzahl.lang{gap:0;padding-inline:2px}.serienzahl.lang svg{width:27px;height:30px}.serienzahl.lang b{font-size:min(1.3rem,19px)}.kachel{padding:8px 1px}.kachel>svg{width:24px}}
+/* Ab 1000 Pastéis am Handy: Zahl kleiner */
+@media (max-width:420px){.kasse.lang b{font-size:min(1.1rem,17px)}}
+@media (max-width:350px){.kasse.lang b{font-size:min(.9rem,14px)}}
+/* Pastéis de Nata: Guthaben auf der Übersicht, Hinweis nach einer Antwort (.pastelplus) und Laden (.ware) */
+.pastel{width:24px;height:24px;flex:none;vertical-align:-6px}
 .pastelplus{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1.5px solid #e6bd6c;border-radius:10px;background:#fff6dd;color:#5f3d08}
 .pastelplus .pastel{width:36px;height:36px}
 .pastelplus small{display:block}
@@ -233,11 +235,23 @@ body.wischt{overflow-x:hidden}
 .verdienen small{display:block;color:var(--muted);font-size:.85rem}
 .lohn{flex:none;min-width:min(4.2rem,72px);white-space:nowrap;font-weight:600;color:var(--blue-dark)}
 .heute{font-size:.875rem;color:var(--muted)}
-.stat.lernzeit{margin-bottom:-6px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.stat{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column}
-.stat b{font-family:var(--font-head);font-size:1.4rem;color:var(--blue-dark);font-variant-numeric:tabular-nums}
-.stat span{font-size:.8rem;color:var(--muted)}
+/* Heute (Übersicht): eine Zeile, die sich aufklappen lässt */
+.heutefeld{border:1.5px solid var(--line);border-radius:14px}
+.heutefeld summary{display:flex;align-items:center;gap:4px 10px;min-height:44px;padding:8px 14px;list-style:none;cursor:pointer;font-size:.9rem;border-radius:13px}
+.heutefeld summary::-webkit-details-marker{display:none}
+.heutefeld summary:hover{background:var(--blue-soft)}
+.heutefeld summary b{color:var(--blue-dark)}
+.heutefeld summary span{flex:1;min-width:0;color:var(--muted);text-align:right}
+.heutefeld summary svg{flex:none;width:14px;height:14px;fill:none;stroke:var(--blue-dark);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.heutefeld[open] summary svg{transform:rotate(180deg)}
+.heutefeld[open] summary span{visibility:hidden}
+.heutefeld dl{margin:0;padding:2px 14px 12px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.heutefeld dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.heutefeld dt{color:var(--muted)}
+.heutefeld dd{margin:0;font-weight:600;color:var(--blue-dark);font-variant-numeric:tabular-nums}
+.stand{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;font-size:.9rem}
+.linkbtn.mittig{align-self:center;min-height:40px;text-align:center}
+.btn.flach{text-wrap:balance}
 .actions{display:flex;flex-direction:column;gap:10px}
 
 .gen{font-family:var(--font-body,inherit);font-weight:600;font-size:.45em;color:var(--blue);margin-left:.35em;vertical-align:baseline}
@@ -400,10 +414,10 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .tutkopf{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .tutkopf .linkbtn{min-height:44px;margin:-6px 0}
 .tutkasten .row{margin-top:4px}
-@media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:420px){.stage .btn.flach{padding-inline:4px;font-size:.8rem}}
-@media (max-width:420px){.kasse{gap:6px;padding:8px 10px;font-size:min(.9rem,18px)}.kasse .pastel{width:28px;height:28px}.kasse b{font-size:min(1.4rem,26px)}.guthaben .pastel{width:52px;height:52px}.guthaben b{font-size:min(2.6rem,46px)}}
+@media (max-width:420px){.guthaben .pastel{width:52px;height:52px}.guthaben b{font-size:min(2.6rem,46px)}}
 @media (max-width:420px){h1{font-size:1.6rem}.word{font-size:2rem}.card{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -416,6 +430,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="vokabeln.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body></html>

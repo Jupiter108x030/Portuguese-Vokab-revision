@@ -1118,10 +1118,19 @@ function serieFeld(d){
   const plaetze = Array.from({ length:FLAMMEN_MAX }, (_, i) => `<span${i < flammen ? ' class="voll"' : ''}>${FLAMME}</span>`).join('');
   return `<div class="serie" role="img" aria-label="${text}" title="${text}"><div class="serienzahl${tage > 99 ? ' lang' : ''}">${serienFlamme(tage)}<b>${tage}</b></div><div class="rettung">${plaetze}</div></div>`;
 }
+/* Zahlen von heute auf der Übersicht (die gesamten stehen unter „Konto“): zugeklappt nur eine Zeile, aufgeklappt alle vier.
+   Ob es offen ist, merkt sich das Gerät */
+const HEUTE_OFFEN = 'pv_heute_offen';
+function heuteFeld(d){
+  const h = heuteStand(d), n = h.richtig + h.falsch, zeit = lernzeitText(heuteMs(d));
+  const zeile = (name, wert) => `<div><dt>${name}</dt><dd>${wert}</dd></div>`;
+  return `<details class="heutefeld"${load(HEUTE_OFFEN) ? ' open' : ''}><summary><b>${T('Heute', 'Today')}</b><span>${zeit}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5 8 11l5.5-5.5"/></svg></summary>
+      <dl>${zeile(T('Gelernt', 'Learned'), zeit)}${zeile(T('Beantwortet', 'Answered'), n)}${zeile(T('Richtig', 'Right'), h.richtig)}${zeile(T('Falsch', 'Wrong'), h.falsch)}</dl></details>`;
+}
+$app.addEventListener('toggle', e => { if(e.target.matches('.heutefeld')) save(HEUTE_OFFEN, e.target.open); }, true); // toggle steigt nicht auf, deshalb true
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
 function homeSeite(seite){
   const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
-  const heute = heuteStand(d); // die Übersicht zeigt nur Zahlen von heute, die gesamten stehen unter „Konto“
   const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
   const pct = Math.round(known/curTotal*100);
   const finished = done >= total;
@@ -1133,29 +1142,24 @@ function homeSeite(seite){
   ${DEKO}
   <div class="col left">${nd(0)}${nd(1)}${nd(2)}${nd(3)}</div>
   <div class="card">
-    <div><h2>${T('Hallo', 'Hello')}, ${esc(S.profile.name)}</h2><p class="muted">${finished ? T('Du hast alle Vokabeln einmal durch.', 'You have gone through all the words once.') : T('Mach da weiter, wo du aufgehört hast.', 'Carry on where you left off.')}</p></div>
+    <div><h2>${T('Hallo', 'Hello')}, ${esc(S.profile.name)}</h2>${finished ? `<p class="muted">${T('Du hast alle Vokabeln einmal durch.', 'You have gone through all the words once.')}</p>` : ''}</div>
     <div class="field">
-      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><label>${T('Fortschritt', 'Progress')} ${esc(stufenName(cur))}</label><button class="linkbtn" type="button" data-act="progress" style="flex:none" title="${T('Zeigt, welche Vokabeln du schon gelernt hast und welche noch fehlen', 'Shows which words you have already learned and which are still missing')}">${T(`${known} von ${curTotal} ${nomen(cur, true)}`, `${known} of ${curTotal} ${nomen(cur, true)}`)} ›</button></div>
-      <div class="progress" role="progressbar" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
+      <div class="stand"><b>${esc(stufenName(cur))}</b><button class="linkbtn" type="button" data-act="progress" style="text-align:left" title="${T('Zeigt, welche Vokabeln du schon gelernt hast und welche noch fehlen', 'Shows which words you have already learned and which are still missing')}">${T(`${known} von ${curTotal} ${nomen(cur, true)}`, `${known} of ${curTotal} ${nomen(cur, true)}`)} ›</button></div>
+      <div class="progress" role="progressbar" aria-label="${T('Fortschritt', 'Progress')} ${esc(stufenName(cur))}" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
     </div>
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
     ${wartet ? `<button class="testbar" type="button" data-act="pasteis"><span>${T(`Stufe ${d.passed + 1} freischalten`, `Unlock level ${d.passed + 1}`)}<small>${T(`Kostet einmal ${pastelText(preisVon(wartet))}.`, `Costs ${pastelText(preisVon(wartet))} once.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
-    <div class="serienreihe">
-      ${serieFeld(d)}
-      <button class="feedbackbox" type="button" data-act="feedback" title="${T('Feedback geben', 'Give feedback')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5"/></svg><span>Feedback</span></button>
-    </div>
-    <button class="kasse" type="button" data-act="pasteis" title="${T('Pastéis verdienen und ausgeben', 'Earn and spend pastéis')}">${PASTEL}<b>${pasteis(d)}</b><span>${pasteis(d) === 1 ? 'Pastel' : 'Pastéis'} de Nata</span><i aria-hidden="true">›</i></button>
-    <div class="stat lernzeit"><b>${lernzeitText(heuteMs(d))}</b><span>${T('heute gelernt', 'learned today')}</span></div>
-    <div class="stats">
-      <div class="stat"><b>${heute.richtig + heute.falsch}</b><span>${T('heute beantwortet', 'answered today')}</span></div>
-      <div class="stat"><b>${heute.richtig}</b><span>${T('heute richtig', 'right today')}</span></div>
-      <div class="stat"><b>${heute.falsch}</b><span>${T('heute falsch', 'wrong today')}</span></div>
-    </div>
     <div class="actions">
       <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
       <button class="btn ghost flach" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
-      <button class="btn ghost flach" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')}</button>
+      <button class="linkbtn mittig" type="button" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')} ›</button>
     </div>
+    <div class="serienreihe">
+      ${serieFeld(d)}
+      <button class="kachel kasse${pasteis(d) > 999 ? ' lang' : ''}" type="button" data-act="pasteis" aria-label="${pastelText(pasteis(d))}" title="${T('Pastéis verdienen und ausgeben', 'Earn and spend pastéis')}"><span>${PASTEL}<b>${pasteis(d)}</b></span><span>${pasteis(d) === 1 ? 'Pastel' : 'Pastéis'}</span></button>
+      <button class="kachel" type="button" data-act="feedback" aria-label="Feedback" title="${T('Feedback geben', 'Give feedback')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5"/></svg><span>Feedback</span></button>
+    </div>
+    ${heuteFeld(d)}
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
   </div>
   <div class="bottom">${nd(4)}${nd(5)}</div>
@@ -1553,7 +1557,7 @@ const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
   { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
   { ansicht:'home', ziel:() => alle('.node.aktuell').slice(0, 1), rund:true, titel:['Deine Stufe', 'Your level'], text:['Der Ring füllt sich mit jeder Vokabel, die du kannst. Ist er voll, kommt ein Test. Bestehst du ihn, wird die Stufe silber und die nächste geht auf.', 'The ring fills up with every word you know. Once it is full, there is a test. Pass it and the level turns silver and the next one opens.'] },
-  { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem oberen Knopf übst du nur diese, mit dem unteren siehst du sie als Liste.', 'Words you get wrong go into your mistake list. The top button practises only those, the bottom one shows them as a list.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
