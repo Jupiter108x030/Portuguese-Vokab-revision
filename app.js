@@ -72,7 +72,7 @@ const VERBEN = (typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.verben) || [];
 /* Pronomen: [deutsch, englisch, Nummer der deutschen Form] */
 const PRONOMEN = {
   eu:['ich', 'I', 0], tu:['du', 'you', 1], ele:['er', 'he', 2], ela:['sie', 'she', 2], 'você':['Sie', 'you', 5],
-  'nós':['wir', 'we', 3], 'vós':['ihr', 'you', 4], eles:['sie', 'they', 5], elas:['sie', 'they', 5], 'vocês':['ihr', 'you', 4]
+  'nós':['wir', 'we', 3], 'vós':['ihr', 'you', 4], eles:['sie', 'they', 5], elas:['sie', 'they', 5], 'vocês':['Sie', 'you', 5]
 };
 const endungVon = v => v.de[0].slice(1); // ohne den Strich
 const zufall = liste => liste[Math.floor(Math.random() * liste.length)];
@@ -155,7 +155,7 @@ async function hashPw(pw, salt){
 function newSalt(){ const a = new Uint8Array(16); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256)); return hex(a); }
 const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?T('maskulin', 'masculine'):T('feminin', 'feminine')}">${v.g}</span>` : '';
 const personText = p => T(p, p.replace(/^(\d)\. P\. /, (_, n) => ['1st', '2nd', '3rd'][n - 1] + ' p. ').replace('Sg.', 'sg.').replace('Pl.', 'pl.'));
-const person = v => [v.p && personText(v.p), v.hoeflich && T('Höflichkeitsform', 'polite form')].filter(Boolean).map(t => ` <span class="gen person">${esc(t)}</span>`).join(''); // nur Personalpronomen, z. B. 1. P. Sg., bei „você“ auch Höflichkeitsform
+const person = v => [v.p && personText(v.p), v.hoeflich && T('Höflichkeitsform', 'polite form')].filter(Boolean).map(t => ` <span class="gen person">${esc(t)}</span>`).join(''); // nur Personalpronomen, z. B. 1. P. Sg., bei „você“ und „vocês“ auch Höflichkeitsform
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Vorlesen ----------

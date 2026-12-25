@@ -2,7 +2,7 @@
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
-// hoeflich = hinter dem Wort steht „Höflichkeitsform“, nur bei „você“ (heißt nur „sie“, nicht „du“).
+// hoeflich = hinter dem Wort steht „Höflichkeitsform“, nur bei „você“ und „vocês“ (heißen nur „sie“, nicht „du“ oder „ihr“).
 // frage = Auswahlbox neben dem Eingabefeld, nur bei „ser“ und „estar“ (beide heißen „sein“). Hier steht die richtige Auswahl.
 // en = englische Übersetzungen, wenn unter „Konto“ Englisch gewählt ist. Jede ist ein eigenes Pflichtfeld, wie bei de.
 //      Steht "a|b" in einem Eintrag (bei en oder de), wird a angezeigt und b zählt im selben Feld auch als richtig (z. B. britisch/amerikanisch). Fehlt en, gilt de.
@@ -20,7 +20,7 @@ const VOCAB_DATA = {
       { id: 105, pt: "você",      de: ["sie"], en: ["you"], p: "2. P. Sg.", hoeflich: true },
       { id: 106, pt: "nós",       de: ["wir"], en: ["we"], p: "1. P. Pl." },
       { id: 107, pt: "vós",       de: ["ihr"], en: ["you"], p: "2. P. Pl." },
-      { id: 108, pt: "vocês",     de: ["ihr", "sie"], en: ["you"], p: "2. P. Pl." },
+      { id: 108, pt: "vocês",     de: ["sie"], en: ["you"], p: "2. P. Pl.", hoeflich: true },
       { id: 109, pt: "eles",      de: ["sie"], en: ["they"], g: "m", p: "3. P. Pl." },
       { id: 110, pt: "elas",      de: ["sie"], en: ["they"], g: "f", p: "3. P. Pl." },
       { id: 111, pt: "olá",       de: ["hallo"], en: ["hello|hi"] },
@@ -344,7 +344,7 @@ const VOCAB_DATA = {
     { pt: "Você é de Lisboa?", de: "Sind Sie aus Lissabon?", en: "Are you from Lisbon?" },
     { pt: "Nós estamos em casa.", de: "Wir sind zu Hause.", en: "We are at home." },
     { pt: "Vós sois de Portugal.", de: "Ihr seid aus Portugal.", en: "You are from Portugal." },
-    { pt: "Vocês são de Lisboa?", de: "Seid ihr aus Lissabon?", en: "Are you from Lisbon?" },
+    { pt: "Vocês são de Lisboa?", de: "Sind Sie aus Lissabon?", en: "Are you from Lisbon?" },
     { pt: "Eles são o João e o Pedro.", de: "Sie sind João und Pedro.", en: "They are João and Pedro." },
     { pt: "Elas são a Ana e a Maria.", de: "Sie sind Ana und Maria.", en: "They are Ana and Maria." },
     { pt: "Estou bem, obrigado.", de: "Mir geht es gut, danke.", en: "I'm fine, thank you." },
