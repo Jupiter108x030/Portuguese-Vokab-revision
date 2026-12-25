@@ -71,7 +71,7 @@ const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispi
 const VERBEN = (typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.verben) || [];
 /* Pronomen: [deutsch, englisch, Nummer der deutschen Form] */
 const PRONOMEN = {
-  eu:['ich', 'I', 0], tu:['du', 'you', 1], ele:['er', 'he', 2], ela:['sie', 'she', 2], 'você':['du', 'you', 1],
+  eu:['ich', 'I', 0], tu:['du', 'you', 1], ele:['er', 'he', 2], ela:['sie', 'she', 2], 'você':['Sie', 'you', 5],
   'nós':['wir', 'we', 3], 'vós':['ihr', 'you', 4], eles:['sie', 'they', 5], elas:['sie', 'they', 5], 'vocês':['ihr', 'you', 4]
 };
 const endungVon = v => v.de[0].slice(1); // ohne den Strich
@@ -155,7 +155,7 @@ async function hashPw(pw, salt){
 function newSalt(){ const a = new Uint8Array(16); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256)); return hex(a); }
 const gen = v => v.g ? ` <span class="gen" title="${v.g==='m'?T('maskulin', 'masculine'):T('feminin', 'feminine')}">${v.g}</span>` : '';
 const personText = p => T(p, p.replace(/^(\d)\. P\. /, (_, n) => ['1st', '2nd', '3rd'][n - 1] + ' p. ').replace('Sg.', 'sg.').replace('Pl.', 'pl.'));
-const person = v => v.p ? ` <span class="gen person">${esc(personText(v.p))}</span>` : ''; // nur Personalpronomen, z. B. 1. P. Sg.
+const person = v => [v.p && personText(v.p), v.hoeflich && T('Höflichkeitsform', 'polite form')].filter(Boolean).map(t => ` <span class="gen person">${esc(t)}</span>`).join(''); // nur Personalpronomen, z. B. 1. P. Sg., bei „você“ auch Höflichkeitsform
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Vorlesen ----------
@@ -825,12 +825,12 @@ function pickNext(){
   else if(S.item) S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung(S.item.id);
   S.checked = false; S.msg=''; S.hinweis=''; S.wahl=''; render();
 }
-/* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „você“ bei „du“).
+/* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „estar“ bei „sein“).
    Alle Akzente müssen stimmen, sonst ist die Antwort falsch. Lag es nur daran, sagt das der Hinweis. */
 function evaluatePt(answer){
   const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer), ziel = ptOf(v);
   if(!n) return false;
-  const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!zeigtG(v) || x.g === v.g || !x.g || !v.g) && woerter(v).every(w => woerter(x).includes(w)));
+  const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!v.hoeflich || x.hoeflich) && (!zeigtG(v) || x.g === v.g || !x.g || !v.g) && woerter(v).every(w => woerter(x).includes(w)));
   const moeglich = [v, ...auchRichtig], treffer = moeglich.find(x => norm(ptOf(x)) === n);
   if(!treffer){
     const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
