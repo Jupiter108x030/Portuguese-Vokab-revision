@@ -1150,7 +1150,7 @@ function homeSeite(seite){
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
     ${wartet ? `<button class="testbar" type="button" data-act="pasteis"><span>${T(`Stufe ${d.passed + 1} freischalten`, `Unlock level ${d.passed + 1}`)}<small>${T(`Kostet einmal ${pastelText(preisVon(wartet))}.`, `Costs ${pastelText(preisVon(wartet))} once.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
     <div class="actions">
-      <button class="btn" data-act="learn">${done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning')}</button>
+      <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
       <button class="btn ghost flach" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
       <button class="linkbtn mittig" type="button" data-act="wronglist">${T('Fehler-Speicher ansehen', 'View mistake list')} ›</button>
     </div>
