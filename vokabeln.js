@@ -2,6 +2,7 @@
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
+// hoeflich = hinter dem Wort steht „Höflichkeitsform“, nur bei „você“ (heißt nur „sie“, nicht „du“).
 // frage = Auswahlbox neben dem Eingabefeld, nur bei „ser“ und „estar“ (beide heißen „sein“). Hier steht die richtige Auswahl.
 // en = englische Übersetzungen, wenn unter „Konto“ Englisch gewählt ist. Jede ist ein eigenes Pflichtfeld, wie bei de.
 //      Steht "a|b" in einem Eintrag (bei en oder de), wird a angezeigt und b zählt im selben Feld auch als richtig (z. B. britisch/amerikanisch). Fehlt en, gilt de.
@@ -16,7 +17,7 @@ const VOCAB_DATA = {
       { id: 102, pt: "tu",        de: ["du"], en: ["you"], p: "2. P. Sg." },
       { id: 103, pt: "ele",       de: ["er"], en: ["he"], g: "m", p: "3. P. Sg." },
       { id: 104, pt: "ela",       de: ["sie"], en: ["she"], g: "f", p: "3. P. Sg." },
-      { id: 105, pt: "você",      de: ["du", "sie"], en: ["you"], p: "2. P. Sg." },
+      { id: 105, pt: "você",      de: ["sie"], en: ["you"], p: "2. P. Sg.", hoeflich: true },
       { id: 106, pt: "nós",       de: ["wir"], en: ["we"], p: "1. P. Pl." },
       { id: 107, pt: "vós",       de: ["ihr"], en: ["you"], p: "2. P. Pl." },
       { id: 108, pt: "vocês",     de: ["ihr", "sie"], en: ["you"], p: "2. P. Pl." },
