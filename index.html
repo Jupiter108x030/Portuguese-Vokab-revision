@@ -383,6 +383,22 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .medaille .schloss{position:absolute;right:-2px;top:46px;width:28px;height:28px;padding:5px;border-radius:50%;background:#fff;border:1.5px solid var(--line);color:var(--muted)}
 .nurvorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .note a{color:var(--blue-dark)}
+/* Tutorial: liegt über der ganzen Seite und scrollt mit. Das Grau ist der Schatten von .tutloch, der helle Teil ist das Loch selbst */
+.tutorial{position:absolute;z-index:40;top:0;left:0;width:100%;overflow:hidden}
+.tutorial[hidden]{display:none}
+.tutloch{appearance:none;position:absolute;padding:0;border:0;border-radius:14px;background:none;box-shadow:0 0 0 3px #fff,0 0 0 9999px rgba(52,58,68,.8);cursor:pointer;transition:left .3s,top .3s,width .3s,height .3s}
+.tutloch.leer{box-shadow:0 0 0 9999px rgba(52,58,68,.8);pointer-events:none}
+.tutloch:focus-visible{outline:4px solid #9cc2ee;outline-offset:3px}
+.tutloch.tippen::after{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid var(--blue);animation:tutpuls 1.3s ease-out infinite}
+@keyframes tutpuls{to{transform:scale(1.25,1.45);opacity:0}}
+.tutpfeil{position:absolute;width:44px;height:44px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;animation:tuthoch .7s ease-in-out infinite alternate}
+.tutpfeil.runter{transform:rotate(180deg);animation-name:tutrunter}
+@keyframes tuthoch{from{transform:translateY(5px)}to{transform:translateY(-1px)}}
+@keyframes tutrunter{from{transform:rotate(180deg) translateY(5px)}to{transform:rotate(180deg) translateY(-1px)}}
+.tutkasten{position:absolute;width:min(400px,calc(100% - 24px));display:flex;flex-direction:column;gap:10px;padding:14px 18px 18px;border-radius:14px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.3)}
+.tutkopf{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tutkopf .linkbtn{min-height:44px;margin:-6px 0}
+.tutkasten .row{margin-top:4px}
 @media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stats{grid-template-columns:1fr}.stat{flex-direction:row;align-items:baseline;gap:8px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:560px){.zeichen{grid-template-columns:repeat(6,1fr)}}
 @media (max-width:420px){.stage .btn.flach{padding-inline:4px;font-size:.8rem}}
@@ -399,6 +415,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="vokabeln.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </body></html>

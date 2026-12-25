@@ -191,12 +191,12 @@ function vorlesen(v, knopf){
 const norm = s => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
 const ohneAkzent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-function blankData(){ return { ...fixData(null), sprache:SPRACHE }; } // ein neues Konto behält die Sprache, in der es erstellt wurde
+function blankData(){ return { ...fixData(null), sprache:SPRACHE, tutorial:true }; } // ein neues Konto behält die Sprache, in der es erstellt wurde, und bekommt das Tutorial
 function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, tutorial:d.tutorial === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -525,7 +525,7 @@ function persist(){
   S.data.rang = rangVon(S.data);
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; zeigeBild(); render(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(S.data.tutorial) starteTutorial(); }
 
 /* ---------- HINTERGRUNDBILD (pro Konto, nur auf diesem Gerät) ----------
    Gespeichert ist entweder ein eigenes Bild (data:-Adresse) oder der Name eines vorbereiteten, z. B. "vorlage:saturn-quer" oder "vorlage:schwarz".
@@ -564,7 +564,7 @@ function loescheBild(id){ delete mem[bildKey(id)]; try{ localStorage.removeItem(
    Nach dem Schließen (×) bleibt sie auf diesem Gerät weg. Die Spitze zeigt immer auf den Knopf „Konto“, deshalb wird ihre Stelle gemessen */
 const hinweisKey = id => 'pv_bildhinweis_' + id;
 function bildHinweis(){
-  if(load(hinweisKey(S.profile.id))) return '';
+  if(tut || S.data.tutorial || load(hinweisKey(S.profile.id))) return ''; // im Tutorial kommt das Hintergrundbild selbst vor
   return `<div class="hinweis" id="bildHinweis"><i aria-hidden="true"></i><span>${T('Tipp: Unter „Konto“ kannst du dein Hintergrundbild ändern.', 'Tip: You can change your background picture under “Account”.')}</span><button class="hinweisweg" type="button" data-act="hinweisweg" aria-label="${T('Hinweis schließen', 'Close tip')}">×</button></div>`;
 }
 function richteHinweis(){
@@ -1326,6 +1326,7 @@ function viewAccount(){
     <p class="small muted">${T('Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.', 'This decides whether you learn “obrigado” (man) or “obrigada” (woman).')}</p></div>
     ${bildFeld()}
     ${appFeld()}
+    <div class="field"><h3>Tutorial</h3><button class="btn ghost" type="button" data-act="tutorial">${T('Tutorial noch einmal ansehen', 'Watch the tutorial again')}</button></div>
     <p class="note">${T('Dein Passwort kann hier nicht angezeigt werden, weil es nirgends im Klartext gespeichert ist. Wenn du es vergisst, nutze „Passwort vergessen“ bei der Anmeldung.', 'Your password cannot be shown here because it is not stored in readable form anywhere. If you forget it, use “Forgot your password?” on the login page.')}</p>
     <div class="danger-zone">
       <h3>${T('Konto löschen', 'Delete account')}</h3>
@@ -1536,6 +1537,116 @@ function render(){
   }
 }
 
+/* ---------- TUTORIAL ----------
+   Startet von selbst, wenn ein neues Konto das erste Mal auf der Übersicht ist (d.tutorial = true), und lässt sich unter „Konto“ noch einmal ansehen.
+   Die ganze Seite wird grau, nur der erklärte Teil bleibt hell. Das Grau ist der riesige Schatten von .tutloch, das genau über diesem Teil liegt.
+   Die Ebene liegt außerhalb von #app und scrollt mit der Seite, sie übersteht deshalb auch ein render().
+   ansicht = Seite, auf der der Schritt spielt; ziel = die hellen Elemente (keine Angabe = alles grau, Kasten in der Mitte).
+   tippen = es gibt kein „Weiter“, man muss selbst auf den hellen Knopf tippen. Schritte, deren Ziel es gerade nicht gibt, fallen weg. */
+const feldMit = wahl => { const el = $app.querySelector(wahl); return el ? [el.closest('.field')] : []; };
+const alle = wahl => [...$app.querySelectorAll(wahl)];
+const TUTORIAL = [
+  { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
+  { ansicht:'home', ziel:() => alle('.node.aktuell').slice(0, 1), rund:true, titel:['Deine Stufe', 'Your level'], text:['Der Ring füllt sich mit jeder Vokabel, die du kannst. Ist er voll, kommt ein Test. Bestehst du ihn, wird die Stufe silber und die nächste geht auf.', 'The ring fills up with every word you know. Once it is full, there is a test. Pass it and the level turns silver and the next one opens.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem oberen Knopf übst du nur diese, mit dem unteren siehst du sie als Liste.', 'Words you get wrong go into your mistake list. The top button practises only those, the bottom one shows them as a list.'] },
+  { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
+  { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=account]'), tippen:true, titel:['Jetzt zu deinem Konto', 'Now to your account'], text:['Dort gibt es noch mehr zu entdecken. Tippe oben auf „Konto“.', 'There is more to discover there. Tap “Account” at the top.'] },
+  { ansicht:'account', ziel:() => alle('#rangFeld'), titel:['Dein Rang', 'Your rank'], text:['Du fängst als Turista an und kannst bis zum Lisboeta aufsteigen. Hier steht, was dir für den nächsten Rang noch fehlt.', 'You start as a Turista and can climb all the way to Lisboeta. This shows what you still need for the next rank.'] },
+  { ansicht:'account', ziel:() => alle('.kv'), titel:['Deine Zahlen', 'Your numbers'], text:['Wie lange du insgesamt gelernt hast, wie viele Fragen richtig waren und an wie vielen Tagen du gelernt hast.', 'How long you have learned in total, how many questions you got right and on how many days you learned.'] },
+  { ansicht:'account', ziel:() => alle('#abzeichenFeld'), titel:['Abzeichen', 'Badges'], text:['Für besondere Erfolge bekommst du Abzeichen. Was du noch nicht geschafft hast, ist blass und hat ein Schloss.', 'You earn badges for special achievements. The ones you do not have yet are pale and have a lock.'] },
+  { ansicht:'account', ziel:() => feldMit('[data-sprache]'), titel:['Sprache', 'Language'], text:['Hier stellst du die ganze Seite auf Deutsch oder Englisch.', 'Switch the whole site between German and English here.'] },
+  { ansicht:'account', ziel:() => feldMit('#sexSel'), titel:['Männlich oder weiblich', 'Male or female'], text:['Im Portugiesischen sagen Männer „obrigado“ und Frauen „obrigada“. Hier stellst du ein, was du lernst.', 'In Portuguese, men say “obrigado” and women say “obrigada”. Choose here which one you learn.'] },
+  { ansicht:'account', ziel:() => alle('#bildFeld'), titel:['Hintergrundbild', 'Background picture'], text:['Hier änderst du den Hintergrund der Seite. Weitere Bilder schaltest du mit deiner Tagesserie frei.', 'Change the background of the site here. Your streak unlocks more pictures.'] },
+  { ansicht:'account', ziel:() => alle('#appFeld'), titel:['VerbaGo als App', 'VerbaGo as an app'], text:['So legst du dir VerbaGo wie eine App auf den Startbildschirm.', 'This is how you put VerbaGo on your home screen like an app.'] },
+  { ansicht:'account', titel:['Das war’s!', 'That’s it!'], text:['Jetzt kannst du loslegen. Das Tutorial findest du unter „Konto“, falls du es noch einmal ansehen möchtest.', 'You are ready to go. You can find this tutorial under “Account” if you want to see it again.'] }
+];
+const $tut = document.createElement('div');
+$tut.className = 'tutorial'; $tut.hidden = true;
+document.body.append($tut);
+let tut = null; // laufendes Tutorial: { nr }
+const tutZiel = s => s.ziel ? s.ziel() : [];
+function starteTutorial(){ $tut.innerHTML = '<button class="tutloch" type="button" data-tut="weiter"></button><svg class="tutpfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div class="tutkasten" role="dialog" aria-modal="true" aria-labelledby="tutTitel" aria-describedby="tutText"></div>'; tut = { nr:0 }; $tut.hidden = false; $app.inert = true; zeigeSchritt(0, 1); }
+function schliesseTutorial(){ tut = null; $tut.hidden = true; $tut.innerHTML = ''; $app.inert = false; }
+function beendeTutorial(ganz){ // ganz = bis zum Schluss angesehen, dann ist auch der Tipp zum Hintergrundbild erledigt
+  schliesseTutorial();
+  S.data.tutorial = false; persist();
+  if(ganz) save(hinweisKey(S.profile.id), true);
+  S.view = 'home'; render(); scrollTo(0, 0);
+  $app.querySelector('[data-act=learn]').focus({ preventScroll:true });
+}
+/* Zeigt Schritt nr. Gibt es sein Ziel gerade nicht, geht es in derselben Richtung (1 oder -1) einen weiter */
+function zeigeSchritt(nr, richtung){
+  const s = TUTORIAL[nr];
+  tut.nr = nr;
+  if(S.view !== s.ansicht){
+    S.view = s.ansicht; S.bildMenue = ''; S.confirmDelete = false; S.err = '';
+    render();
+  }
+  if(s.ziel && !tutZiel(s).length) return zeigeSchritt(nr + richtung, richtung);
+  const letzter = nr === TUTORIAL.length - 1;
+  const kasten = $tut.querySelector('.tutkasten'), loch = $tut.querySelector('.tutloch');
+  kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="ende">${T('Überspringen', 'Skip')}</button>`}</div>
+    <h2 id="tutTitel">${T(...s.titel)}</h2><p id="tutText">${T(...s.text)}</p>
+    <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
+  loch.setAttribute('aria-label', s.tippen ? T('Konto öffnen', 'Open account') : T('Weiter', 'Next'));
+  loch.tabIndex = s.tippen ? 0 : -1;
+  loch.classList.toggle('tippen', !!s.tippen);
+  richteTutorial(true);
+  (s.tippen ? loch : kasten.querySelector('.btn:not(.ghost)')).focus({ preventScroll:true });
+}
+/* Legt Loch, Pfeil und Kasten an die richtige Stelle, alles gerechnet ab dem Anfang der Seite. scrollen = Ziel und Kasten zusammen ins Bild holen */
+function richteTutorial(scrollen){
+  if(!tut) return;
+  const s = TUTORIAL[tut.nr], els = tutZiel(s);
+  const loch = $tut.querySelector('.tutloch'), pfeilEl = $tut.querySelector('.tutpfeil'), kasten = $tut.querySelector('.tutkasten');
+  const breite = document.documentElement.clientWidth, sicht = innerHeight, h = kasten.offsetHeight, kb = kasten.offsetWidth;
+  let seite = Math.max(sicht, document.documentElement.getBoundingClientRect().bottom + scrollY);
+  const setze = (el, l, t, b, ho) => { el.style.left = l + 'px'; el.style.top = t + 'px'; if(b !== undefined){ el.style.width = b + 'px'; el.style.height = ho + 'px'; } };
+  pfeilEl.style.display = els.length ? '' : 'none';
+  loch.classList.toggle('leer', !els.length);
+  if(!els.length){
+    const start = Math.max(0, Math.min($app.getBoundingClientRect().top + scrollY - 24, seite - sicht)); // Anfang der App
+    if(scrollen) scrollTo(0, start);
+    const oben = start + Math.max(16, (sicht - h) / 2);
+    setze(loch, breite / 2, oben + h / 2, 0, 0);
+    setze(kasten, (breite - kb) / 2, oben);
+    $tut.style.height = Math.max(seite, oben + h + 16) + 'px';
+    return;
+  }
+  const rs = els.map(el => el.getBoundingClientRect()), rand = s.rund ? 6 : 8, abstand = 60; // abstand = Platz für den Pfeil
+  const l = Math.max(4, Math.min(...rs.map(r => r.left)) - rand), r = Math.min(breite - 4, Math.max(...rs.map(x => x.right)) + rand);
+  const o = Math.max(4, Math.min(...rs.map(x => x.top)) + scrollY - rand), u = Math.max(...rs.map(x => x.bottom)) + scrollY + rand;
+  setze(loch, l, o, r - l, u - o);
+  loch.style.borderRadius = s.rund ? '50%' : '';
+  // Hohe Ziele: Kasten darüber, damit man ihn und den Anfang des Ziels zusammen sieht. Sonst darunter, wenn dort Platz ist
+  const hoch = u - o + abstand + h > sicht - 24, passtOben = o - abstand - h >= 8;
+  const drueber = passtOben && (hoch || u + abstand + h > seite - 8);
+  const mitte = (l + r) / 2, kt = drueber ? o - abstand - h : u + abstand;
+  setze(kasten, Math.max(12, Math.min(breite - 12 - kb, mitte - kb / 2)), kt);
+  setze(pfeilEl, mitte - 22, drueber ? o - 52 : u + 8);
+  pfeilEl.classList.toggle('runter', drueber);
+  seite = Math.max(seite, kt + h + 16);
+  $tut.style.height = seite + 'px';
+  if(scrollen){
+    const von = Math.min(o, kt), bis = Math.max(u, kt + h), frei = sicht - (bis - von);
+    // passt beides nicht ganz ins Bild, ist der Kasten wichtiger
+    scrollTo({ top:frei >= 0 ? von - frei / 2 : drueber ? von - 12 : bis + 12 - sicht, behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  }
+}
+$tut.addEventListener('click', e => {
+  const b = e.target.closest('[data-tut]'); if(!b || !tut) return;
+  const was = b.dataset.tut, letzter = tut.nr === TUTORIAL.length - 1;
+  if(was === 'ende') beendeTutorial(false);
+  else if(was === 'zurueck') zeigeSchritt(tut.nr - 1, -1);
+  else if(letzter) beendeTutorial(true);
+  else zeigeSchritt(tut.nr + 1, 1);
+});
+addEventListener('resize', () => richteTutorial());
+if(window.ResizeObserver) new ResizeObserver(() => richteTutorial()).observe($app); // z. B. wenn die Schrift später lädt
+
 /* ---------- Ereignisse ---------- */
 function doCheck(){
   const inputs = [...document.querySelectorAll('#bars .bar')];
@@ -1579,6 +1690,7 @@ $app.addEventListener('click', e => {
   else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
   else if(act==='logout') logout();
   else if(act==='account'){ S.view='account'; S.bildMenue=''; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='tutorial'){ S.seite = seiteVon(S.data.level); starteTutorial(); }
   else if(act==='sprache') waehleSprache(t.dataset.sprache);
   else if(act==='bildwahl') document.getElementById('bildDatei').click();
   else if(act==='bildmenue'){ S.bildMenue = t.dataset.menue; erneuereBildFeld('', '', S.bildMenue in FORMATE ? `[data-menue=${S.bildMenue}]` : undefined); }
