@@ -1542,7 +1542,8 @@ function render(){
    Die ganze Seite wird grau, nur der erklärte Teil bleibt hell. Das Grau ist der riesige Schatten von .tutloch, das genau über diesem Teil liegt.
    Die Ebene liegt außerhalb von #app und scrollt mit der Seite, sie übersteht deshalb auch ein render().
    ansicht = Seite, auf der der Schritt spielt; ziel = die hellen Elemente (keine Angabe = alles grau, Kasten in der Mitte).
-   tippen = es gibt kein „Weiter“, man muss selbst auf den hellen Knopf tippen. Schritte, deren Ziel es gerade nicht gibt, fallen weg. */
+   tippen = es gibt kein „Weiter“, man muss selbst auf den hellen Knopf tippen. Schritte, deren Ziel es gerade nicht gibt, fallen weg.
+   „Überspringen“ überspringt nur den einen Schritt, nicht das ganze Tutorial (Jupiters Wunsch). */
 const feldMit = wahl => { const el = $app.querySelector(wahl); return el ? [el.closest('.field')] : []; };
 const alle = wahl => [...$app.querySelectorAll(wahl)];
 const TUTORIAL = [
@@ -1570,10 +1571,10 @@ let tut = null; // laufendes Tutorial: { nr }
 const tutZiel = s => s.ziel ? s.ziel() : [];
 function starteTutorial(){ $tut.innerHTML = '<button class="tutloch" type="button" data-tut="weiter"></button><svg class="tutpfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div class="tutkasten" role="dialog" aria-modal="true" aria-labelledby="tutTitel" aria-describedby="tutText"></div>'; tut = { nr:0 }; $tut.hidden = false; $app.inert = true; zeigeSchritt(0, 1); }
 function schliesseTutorial(){ tut = null; $tut.hidden = true; $tut.innerHTML = ''; $app.inert = false; }
-function beendeTutorial(ganz){ // ganz = bis zum Schluss angesehen, dann ist auch der Tipp zum Hintergrundbild erledigt
+function beendeTutorial(){
   schliesseTutorial();
   S.data.tutorial = false; persist();
-  if(ganz) save(hinweisKey(S.profile.id), true);
+  save(hinweisKey(S.profile.id), true); // der Tipp zum Hintergrundbild ist damit auch erledigt
   S.view = 'home'; render(); scrollTo(0, 0);
   $app.querySelector('[data-act=learn]').focus({ preventScroll:true });
 }
@@ -1588,7 +1589,7 @@ function zeigeSchritt(nr, richtung){
   if(s.ziel && !tutZiel(s).length) return zeigeSchritt(nr + richtung, richtung);
   const letzter = nr === TUTORIAL.length - 1;
   const kasten = $tut.querySelector('.tutkasten'), loch = $tut.querySelector('.tutloch');
-  kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="ende">${T('Überspringen', 'Skip')}</button>`}</div>
+  kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="weiter">${T('Überspringen', 'Skip')}</button>`}</div>
     <h2 id="tutTitel">${T(...s.titel)}</h2><p id="tutText">${T(...s.text)}</p>
     <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
   loch.setAttribute('aria-label', s.tippen ? T('Konto öffnen', 'Open account') : T('Weiter', 'Next'));
@@ -1639,9 +1640,8 @@ function richteTutorial(scrollen){
 $tut.addEventListener('click', e => {
   const b = e.target.closest('[data-tut]'); if(!b || !tut) return;
   const was = b.dataset.tut, letzter = tut.nr === TUTORIAL.length - 1;
-  if(was === 'ende') beendeTutorial(false);
-  else if(was === 'zurueck') zeigeSchritt(tut.nr - 1, -1);
-  else if(letzter) beendeTutorial(true);
+  if(was === 'zurueck') zeigeSchritt(tut.nr - 1, -1);
+  else if(letzter) beendeTutorial();
   else zeigeSchritt(tut.nr + 1, 1);
 });
 addEventListener('resize', () => richteTutorial());
