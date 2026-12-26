@@ -1,0 +1,35 @@
+# Veröffentlicht die Seite bei jeder Übernahme in main unter https://verbago.web.app
+# Braucht das GitHub-Secret FIREBASE_SERVICE_ACCOUNT (JSON-Schlüssel eines Dienstkontos mit den Rollen
+# „Firebase Hosting Admin“ und „API Keys Viewer“). Solange es fehlt, wird nichts veröffentlicht.
+# Es werden nur die Dateien der Seite hochgeladen, Konten und Datenbank bleiben unberührt.
+name: verbago.web.app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: firebase-hosting
+jobs:
+  veroeffentlichen:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - id: schluessel
+        env:
+          SCHLUESSEL: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SCHLUESSEL" ]; then echo "da=ja" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Das Secret FIREBASE_SERVICE_ACCOUNT fehlt noch, verbago.web.app wurde nicht aktualisiert."; fi
+      - if: steps.schluessel.outputs.da == 'ja'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.schluessel.outputs.da == 'ja'
+        uses: FirebaseExtended/action-hosting-deploy@0cbcac4740c2bfb00d632f0b863b57713124eb5a # v0.9.0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: portuguese-vokab
+          channelId: live
+          firebaseToolsVersion: 16.0.1
