@@ -206,12 +206,12 @@ function vorlesen(text, knopf){
 const norm = s => s.normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
 const ohneAkzent = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-function blankData(){ return { ...fixData(null), sprache:SPRACHE }; } // ein neues Konto behält die Sprache, in der es erstellt wurde
+function blankData(){ return { ...fixData(null), sprache:SPRACHE, tutorialOffen:true }; } // ein neues Konto behält die Sprache, in der es erstellt wurde, und zeigt einmal das Tutorial
 function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, tutorialGesehen:d.tutorialGesehen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -550,7 +550,7 @@ function persist(){
   S.data.rang = rangVon(S.data);
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(!S.data.tutorialGesehen) starteTutorial(); frischeErinnerungAuf(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); const erstesMal = S.data.tutorialOffen; S.data.tutorialOffen = false; persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(erstesMal) starteTutorial(); frischeErinnerungAuf(); }
 
 /* ---------- HINTERGRUNDBILD (pro Konto, nur auf diesem Gerät) ----------
    Gespeichert ist entweder ein eigenes Bild (data:-Adresse) oder der Name eines vorbereiteten, z. B. "vorlage:saturn-quer" oder "vorlage:schwarz".
@@ -589,7 +589,7 @@ function loescheBild(id){ delete mem[bildKey(id)]; try{ localStorage.removeItem(
    Nach dem Schließen (×) bleibt sie auf diesem Gerät weg. Die Spitze zeigt immer auf den Knopf „Konto“, deshalb wird ihre Stelle gemessen */
 const hinweisKey = id => 'pv_bildhinweis_' + id;
 function bildHinweis(){
-  if(tut || !S.data.tutorialGesehen || load(hinweisKey(S.profile.id))) return ''; // im Tutorial kommt das Hintergrundbild selbst vor
+  if(tut || load(hinweisKey(S.profile.id))) return ''; // im Tutorial kommt das Hintergrundbild selbst vor
   return `<div class="hinweis" id="bildHinweis"><i aria-hidden="true"></i><span>${T('Tipp: Unter „Konto“ kannst du dein Hintergrundbild ändern.', 'Tip: You can change your background picture under “Account”.')}</span><button class="hinweisweg" type="button" data-act="hinweisweg" aria-label="${T('Hinweis schließen', 'Close tip')}">×</button></div>`;
 }
 function richteHinweis(){
@@ -1654,8 +1654,8 @@ function render(){
 }
 
 /* ---------- TUTORIAL ----------
-   Startet von selbst, wenn jemand das erste Mal auf der Übersicht ist, auch bei Konten von früher. Erst nach „Fertig“ oder „Überspringen“ gilt es als gesehen
-   (d.tutorialGesehen = true), vorher kommt es beim nächsten Öffnen wieder. Unter „Konto“ lässt es sich noch einmal ansehen.
+   Startet genau einmal von selbst: wenn ein neues Konto das allererste Mal auf der Übersicht ist (d.tutorialOffen = true, Jupiters Wunsch).
+   Es gilt schon beim Start als gezeigt, auch wenn man mittendrin schließt. Unter „Konto“ lässt es sich noch einmal ansehen.
    Die ganze Seite wird grau, nur der erklärte Teil bleibt hell. Das Grau ist der riesige Schatten von .tutloch, das genau über diesem Teil liegt.
    Die Ebene liegt außerhalb von #app und scrollt mit der Seite, sie übersteht deshalb auch ein render().
    ansicht = Seite, auf der der Schritt spielt; ziel = die hellen Elemente (keine Angabe = alles grau, Kasten in der Mitte).
@@ -1697,11 +1697,10 @@ $tut.className = 'tutorial'; $tut.hidden = true;
 document.body.append($tut);
 let tut = null; // laufendes Tutorial: { nr }
 const tutZiel = s => s.ziel ? s.ziel() : [];
-function starteTutorial(){ $tut.innerHTML = '<button class="tutloch" type="button" data-tut="weiter"></button><svg class="tutpfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div class="tutkasten" role="dialog" aria-modal="true" aria-labelledby="tutTitel" aria-describedby="tutText"></div>'; tut = { nr:0 }; $tut.hidden = false; $app.inert = true; zeigeSchritt(0, 1); }
+function starteTutorial(){ $tut.innerHTML = '<button class="tutloch" type="button" data-tut="weiter"></button><svg class="tutpfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div class="tutkasten" role="dialog" aria-modal="true" aria-labelledby="tutTitel" aria-describedby="tutText"></div>'; tut = { nr:0 }; $tut.hidden = false; $app.inert = true; const tipp = document.getElementById('bildHinweis'); if(tipp) tipp.remove(); zeigeSchritt(0, 1); }
 function schliesseTutorial(){ tut = null; $tut.hidden = true; $tut.innerHTML = ''; $app.inert = false; }
 function beendeTutorial(ganz){ // ganz = bis zum Schluss angesehen
   schliesseTutorial();
-  S.data.tutorialGesehen = true; persist();
   if(ganz) save(hinweisKey(S.profile.id), true); // der Tipp zum Hintergrundbild ist damit auch erledigt
   S.view = 'home'; render(); scrollTo(0, 0);
   $app.querySelector('[data-act=learn]').focus({ preventScroll:true });
