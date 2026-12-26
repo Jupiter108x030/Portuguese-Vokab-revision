@@ -50,9 +50,11 @@ const zeigtG = v => !!v.p || VOCAB.some(x => x.g && v.g && x.g !== v.g && woerte
 /* ---------- BEISPIELSÄTZE (Liste „saetze“ in vokabeln.js) ----------
    In jedem Satz werden die Vokabeln gesucht, genau so geschrieben wie in der Liste. Längere zuerst, damit „casa de banho“ nicht auch als „casa“ zählt. */
 const SATZ_RE = new RegExp('(' + VOCAB.filter(v => !v.gruppe).map(v => v.pt).sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}-])|[\\p{L}-]+', 'giu'); // Vokabel (Gruppe 1) oder irgendein anderes ganzes Wort
+/* Präpositionen stehen in fast jedem Satz. Für sie gelten nur die Sätze, die in vokabeln.js mit „fuer“ für sie geschrieben sind */
+const NUR_EIGENE_SAETZE = new Set(STUFEN.filter(st => st.eigeneSaetze).flatMap(st => st.vokabeln.map(v => v.id)));
 const SAETZE = ((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.saetze) || []).map(s => {
   const drin = new Set([...s.pt.matchAll(SATZ_RE)].map(m => (m[1] || '').toLowerCase()));
-  const vokabeln = VOCAB.filter(v => drin.has(v.pt.toLowerCase()));
+  const vokabeln = VOCAB.filter(v => drin.has(v.pt.toLowerCase()) && (!NUR_EIGENE_SAETZE.has(v.id) || s.fuer === v.pt));
   return { ...s, ids:vokabeln.map(v => v.id), stufe:Math.max(0, ...vokabeln.map(v => STUFEN.findIndex(st => st.vokabeln.includes(v)))) };
 });
 /* Zufälliger Satz zu einer Vokabel, möglichst nur mit Vokabeln aus Stufen, die schon frei sind */
@@ -319,7 +321,7 @@ const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5;
 const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { lissabon:40, azulejo:70 };
 /* Diese Stufen kosten einmal Pastéis, zusätzlich zum Test der Stufe davor. index zählt ab 0 (10 = Stufe 11).
    Ist es die erste Stufe einer Seite der Übersicht, kommt man ohne Bezahlen auch nicht auf diese Seite */
-const STUFEN_PREIS = { stufe11:{ index:10, preis:15 }, stufe15:{ index:14, preis:20 } };
+const STUFEN_PREIS = { stufe11:{ index:10, preis:15 }, stufe15:{ index:14, preis:20 }, stufe21:{ index:20, preis:15 } };
 const stufenWare = i => Object.keys(STUFEN_PREIS).find(w => STUFEN_PREIS[w].index === i);
 const stufeBezahlt = (d, i) => { const w = stufenWare(i); return !w || !!d.kaeufe[w] || d.stufenfrei >= i || d.passed > i; };
 function baueKasse(d){
@@ -777,7 +779,7 @@ function startQuiz(mode){
    Gold-Test (nur für silberne Stufen): gleiche Regeln, aber GOLD_RUNDEN-mal pro Vokabel.
    Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test wird die dritte Frage 50/50 ausgelost.
    Welche Richtung zuerst kommt, ist zufällig, aber immer bei der Hälfte der Vokabeln anders herum, also nie bei allen gleich.
-   Ab Stufe 11 fragt der Silber-Test zusätzlich die Stufe TEST_DAZU weiter unten ab (11 → 1, 12 → 2 … 20 → 10), jede ihrer Vokabeln einmal von Deutsch nach Portugiesisch.
+   Ab Stufe 11 fragt der Silber-Test zusätzlich die Stufe TEST_DAZU weiter unten ab (11 → 1, 12 → 2 … 21 → 11), jede ihrer Vokabeln einmal von Deutsch nach Portugiesisch.
    Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), gehen alle Fragen zu ihren Vokabeln vom Portugiesischen ins Deutsche, auch die Extrafragen. Die Stufe weiter unten wird im Silber-Test wie sonst abgefragt.
    1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran, wieder einmal pro Richtung.
    2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
@@ -1083,7 +1085,7 @@ document.addEventListener('pointerover', e => {
 document.documentElement.addEventListener('mouseleave', infoWeg);
 document.addEventListener('keydown', e => { if(e.key === 'Escape') infoWeg(); });
 /* ---------- Seiten der Übersicht ----------
-   Seite 0 = Stufe 1–10, Seite 1 = Stufe 11–20. Die nächste Seite ist offen, sobald die letzte Stufe der Seite davor erreicht ist (Stufe 10)
+   Seite 0 = Stufe 1–10, Seite 1 = Stufe 11–20, Seite 2 = Stufe 21–30. Die nächste Seite ist offen, sobald die letzte Stufe der Seite davor erreicht ist (Stufe 10, Stufe 20)
    und ihre erste Stufe bezahlt ist (STUFEN_PREIS). Fehlt nur das Bezahlen, steht dort ein Pfeil mit Schloss und Preis (kaufSeite). */
 const seiteVon = stufe => Math.floor(stufe / STUFEN_PRO_SEITE);
 const erreichteSeite = d => Math.min(seiteVon(STUFEN.length - 1), seiteVon(d.level + 1));
@@ -1455,13 +1457,14 @@ const PASTEL = '<svg class="pastel" viewBox="0 0 24 24" aria-hidden="true"><path
 /* liste = [[Anzahl, Grund], …], leer = nichts */
 const neuePasteisFeld = liste => liste.map(([n, grund]) => `<div class="pastelplus" role="status">${PASTEL}<div><b>+${pastelText(n)}</b><small>${grund}</small></div></div>`).join('');
 function zeigePasteis(){ S.view = 'pasteis'; S.kauf = ''; S.info = ''; render(); scrollTo(0, 0); }
-const warenName = ware => ware === 'flamme' ? T('Rettungsflamme', 'Rescue flame') : ware === 'stufe11' ? T('Stufe 11 bis 20', 'Levels 11 to 20') : STUFEN_PREIS[ware] ? T(`Stufe ${STUFEN_PREIS[ware].index + 1}`, `Level ${STUFEN_PREIS[ware].index + 1}`) : T(...VORLAGEN[ware]);
+const oeffnetSeite = ware => !!STUFEN_PREIS[ware] && STUFEN_PREIS[ware].index % STUFEN_PRO_SEITE === 0; // erste Stufe einer Seite, z. B. Stufe 11
+const warenName = ware => ware === 'flamme' ? T('Rettungsflamme', 'Rescue flame') : oeffnetSeite(ware) ? T(`Stufe ${STUFEN_PREIS[ware].index + 1} bis ${STUFEN_PREIS[ware].index + STUFEN_PRO_SEITE}`, `Levels ${STUFEN_PREIS[ware].index + 1} to ${STUFEN_PREIS[ware].index + STUFEN_PRO_SEITE}`) : STUFEN_PREIS[ware] ? T(`Stufe ${STUFEN_PREIS[ware].index + 1}`, `Level ${STUFEN_PREIS[ware].index + 1}`) : T(...VORLAGEN[ware]);
 /* Eine Ware im Laden. Der erste Klick auf den Preis fragt nach (S.kauf), erst der zweite kauft */
 function wareFeld(ware){
   const d = data(), preis = preisVon(ware), name = warenName(ware), da = !!d.kaeufe[ware], sperre = da ? '' : kaufSperre(d, ware);
   const st = STUFEN_PREIS[ware], vorher = st && st.index; // vorher = Nummer der Stufe davor
   const text = da && st ? (d.passed < st.index ? T(`Gekauft. Geht auf, sobald du den Test von Stufe ${vorher} bestanden hast.`, `Bought. Opens once you pass the test of level ${vorher}.`) : T('Gekauft und offen.', 'Bought and open.'))
-    : !sperre && st ? (ware === 'stufe11' ? T('Öffnet die nächste Seite der Übersicht.', 'Opens the next page of the overview.') + ' ' : '') + (d.passed < st.index ? T(`Für Stufe ${st.index + 1} musst du außerdem den Test von Stufe ${vorher} bestehen.`, `For level ${st.index + 1} you also need to pass the test of level ${vorher}.`) : T('Danach kannst du sofort weiterlernen.', 'You can carry on learning right away.'))
+    : !sperre && st ? (oeffnetSeite(ware) ? T('Öffnet die nächste Seite der Übersicht.', 'Opens the next page of the overview.') + ' ' : '') + (d.passed < st.index ? T(`Für Stufe ${st.index + 1} musst du außerdem den Test von Stufe ${vorher} bestehen.`, `For level ${st.index + 1} you also need to pass the test of level ${vorher}.`) : T('Danach kannst du sofort weiterlernen.', 'You can carry on learning right away.'))
     : da ? T('Gekauft. Du kannst es unter „Konto“ als Hintergrundbild auswählen.', 'Bought. You can choose it as your background picture under “Account”.')
     : sperre || (ware === 'flamme' ? T(`Auf Lager: ${tagesserie(d).flammen} von ${FLAMMEN_MAX}. Rettet deine Serie, wenn du danach einen Tag auslässt.`, `In stock: ${tagesserie(d).flammen} of ${FLAMMEN_MAX}. Saves your streak if you miss a day afterwards.`) : T('Hintergrundbild für Handy und PC.', 'Background picture for phone and PC.'));
   return `<div class="ware" data-ware="${ware}">

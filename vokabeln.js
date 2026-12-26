@@ -1,4 +1,4 @@
-// Nur Vokabeln und Beispielsätze (ganz unten): 20 Stufen mit je genau 15 Vokabeln, Stufe 18 bis 20 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
+// Nur Vokabeln und Beispielsätze (ganz unten): 30 Stufen mit je genau 15 Vokabeln, Stufe 22 bis 30 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -10,6 +10,8 @@
 // Stufe 12 (Einzahl) und 13 (Mehrzahl): Jeder Eintrag ist die Endung im Präsens für genau ein Pronomen. gruppe = Verben auf -ar, -er oder -ir,
 //      pron = Pronomen, de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
 // nurAusPt = steht bei einer Stufe, deren Vokabeln nur vom Portugiesischen ins Deutsche abgefragt werden, beim Lernen und in Tests (nur Stufe 17, schwere Vokabeln).
+// eigeneSaetze = steht bei einer Stufe, deren Wörter in fast jedem Satz vorkommen (nur Stufe 21, Präpositionen). Als Beispiel gelten für sie nur Sätze,
+//      bei denen das Wort unter „fuer“ steht. In allen anderen Sätzen zählen sie nicht mit.
 const VOCAB_DATA = {
   stufen: [
     { name: "Stufe 1", vokabeln: [
@@ -301,9 +303,83 @@ const VOCAB_DATA = {
       { id: 1714, pt: "desabrochar",            de: ["aufblühen|erblühen"], en: ["to blossom|to bloom|blossom|bloom"] },
       { id: 1715, pt: "espreguiçar-se",         de: ["sich strecken|strecken|sich räkeln|sich rekeln|sich recken"], en: ["to stretch|stretch|to stretch oneself"] }
     ] },
-    { name: "Stufe 18", vokabeln: [] },
-    { name: "Stufe 19", vokabeln: [] },
-    { name: "Stufe 20", vokabeln: [] }
+    { name: "Stufe 18", vokabeln: [
+      { id: 1801, pt: "médico",             de: ["arzt"], en: ["doctor|physician"], g: "m" },
+      { id: 1802, pt: "enfermeiro",         de: ["krankenpfleger|pfleger"], en: ["nurse"], g: "m" },
+      { id: 1803, pt: "cozinheiro",         de: ["koch"], en: ["cook|chef"], g: "m" },
+      { id: 1804, pt: "padeiro",            de: ["bäcker"], en: ["baker"], g: "m" },
+      { id: 1805, pt: "bombeiro",           de: ["feuerwehrmann"], en: ["firefighter|fireman"], g: "m" },
+      { id: 1806, pt: "polícia",            de: ["polizist|polizistin"], en: ["police officer|policeman|policewoman"], g: "m" },
+      { id: 1807, pt: "advogado",           de: ["anwalt|rechtsanwalt"], en: ["lawyer|attorney|solicitor"], g: "m" },
+      { id: 1808, pt: "cabeleireiro",       de: ["friseur|frisör"], en: ["hairdresser|hair stylist|hairstylist"], g: "m" },
+      { id: 1809, pt: "vendedor",           de: ["verkäufer"], en: ["salesperson|salesman|shop assistant|sales assistant|seller"], g: "m" },
+      { id: 1810, pt: "agricultor",         de: ["landwirt|bauer"], en: ["farmer"], g: "m" },
+      { id: 1811, pt: "motorista",          de: ["fahrer|fahrerin"], en: ["driver"], g: "m" },
+      { id: 1812, pt: "empregado de mesa",  de: ["kellner"], en: ["waiter|server"], g: "m" },
+      { id: 1813, pt: "engenheiro",         de: ["ingenieur"], en: ["engineer"], g: "m" },
+      { id: 1814, pt: "dentista",           de: ["zahnarzt|zahnärztin"], en: ["dentist"], g: "m" },
+      { id: 1815, pt: "carpinteiro",        de: ["tischler|schreiner"], en: ["carpenter|joiner"], g: "m" }
+    ] },
+    { name: "Stufe 19", vokabeln: [
+      { id: 1901, pt: "fotografia",         de: ["fotografie|fotografieren"], en: ["photography"], g: "f" },
+      { id: 1902, pt: "jardinagem",         de: ["gartenarbeit|gärtnern"], en: ["gardening"], g: "f" },
+      { id: 1903, pt: "pesca",              de: ["angeln|fischen"], en: ["fishing"], g: "f" },
+      { id: 1904, pt: "caminhada",          de: ["wanderung|wandern"], en: ["hike|hiking"], g: "f" },
+      { id: 1905, pt: "campismo",           de: ["camping|campen|zelten"], en: ["camping"], g: "m" },
+      { id: 1906, pt: "xadrez",             de: ["schach"], en: ["chess"], g: "m" },
+      { id: 1907, pt: "jogo de tabuleiro",  de: ["brettspiel"], en: ["board game"], g: "m" },
+      { id: 1908, pt: "guitarra",           de: ["gitarre"], en: ["guitar"], g: "f" },
+      { id: 1909, pt: "cinema",             de: ["kino"], en: ["cinema|movie theater|movie theatre|movies"], g: "m" },
+      { id: 1910, pt: "dançar",             de: ["tanzen"], en: ["to dance"] },
+      { id: 1911, pt: "cantar",             de: ["singen"], en: ["to sing"] },
+      { id: 1912, pt: "pintar",             de: ["malen"], en: ["to paint"] },
+      { id: 1913, pt: "desenhar",           de: ["zeichnen"], en: ["to draw"] },
+      { id: 1914, pt: "viajar",             de: ["reisen"], en: ["to travel"] },
+      { id: 1915, pt: "colecionar",         de: ["sammeln"], en: ["to collect"] }
+    ] },
+    { name: "Stufe 20", vokabeln: [
+      { id: 2001, pt: "pijama",             de: ["schlafanzug|pyjama"], en: ["pyjamas|pajamas"], g: "m" },
+      { id: 2002, pt: "fronha",             de: ["kissenbezug|kopfkissenbezug"], en: ["pillowcase|pillow case"], g: "f" },
+      { id: 2003, pt: "edredão",            de: ["daunendecke|steppdecke|federbett|bettdecke"], en: ["duvet|comforter|quilt"], g: "m" },
+      { id: 2004, pt: "cabide",             de: ["kleiderbügel|bügel"], en: ["hanger|coat hanger|clothes hanger"], g: "m" },
+      { id: 2005, pt: "cómoda",             de: ["kommode"], en: ["chest of drawers|dresser"], g: "f" },
+      { id: 2006, pt: "estore",             de: ["rollo|jalousie|rollladen"], en: ["blind|blinds|roller blind|shutter"], g: "m" },
+      { id: 2007, pt: "beliche",            de: ["etagenbett|stockbett|hochbett"], en: ["bunk bed|bunk"], g: "m" },
+      { id: 2008, pt: "berço",              de: ["wiege|babybett|gitterbett"], en: ["cradle|crib|cot"], g: "m" },
+      { id: 2009, pt: "roupão",             de: ["bademantel|morgenmantel"], en: ["dressing gown|bathrobe|robe"], g: "m" },
+      { id: 2010, pt: "pantufa",            de: ["hausschuh|pantoffel"], en: ["slipper"], g: "f" },
+      { id: 2011, pt: "sonho",              de: ["traum"], en: ["dream"], g: "m" },
+      { id: 2012, pt: "pesadelo",           de: ["albtraum|alptraum"], en: ["nightmare"], g: "m" },
+      { id: 2013, pt: "ressonar",           de: ["schnarchen"], en: ["to snore"] },
+      { id: 2014, pt: "adormecer",          de: ["einschlafen"], en: ["to fall asleep"] },
+      { id: 2015, pt: "levantar-se",        de: ["aufstehen"], en: ["to get up|to stand up"] }
+    ] },
+    { name: "Stufe 21", eigeneSaetze: true, vokabeln: [
+      { id: 2101, pt: "de",                 de: ["von|aus"], en: ["of|from"] },
+      { id: 2102, pt: "em",                 de: ["in|auf|an"], en: ["in|on|at"] },
+      { id: 2103, pt: "para",               de: ["für", "nach|zu"], en: ["for", "to"] },
+      { id: 2104, pt: "por",                de: ["durch|für|wegen"], en: ["through|by|for"] },
+      { id: 2105, pt: "com",                de: ["mit"], en: ["with"] },
+      { id: 2106, pt: "sem",                de: ["ohne"], en: ["without"] },
+      { id: 2107, pt: "sobre",              de: ["über|auf"], en: ["about|on|over|above"] },
+      { id: 2108, pt: "entre",              de: ["zwischen|unter"], en: ["between|among"] },
+      { id: 2109, pt: "até",                de: ["bis"], en: ["until|till|up to"] },
+      { id: 2110, pt: "desde",              de: ["seit|ab"], en: ["since|from"] },
+      { id: 2111, pt: "contra",             de: ["gegen"], en: ["against"] },
+      { id: 2112, pt: "durante",            de: ["während"], en: ["during"] },
+      { id: 2113, pt: "antes de",           de: ["vor"], en: ["before"] },
+      { id: 2114, pt: "depois de",          de: ["nach"], en: ["after"] },
+      { id: 2115, pt: "debaixo de",         de: ["unter"], en: ["under|underneath|below|beneath"] }
+    ] },
+    { name: "Stufe 22", vokabeln: [] },
+    { name: "Stufe 23", vokabeln: [] },
+    { name: "Stufe 24", vokabeln: [] },
+    { name: "Stufe 25", vokabeln: [] },
+    { name: "Stufe 26", vokabeln: [] },
+    { name: "Stufe 27", vokabeln: [] },
+    { name: "Stufe 28", vokabeln: [] },
+    { name: "Stufe 29", vokabeln: [] },
+    { name: "Stufe 30", vokabeln: [] }
   ],
   // Verben für die Endungen der Stufen 12 und 13: nur Verben, die schon als Vokabel in einer früheren Stufe vorkommen und deren Präsens-Endungen regelmäßig sind.
   // formen = deutsche Formen für ich, du, er/sie, wir, ihr, sie. en = englische Form ohne und mit „he/she“.
@@ -524,6 +600,70 @@ const VOCAB_DATA = {
     { pt: "A água é imprescindível para a vida.", de: "Wasser ist für das Leben unentbehrlich.", en: "Water is indispensable for life." },
     { pt: "O amor de verão foi efémero.", de: "Die Sommerliebe war vergänglich.", en: "The summer love was ephemeral." },
     { pt: "Na primavera, as flores começam a desabrochar.", de: "Im Frühling beginnen die Blumen aufzublühen.", en: "In spring the flowers begin to blossom." },
-    { pt: "De manhã, o meu avô gosta de espreguiçar-se na cama.", de: "Morgens streckt sich mein Großvater gern im Bett.", en: "In the morning my grandfather likes to stretch in bed." }
+    { pt: "De manhã, o meu avô gosta de espreguiçar-se na cama.", de: "Morgens streckt sich mein Großvater gern im Bett.", en: "In the morning my grandfather likes to stretch in bed." },
+    // Stufe 18
+    { pt: "O médico trabalha no hospital.", de: "Der Arzt arbeitet im Krankenhaus.", en: "The doctor works at the hospital." },
+    { pt: "O enfermeiro dá um copo de água à minha avó.", de: "Der Krankenpfleger gibt meiner Großmutter ein Glas Wasser.", en: "The nurse gives my grandmother a glass of water." },
+    { pt: "O cozinheiro vai fazer uma sopa de peixe.", de: "Der Koch wird eine Fischsuppe machen.", en: "The cook is going to make a fish soup." },
+    { pt: "O padeiro faz pão todos os dias.", de: "Der Bäcker macht jeden Tag Brot.", en: "The baker makes bread every day." },
+    { pt: "O bombeiro salva a criança.", de: "Der Feuerwehrmann rettet das Kind.", en: "The firefighter saves the child." },
+    { pt: "O polícia está à porta.", de: "Der Polizist steht an der Tür.", en: "The police officer is at the door." },
+    { pt: "O advogado escreve uma carta.", de: "Der Anwalt schreibt einen Brief.", en: "The lawyer is writing a letter." },
+    { pt: "O cabeleireiro precisa de uma tesoura e de um pente.", de: "Der Friseur braucht eine Schere und einen Kamm.", en: "The hairdresser needs scissors and a comb." },
+    { pt: "O vendedor fala com a minha mãe.", de: "Der Verkäufer spricht mit meiner Mutter.", en: "The salesperson is talking to my mother." },
+    { pt: "O agricultor tem muitos animais.", de: "Der Landwirt hat viele Tiere.", en: "The farmer has many animals." },
+    { pt: "O motorista está no carro.", de: "Der Fahrer ist im Auto.", en: "The driver is in the car." },
+    { pt: "O empregado de mesa traz dois cafés.", de: "Der Kellner bringt zwei Kaffee.", en: "The waiter brings two coffees." },
+    { pt: "O engenheiro trabalha no computador.", de: "Der Ingenieur arbeitet am Computer.", en: "The engineer works on the computer." },
+    { pt: "O meu irmão tem medo do dentista.", de: "Mein Bruder hat Angst vor dem Zahnarzt.", en: "My brother is afraid of the dentist." },
+    { pt: "O carpinteiro faz uma mesa e uma cadeira.", de: "Der Tischler macht einen Tisch und einen Stuhl.", en: "The carpenter is making a table and a chair." },
+    // Stufe 19
+    { pt: "A fotografia é o meu passatempo favorito.", de: "Fotografie ist mein Lieblingshobby.", en: "Photography is my favourite hobby." },
+    { pt: "A minha avó gosta de jardinagem.", de: "Meine Großmutter mag Gartenarbeit.", en: "My grandmother likes gardening." },
+    { pt: "O meu avô gosta de pesca.", de: "Mein Großvater mag Angeln.", en: "My grandfather likes fishing." },
+    { pt: "A caminhada até ao mar é bonita.", de: "Die Wanderung bis zum Meer ist schön.", en: "The hike to the sea is beautiful." },
+    { pt: "No verão, nós fazemos campismo.", de: "Im Sommer machen wir Camping.", en: "In summer we go camping." },
+    { pt: "Eu jogo xadrez com o meu pai.", de: "Ich spiele Schach mit meinem Vater.", en: "I play chess with my father." },
+    { pt: "O jogo de tabuleiro está na estante.", de: "Das Brettspiel steht im Regal.", en: "The board game is on the shelf." },
+    { pt: "O meu irmão toca guitarra.", de: "Mein Bruder spielt Gitarre.", en: "My brother plays the guitar." },
+    { pt: "Hoje nós vamos ao cinema.", de: "Heute gehen wir ins Kino.", en: "Today we are going to the cinema." },
+    { pt: "A minha amiga gosta de cantar e de dançar.", de: "Meine Freundin singt und tanzt gern.", en: "My friend likes to sing and dance." },
+    { pt: "O menino quer pintar um quadro.", de: "Der Junge möchte ein Bild malen.", en: "The boy wants to paint a picture." },
+    { pt: "A menina quer desenhar uma flor.", de: "Das Mädchen möchte eine Blume zeichnen.", en: "The girl wants to draw a flower." },
+    { pt: "Eu quero viajar para Portugal.", de: "Ich möchte nach Portugal reisen.", en: "I want to travel to Portugal." },
+    { pt: "O meu amigo gosta de colecionar moedas.", de: "Mein Freund sammelt gern Münzen.", en: "My friend likes to collect coins." },
+    // Stufe 20
+    { pt: "O pijama está na gaveta.", de: "Der Schlafanzug ist in der Schublade.", en: "The pyjamas are in the drawer." },
+    { pt: "A fronha é branca e o lençol é azul.", de: "Der Kissenbezug ist weiß und das Bettlaken ist blau.", en: "The pillowcase is white and the bed sheet is blue." },
+    { pt: "No inverno, eu preciso de um edredão.", de: "Im Winter brauche ich eine Daunendecke.", en: "In winter I need a duvet." },
+    { pt: "O casaco está no cabide.", de: "Die Jacke hängt auf dem Kleiderbügel.", en: "The jacket is on the hanger." },
+    { pt: "A cómoda está ao lado da cama.", de: "Die Kommode steht neben dem Bett.", en: "The chest of drawers is next to the bed." },
+    { pt: "O estore da janela está fechado.", de: "Das Rollo am Fenster ist geschlossen.", en: "The blind on the window is closed." },
+    { pt: "As crianças dormem no beliche.", de: "Die Kinder schlafen im Etagenbett.", en: "The children sleep in the bunk bed." },
+    { pt: "O bebé dorme no berço.", de: "Das Baby schläft in der Wiege.", en: "The baby is sleeping in the cradle." },
+    { pt: "O roupão está na casa de banho.", de: "Der Bademantel ist im Badezimmer.", en: "The dressing gown is in the bathroom." },
+    { pt: "A pantufa está debaixo da cama.", de: "Der Hausschuh liegt unter dem Bett.", en: "The slipper is under the bed." },
+    { pt: "Eu tive um sonho bonito.", de: "Ich hatte einen schönen Traum.", en: "I had a beautiful dream." },
+    { pt: "A criança teve um pesadelo.", de: "Das Kind hatte einen Albtraum.", en: "The child had a nightmare." },
+    { pt: "O meu pai começa a ressonar.", de: "Mein Vater fängt an zu schnarchen.", en: "My father starts to snore." },
+    { pt: "O menino não consegue adormecer.", de: "Der Junge kann nicht einschlafen.", en: "The boy cannot fall asleep." },
+    { pt: "Ela tem de levantar-se cedo.", de: "Sie muss früh aufstehen.", en: "She has to get up early." },
+    // Stufe 21
+    { fuer: "de", pt: "O queijo é de Portugal.", de: "Der Käse ist aus Portugal.", en: "The cheese is from Portugal." },
+    { fuer: "em", pt: "Ela está em Lisboa.", de: "Sie ist in Lissabon.", en: "She is in Lisbon." },
+    { fuer: "para", pt: "O café é para a minha mãe.", de: "Der Kaffee ist für meine Mutter.", en: "The coffee is for my mother." },
+    { fuer: "para", pt: "Eles viajam para Lisboa.", de: "Sie reisen nach Lissabon.", en: "They are travelling to Lisbon." },
+    { fuer: "por", pt: "Nós passamos por Lisboa.", de: "Wir fahren durch Lissabon.", en: "We are passing through Lisbon." },
+    { fuer: "com", pt: "Eu vou ao cinema com o meu irmão.", de: "Ich gehe mit meinem Bruder ins Kino.", en: "I am going to the cinema with my brother." },
+    { fuer: "sem", pt: "Eu bebo café sem açúcar.", de: "Ich trinke Kaffee ohne Zucker.", en: "I drink coffee without sugar." },
+    { fuer: "sobre", pt: "Nós falamos sobre o livro.", de: "Wir sprechen über das Buch.", en: "We are talking about the book." },
+    { fuer: "entre", pt: "A cadeira está entre a mesa e a janela.", de: "Der Stuhl steht zwischen dem Tisch und dem Fenster.", en: "The chair is between the table and the window." },
+    { fuer: "até", pt: "Eu fico em casa até amanhã.", de: "Ich bleibe bis morgen zu Hause.", en: "I am staying at home until tomorrow." },
+    { fuer: "desde", pt: "Ela está em casa desde ontem.", de: "Sie ist seit gestern zu Hause.", en: "She has been at home since yesterday." },
+    { fuer: "contra", pt: "Portugal joga contra a Espanha.", de: "Portugal spielt gegen Spanien.", en: "Portugal is playing against Spain." },
+    { fuer: "durante", pt: "Durante a aula, os alunos não falam.", de: "Während des Unterrichts sprechen die Schüler nicht.", en: "During the lesson the students do not talk." },
+    { fuer: "antes de", pt: "Eu leio um livro antes de dormir.", de: "Ich lese vor dem Schlafen ein Buch.", en: "I read a book before sleeping." },
+    { fuer: "depois de", pt: "Depois de comer, nós bebemos um café.", de: "Nach dem Essen trinken wir einen Kaffee.", en: "After eating we drink a coffee." },
+    { fuer: "debaixo de", pt: "O sapato está debaixo de uma cadeira.", de: "Der Schuh liegt unter einem Stuhl.", en: "The shoe is under a chair." }
   ]
 };
