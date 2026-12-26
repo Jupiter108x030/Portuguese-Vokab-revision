@@ -1,6 +1,7 @@
 // Nur Vokabeln und Beispielsätze (ganz unten): 30 Stufen mit je genau 15 Vokabeln, Stufe 22 bis 30 sind noch leer. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
+// keinNomen = hat zwar ein Geschlecht, ist aber hier ein Gruß und kein Nomen (nur „adeus“). Nomen stehen in Frage und Lösung groß, auch wenn sie hier klein geschrieben sind.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
 // hoeflich = hinter dem Wort steht „Höflichkeitsform“, nur bei „você“ und „vocês“ (heißen nur „sie“, nicht „du“ oder „ihr“).
 // frage = Auswahlbox neben dem Eingabefeld, nur bei „ser“ und „estar“ (beide heißen „sein“). Hier steht die richtige Auswahl.
@@ -29,7 +30,7 @@ const VOCAB_DATA = {
       { id: 112, pt: "obrigado",  pt_f: "obrigada", de: ["danke"], en: ["thank you|thanks"] },
       { id: 113, pt: "por favor", de: ["bitte"], en: ["please"] },
       { id: 114, pt: "casa",      de: ["haus", "wohnung"], en: ["house", "home"], g: "f" },
-      { id: 115, pt: "adeus",     de: ["auf wiedersehen", "tschüss"], en: ["goodbye|good bye", "bye"], g: "m" }
+      { id: 115, pt: "adeus",     de: ["auf wiedersehen", "tschüss"], en: ["goodbye|good bye", "bye"], g: "m", keinNomen: true }
     ] },
     { name: "Stufe 2", vokabeln: [
       { id: 201, pt: "bom dia",   de: ["guten morgen", "guten tag"], en: ["good morning"] },

@@ -45,6 +45,14 @@ const VOCAB = STUFEN.flatMap(st => st.vokabeln);
 /* Übersetzungen einer Vokabel in der gewählten Sprache. Jeder Eintrag ist eine Liste: zuerst das angezeigte Wort, danach Varianten, die auch zählen */
 const uebersetzungen = v => T(v.de, v.en || v.de).map(w => w.split('|'));
 const woerter = v => uebersetzungen(v).map(w => w[0]);
+/* In Frage und Lösung stehen Nomen groß („Pente“, „Kamm“), alles andere bleibt klein. Nomen = hat ein Geschlecht (g), ist aber kein Pronomen (p) und nicht keinNomen.
+   In GROSS stehen Übersetzungen, bei denen nicht einfach der erste Buchstabe groß wird. */
+const GROSS = { 'guten morgen':'guten Morgen', 'guten tag':'guten Tag', 'guten nachmittag':'guten Nachmittag', 'gute nacht':'gute Nacht', 'guten abend':'guten Abend',
+  'auf wiedersehen':'auf Wiedersehen', 'entschuldigung':'Entschuldigung', 'bemaltes bild':'bemaltes Bild', 'hno-arzt':'HNO-Arzt', 'ent doctor':'ENT doctor' };
+const istNomen = v => !!v.g && !v.p && !v.keinNomen;
+const gross = (wort, v) => istNomen(v) ? wort[0].toUpperCase() + wort.slice(1) : wort;
+const anzeigeDe = v => woerter(v).map(w => GROSS[w] || gross(w, v)).join(', ');
+const anzeigePt = v => gross(ptOf(v), v);
 /* Das Geschlecht steht bei einer Übersetzung nur, wenn man es zum Unterscheiden braucht: bei Pronomen und z. B. bei „friend“ (amigo, amiga) */
 const zeigtG = v => !!v.p || VOCAB.some(x => x.g && v.g && x.g !== v.g && woerter(x).join() === woerter(v).join());
 /* ---------- BEISPIELSÄTZE (Liste „saetze“ in vokabeln.js) ----------
@@ -846,16 +854,16 @@ function pickNext(){
 /* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „estar“ bei „sein“).
    Alle Akzente müssen stimmen, sonst ist die Antwort falsch. Lag es nur daran, sagt das der Hinweis. */
 function evaluatePt(answer){
-  const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer), ziel = ptOf(v);
+  const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer);
   if(!n) return false;
   const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!v.hoeflich || x.hoeflich) && (!zeigtG(v) || x.g === v.g || !x.g || !v.g) && woerter(v).every(w => woerter(x).includes(w)));
   const moeglich = [v, ...auchRichtig], treffer = moeglich.find(x => norm(ptOf(x)) === n);
   if(!treffer){
     const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
-    if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`, `Only the accents are wrong: it is spelled “${ptOf(fast)}”.`);
+    if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${anzeigePt(fast)}“.`, `Only the accents are wrong: it is spelled “${anzeigePt(fast)}”.`);
     return false;
   }
-  if(treffer !== v) S.hinweis = T(`Gesucht war „${ziel}“, „${ptOf(treffer)}“ passt hier aber auch.`, `We were looking for “${ziel}”, but “${ptOf(treffer)}” fits here too.`);
+  if(treffer !== v) S.hinweis = T(`Gesucht war „${anzeigePt(v)}“, „${anzeigePt(treffer)}“ passt hier aber auch.`, `We were looking for “${anzeigePt(v)}”, but “${anzeigePt(treffer)}” fits here too.`);
   return true;
 }
 function evaluate(answers){
@@ -1549,14 +1557,14 @@ function viewQuiz(){
   if(S.checked){
     result = S.correct
       ? `<div class="result ok">${T('Richtig!', 'Correct!')}${f ? `<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : ''}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
-      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : mitFrage(ausDe ? esc(ptOf(wahlZiel(v))) + gen(v) : esc(woerter(v).join(', ')), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
+      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : mitFrage(ausDe ? esc(anzeigePt(wahlZiel(v))) + gen(v) : esc(anzeigeDe(v)), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
   }
   // Aus dem Deutschen gibt es den Lautsprecher erst nach dem Prüfen, vorher würde er die Lösung verraten
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
-    ${f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(woerter(v).join(', ')) + (zeigtG(v) ? gen(v) : '') : esc(ptOf(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
+    ${f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
@@ -1600,7 +1608,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>${T('Nicht bestanden', 'Not passed')}</h2><p class="muted">${T(`Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.`, `You made two mistakes, so the ${t.gold ? 'gold test' : 'test'} for ${name} is over.`)}</p></div>
-    <div class="result bad mitlaut"><div>${v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(woerter(v).join(', '))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(ptOf(wahlZiel(v))), wahlZiel(v))}` : `${esc(ptOf(v))}${person(v)}: ${mitFrage(esc(woerter(v).join(', ')), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${laut(wahlZiel(v))}</div>
+    <div class="result bad mitlaut"><div>${v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${laut(wahlZiel(v))}</div>
     ${neuePasteisFeld(S.neuePasteis)}
     <p class="muted">${t.gold ? T(`${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.`, `${name} stays silver. It is best to practise the words in the mistake list first and then try again.`) : testReady(data()) ? T('Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.', 'It is best to practise the words in the mistake list first and then restart the test.') : T(`Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`, `Practise the words in the mistake list. Once the ring around ${name} is full again, you can restart the test.`)}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">${T('Fehler jetzt üben', 'Practise mistakes now')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
