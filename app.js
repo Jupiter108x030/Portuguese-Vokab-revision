@@ -116,7 +116,7 @@ const REGELN = {
   falsch:   [3,5],    // im Fehler-Speicher, danach noch 0-mal richtig
   falsch1:  [7,12],   // im Fehler-Speicher, danach 1-mal richtig
   richtig1: [10,15],
-  richtig2: [10,15],
+  richtig2: [10,17],
   richtig3: [15,20],
   richtig4: [22,30],
   richtig5: [40,Infinity] // 5-mal oder öfter richtig: frühestens nach 40 Fragen, nach oben kein Limit
