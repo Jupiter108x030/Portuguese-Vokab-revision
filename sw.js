@@ -42,3 +42,16 @@ self.addEventListener('fetch', e => {
   if(req.url.startsWith(self.registration.scope)) e.respondWith(frisch(req, url, warte));
   else if(FEST.some(f => req.url.startsWith(f))) e.respondWith(einmal(req, warte));
 });
+
+/* ERINNERUNG AN DIE TAGESSERIE: Der Text kommt fertig vom Versand (.github/erinnerung/senden.mjs) */
+self.addEventListener('push', e => {
+  let n = {}; try{ n = e.data.json(); }catch(err){ /* ohne Text */ }
+  e.waitUntil(self.registration.showNotification(n.titel || 'VerbaGo', { body:n.text || '', lang:n.sprache || 'de', icon:'symbole/app-192.png', tag:'tagesserie' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const offen = (await self.clients.matchAll({ type:'window' })).find(c => c.url.startsWith(self.registration.scope));
+    return offen ? offen.focus() : self.clients.openWindow('./');
+  })());
+});

@@ -1,0 +1,13 @@
+{
+  "name": "verbago-erinnerung",
+  "private": true,
+  "type": "module",
+  "description": "Verschickt abends die Erinnerung an die Tagesserie",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^9.4.1",
+    "web-push": "^4.0.0"
+  }
+}

@@ -18,6 +18,9 @@ const FIREBASE_CONFIG = {
 const FEEDBACK_URL = 'https://api.web3forms.com/submit';
 const FEEDBACK_KEY = 'e2bb48e6-c078-4245-8513-916150aa3262';
 const FEEDBACK_MAX = 3000; // so viele Zeichen darf eine Nachricht haben
+/* ERINNERUNG: öffentlicher Schlüssel für Push-Nachrichten (kein Geheimnis). Er gehört zum Dienstkonto im GitHub-Secret FIREBASE_SERVICE_ACCOUNT
+   und steht im Protokoll des Workflows „Erinnerung an die Tagesserie“. Solange hier nichts steht, ist die Erinnerung unter „Konto“ nicht zu sehen. */
+const PUSH_SCHLUESSEL = '';
 const USE_FB = !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 const FB_VERSION = '10.12.2';
 
@@ -424,7 +427,7 @@ const istFehler = e => e.status === 'falsch' || e.status === 'falsch1';
 let users = load('pv_users') || {};
 const saveUsers = () => save('pv_users', users);
 const Local = {
-  profile(key){ const u = users[key]; u.data = fixData(u.data); return { id:key, name:u.name, email:u.email || key, data:u.data }; },
+  profile(key){ const u = users[key]; u.data = fixData(u.data); return { id:key, name:u.name, email:u.email || key, data:u.data, erinnerung:u.erinnerung || {} }; },
   async init(){ const key = load('pv_session'); return (key && users[key]) ? this.profile(key) : null; },
   async register(name, email, pw){
     const key = email.toLowerCase();
@@ -441,6 +444,12 @@ const Local = {
   async logout(){ save('pv_session', null); },
   async reset(){ throw {code:'nomail'}; },
   async saveData(id, data){ if(users[id]){ users[id].data = data; saveUsers(); } },
+  async saveErinnerung(id, teil){
+    const u = users[id]; if(!u) return;
+    const alt = u.erinnerung || {}, geraete = { ...alt.geraete, ...teil.geraete };
+    Object.keys(geraete).forEach(k => { if(!geraete[k]) delete geraete[k]; });
+    u.erinnerung = { ...alt, ...teil, geraete }; saveUsers();
+  },
   async remove(id, pw){
     const u = users[id];
     if(!u || u.hash !== await hashPw(pw, u.salt)) throw {code:'bad'};
@@ -468,19 +477,23 @@ const FB = {
     const data = fixData(snap.exists ? snap.data().data : null);
     const name = user.displayName || (snap.exists && snap.data().name) || user.email.split('@')[0];
     if(!snap.exists) await this.ref(user.uid).set({ name, email:user.email, data });
-    return { id:user.uid, name, email:user.email, data };
+    return { id:user.uid, name, email:user.email, data, erinnerung:(snap.exists && snap.data().erinnerung) || {} };
   },
   async register(name, email, pw){
     const c = await this.auth.createUserWithEmailAndPassword(email, pw);
     try{ await c.user.updateProfile({ displayName:name }); }catch(e){}
     const data = blankData();
     await this.ref(c.user.uid).set({ name, email, data });
-    return { id:c.user.uid, name, email, data };
+    return { id:c.user.uid, name, email, data, erinnerung:{} };
   },
   async login(email, pw){ const c = await this.auth.signInWithEmailAndPassword(email.trim(), pw); return this.load(c.user); },
   async logout(){ await this.auth.signOut(); },
   async reset(email){ this.auth.languageCode = SPRACHE; await this.auth.sendPasswordResetEmail(email.trim()); },
   async saveData(id, data){ await this.ref(id).set({ data }, { merge:true }); },
+  async saveErinnerung(id, teil){ // ein Gerät mit null wird gelöscht
+    const geraete = Object.fromEntries(Object.entries(teil.geraete || {}).map(([k, g]) => [k, g || firebase.firestore.FieldValue.delete()]));
+    await this.ref(id).set({ erinnerung:{ ...teil, ...(teil.geraete && { geraete }) } }, { merge:true });
+  },
   async remove(id, pw){
     const u = this.auth.currentUser;
     await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw));
@@ -527,7 +540,7 @@ function persist(){
   S.data.rang = rangVon(S.data);
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(!S.data.tutorialGesehen) starteTutorial(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(!S.data.tutorialGesehen) starteTutorial(); frischeErinnerungAuf(); }
 
 /* ---------- HINTERGRUNDBILD (pro Konto, nur auf diesem Gerät) ----------
    Gespeichert ist entweder ein eigenes Bild (data:-Adresse) oder der Name eines vorbereiteten, z. B. "vorlage:saturn-quer" oder "vorlage:schwarz".
@@ -1296,6 +1309,90 @@ async function appInstallieren(){
 /* Der Service Worker (sw.js) hält die Dateien der App bereit. In Vorschauen ist er nicht erlaubt, dort läuft die Seite ohne ihn */
 try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e => console.warn('Ohne Service Worker:', e.message)); }catch(e){}
 
+/* ---------- ERINNERUNG AN DIE TAGESSERIE (Push-Nachricht am Abend) ----------
+   Hier wird nur ein- und ausgeschaltet. Verschickt wird von GitHub aus (.github/erinnerung/senden.mjs), auch wenn die Seite zu ist, und nur wenn der Tag noch nicht zählt.
+   Im Konto steht neben „data“ der Ordner „erinnerung“:
+     stunde               ab dieser Uhrzeit wird erinnert (gilt für alle Geräte)
+     geraete[Kennung]     = { endpoint, p256dh, auth, zone, zuletzt }: Push-Adresse eines Geräts, seine Zeitzone und der Tag der letzten Erinnerung (trägt der Versand ein)
+   Der Browser merkt sich pro Konto die Kennung seines Geräts (pv_erinnerung_…). Beim Abmelden wird die Push-Adresse ungültig, beim nächsten Anmelden kommt eine neue dazu. */
+const ERINNERUNG_STUNDEN = [17, 18, 19, 20, 21], ERINNERUNG_STUNDE = 19;
+const erinnerungKey = id => 'pv_erinnerung_' + id;
+const pushMoeglich = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const erinnerungAn = () => !!load(erinnerungKey(S.profile.id)) && pushMoeglich() && Notification.permission === 'granted';
+const erinnerungStunde = () => { const h = Number(S.profile.erinnerung.stunde); return ERINNERUNG_STUNDEN.includes(h) ? h : ERINNERUNG_STUNDE; };
+const stundeText = h => T(`${h} Uhr`, `${h - 12} pm`);
+function erinnerungFeld(fehler = ''){
+  if(!PUSH_SCHLUESSEL) return '';
+  const an = pushMoeglich() && erinnerungAn();
+  return `<div class="field" id="erinnerungFeld"><h3>${T('Erinnerung am Abend', 'Evening reminder')}</h3>
+    <p class="small muted">${T('Hast du abends noch nicht genug gelernt, bekommst du eine Nachricht auf dieses Gerät, damit deine Tagesserie nicht reißt.', 'If you have not learned enough by the evening, you get a notification on this device so you do not lose your streak.')}</p>
+    ${!pushMoeglich() ? `<p class="note">${istApple() && !alsApp()
+      ? T('Auf iPhone und iPad geht das nur in der App: Lege VerbaGo zuerst auf den Home-Bildschirm und öffne es von dort.', 'On iPhone and iPad this only works in the app: add VerbaGo to your home screen first and open it from there.')
+      : T('Dieser Browser kann keine Nachrichten anzeigen.', 'This browser cannot show notifications.')}</p>`
+    : an ? `<label for="erinnerungStunde">${T('Uhrzeit (ungefähr)', 'Time (approximate)')}</label><select class="bar" id="erinnerungStunde">${ERINNERUNG_STUNDEN.map(h => `<option value="${h}"${h === erinnerungStunde() ? ' selected' : ''}>${stundeText(h)}</option>`).join('')}</select>
+    <button class="btn ghost" type="button" data-act="erinnerungaus">${T('Erinnerung ausschalten', 'Turn reminder off')}</button>`
+    : `<button class="btn ghost" type="button" data-act="erinnerungan">${T('Erinnerung einschalten', 'Turn reminder on')}</button>`}
+    <div class="err" role="alert">${esc(fehler)}</div></div>`;
+}
+function erneuereErinnerungFeld(fehler, fokus){
+  const f = document.getElementById('erinnerungFeld'); if(!f) return;
+  f.outerHTML = erinnerungFeld(fehler);
+  if(fokus) document.querySelector('#erinnerungFeld [data-act]').focus({ preventScroll:true });
+}
+/* Meldet dieses Gerät beim Push-Dienst des Browsers an und trägt es im Konto ein */
+async function meldeGeraetAn(id){
+  if(!await navigator.serviceWorker.getRegistration()) throw new Error('kein Service Worker');
+  const push = (await navigator.serviceWorker.ready).pushManager, geraete = S.profile.erinnerung.geraete || {}, bekannt = load(erinnerungKey(id));
+  let abo = await push.getSubscription();
+  const schluessel = Uint8Array.from(atob(PUSH_SCHLUESSEL.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const andererSchluessel = abo && hex(abo.options.applicationServerKey || []) !== hex(schluessel);
+  if(abo && (andererSchluessel || (bekannt && !geraete[bekannt]))){ await abo.unsubscribe(); abo = null; } // der Versand hat die Adresse gelöscht, weil sie nicht mehr ging
+  abo = abo || await push.subscribe({ userVisibleOnly:true, applicationServerKey:schluessel });
+  const { endpoint, keys } = abo.toJSON(), zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin';
+  const kennung = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint))).slice(0, 20);
+  if(!S.profile || S.profile.id !== id) return; // inzwischen abgemeldet
+  if(!geraete[kennung] || geraete[kennung].zone !== zone){
+    const neu = { [kennung]:{ endpoint, p256dh:keys.p256dh, auth:keys.auth, zone } };
+    if(bekannt && bekannt !== kennung && geraete[bekannt]) neu[bekannt] = null;
+    await speichereErinnerung(id, { stunde:erinnerungStunde(), geraete:neu });
+  }
+  save(erinnerungKey(id), kennung);
+}
+async function speichereErinnerung(id, teil){
+  await B.saveErinnerung(id, teil);
+  if(!S.profile || S.profile.id !== id) return;
+  const alt = S.profile.erinnerung, geraete = { ...alt.geraete, ...teil.geraete };
+  Object.keys(geraete).forEach(k => { if(!geraete[k]) delete geraete[k]; });
+  S.profile.erinnerung = { ...alt, ...teil, geraete };
+}
+async function schalteErinnerungAn(knopf){
+  const id = S.profile.id;
+  knopf.disabled = true;
+  try{
+    if(await Notification.requestPermission() !== 'granted') return erneuereErinnerungFeld(T('Dein Browser hat Nachrichten für VerbaGo gesperrt. Erlaube sie in den Einstellungen dieser Website und versuche es dann noch einmal.', 'Your browser is blocking notifications for VerbaGo. Allow them in the settings for this website and then try again.'), true);
+    await meldeGeraetAn(id);
+    erneuereErinnerungFeld('', true);
+  }catch(e){ console.error(e); erneuereErinnerungFeld(T('Das hat nicht geklappt. Prüfe dein Internet und versuche es noch einmal.', 'That did not work. Check your internet and try again.'), true); }
+}
+async function schalteErinnerungAus(){
+  const id = S.profile.id, kennung = load(erinnerungKey(id));
+  save(erinnerungKey(id), null); erneuereErinnerungFeld('', true);
+  await loescheAbo();
+  try{ await speichereErinnerung(id, { geraete:{ [kennung]:null } }); }catch(e){ console.error(e); } // klappt das nicht, räumt der Versand auf
+}
+/* Ab jetzt kommt auf diesem Gerät nichts mehr an */
+async function loescheAbo(){
+  try{
+    const reg = pushMoeglich() && await navigator.serviceWorker.getRegistration(), abo = reg && await reg.pushManager.getSubscription();
+    if(abo) await abo.unsubscribe();
+  }catch(e){ console.error(e); }
+}
+/* Nach jedem Anmelden: Push-Adressen können sich ändern, und auf Reisen ändert sich die Zeitzone */
+function frischeErinnerungAuf(){
+  if(!PUSH_SCHLUESSEL || !erinnerungAn()) return;
+  meldeGeraetAn(S.profile.id).catch(e => console.warn('Erinnerung:', e.message));
+}
+
 /* Rang: oben der eigene, darunter was bis zum nächsten fehlt, aufklappbar alle Ränge */
 function rangFeld(){
   const d = S.data, n = rangVon(d), r = RAENGE[n], naechster = RAENGE[n + 1];
@@ -1328,6 +1425,7 @@ function viewAccount(){
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Fragen beantwortet', 'Questions answered')}</dt><dd>${S.data.right + S.data.miss}</dd><dt>${T('Davon richtig', 'Of these right')}</dt><dd>${S.data.right}</dd><dt>${T('Davon falsch', 'Of these wrong')}</dt><dd>${S.data.miss}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
     <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)} ${T(`Ab ${FLAMME_MS / 60000} Minuten und ${FLAMME_RICHTIG} richtigen Antworten an einem Tag bekommst du zusätzlich eine Rettungsflamme. Sie rettet deine Serie automatisch, wenn du einen Tag auslässt. Du kannst höchstens ${FLAMMEN_MAX} sammeln.`, `With at least ${FLAMME_MS / 60000} minutes and ${FLAMME_RICHTIG} right answers in one day you also get a rescue flame. It saves your streak automatically if you miss a day. You can collect up to ${FLAMMEN_MAX}.`)}</p>
     ${abzeichenFeld()}
+    ${erinnerungFeld()}
     ${sprachFeld()}
     <div class="field"><label for="sexSel">${T('Ich bin', 'I am')}</label><select class="bar" id="sexSel" name="sex"><option value="m" ${S.data.sex!=='f'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${S.data.sex==='f'?'selected':''}>${T('weiblich', 'female')}</option></select>
     <p class="small muted">${T('Das bestimmt, ob du „obrigado“ (Mann) oder „obrigada“ (Frau) lernst.', 'This decides whether you learn “obrigado” (man) or “obrigada” (woman).')}</p></div>
@@ -1576,6 +1674,7 @@ const TUTORIAL = [
   { ansicht:'account', ziel:() => alle('#rangFeld'), titel:['Dein Rang', 'Your rank'], text:['Du fängst als Turista an und kannst bis zum Lisboeta aufsteigen. Hier steht, was dir für den nächsten Rang noch fehlt.', 'You start as a Turista and can climb all the way to Lisboeta. This shows what you still need for the next rank.'] },
   { ansicht:'account', ziel:() => alle('.kv'), titel:['Deine Zahlen', 'Your numbers'], text:['Wie lange du insgesamt gelernt hast, wie viele Fragen richtig waren und an wie vielen Tagen du gelernt hast.', 'How long you have learned in total, how many questions you got right and on how many days you learned.'] },
   { ansicht:'account', ziel:() => alle('#abzeichenFeld'), titel:['Abzeichen', 'Badges'], text:['Für besondere Erfolge bekommst du Abzeichen. Was du noch nicht geschafft hast, ist blass und hat ein Schloss.', 'You earn badges for special achievements. The ones you do not have yet are pale and have a lock.'] },
+  { ansicht:'account', ziel:() => alle('#erinnerungFeld'), titel:['Erinnerung am Abend', 'Evening reminder'], text:['Schalte sie ein, dann bekommst du abends eine Nachricht, wenn der Tag noch nicht zählt.', 'Turn it on and you get a notification in the evening if the day does not count yet.'] },
   { ansicht:'account', ziel:() => feldMit('[data-sprache]'), titel:['Sprache', 'Language'], text:['Hier stellst du die ganze Seite auf Deutsch oder Englisch.', 'Switch the whole site between German and English here.'] },
   { ansicht:'account', ziel:() => feldMit('#sexSel'), titel:['Männlich oder weiblich', 'Male or female'], text:['Im Portugiesischen sagen Männer „obrigado“ und Frauen „obrigada“. Hier stellst du ein, was du lernst.', 'In Portuguese, men say “obrigado” and women say “obrigada”. Choose here which one you learn.'] },
   { ansicht:'account', ziel:() => alle('#bildFeld'), titel:['Hintergrundbild', 'Background picture'], text:['Hier änderst du den Hintergrund der Seite. Weitere Bilder schaltest du mit deiner Tagesserie frei.', 'Change the background of the site here. Your streak unlocks more pictures.'] },
@@ -1691,6 +1790,7 @@ function waehleSprache(s){
 }
 async function logout(){
   zeitSpeichern();
+  await loescheAbo(); // sonst käme hier weiter die Erinnerung für dieses Konto an
   try{ await B.logout(); }catch(e){ console.error(e); }
   S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.info = ''; zeigeBild(); render();
 }
@@ -1725,6 +1825,8 @@ $app.addEventListener('click', e => {
   }
   else if(act==='hinweisweg'){ save(hinweisKey(S.profile.id), true); document.getElementById('bildHinweis').remove(); }
   else if(act==='installieren') appInstallieren();
+  else if(act==='erinnerungan') schalteErinnerungAn(t);
+  else if(act==='erinnerungaus') schalteErinnerungAus();
   else if(act==='feedback'){ S.view='feedback'; S.info=''; render(); document.getElementById('fb').focus(); }
   else if(act==='askdelete'){ S.confirmDelete=true; S.err=''; render(); const f = document.getElementById('dp'); if(f) f.focus(); }
   else if(act==='canceldelete'){ S.confirmDelete=false; S.err=''; render(); }
@@ -1774,6 +1876,7 @@ function setBusy(on){ S.busy = on; document.querySelectorAll('form button[type=s
 function showErr(id, text){ S.err = text; const el = document.getElementById(id); if(el) el.textContent = text; }
 $app.addEventListener('change', e => {
   if(e.target.id === 'sexSel'){ S.data.sex = e.target.value === 'f' ? 'f' : 'm'; persist(); }
+  if(e.target.id === 'erinnerungStunde') speichereErinnerung(S.profile.id, { stunde:Number(e.target.value) }).catch(err => { console.error(err); erneuereErinnerungFeld(T('Die Uhrzeit konnte nicht gespeichert werden. Versuche es noch einmal.', 'The time could not be saved. Please try again.')); });
   if(e.target.id === 'bildDatei' && e.target.files[0]) nimmBild(e.target.files[0]);
 });
 $app.addEventListener('submit', async e => {
@@ -1823,7 +1926,7 @@ $app.addEventListener('submit', async e => {
     if(!pw) return showErr('deleteErr', T('Gib dein Passwort zur Bestätigung ein.', 'Enter your password to confirm.'));
     setBusy(true);
     try{
-      await B.remove(S.profile.id, pw); loescheBild(S.profile.id);
+      await B.remove(S.profile.id, pw); loescheBild(S.profile.id); save(erinnerungKey(S.profile.id), null); await loescheAbo();
       S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.confirmDelete = false; S.busy = false;
       S.info = ''; zeigeBild(); render();
       const el = document.getElementById('authErr'); if(el){ el.style.color = 'var(--ok)'; el.textContent = T('Dein Konto wurde gelöscht.', 'Your account has been deleted.'); }

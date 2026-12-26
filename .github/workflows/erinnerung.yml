@@ -1,0 +1,41 @@
+# Verschickt abends die Erinnerung an die Tagesserie (siehe .github/erinnerung/senden.mjs).
+# Braucht das GitHub-Secret FIREBASE_SERVICE_ACCOUNT, dessen Dienstkonto zusätzlich die Rolle „Cloud Datastore User“ hat. Solange es fehlt, passiert nichts.
+# Läuft jede halbe Stunde, weil Nutzer eigene Uhrzeiten und Zeitzonen haben. GitHub startet solche Läufe oft einige Minuten zu spät.
+# Wird im Repository 60 Tage lang nichts geändert, schaltet GitHub den Zeitplan ab. Dann unter „Actions“ wieder einschalten.
+name: Erinnerung an die Tagesserie
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erinnerung
+jobs:
+  senden:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: schluessel
+        env:
+          SCHLUESSEL: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$SCHLUESSEL" ]; then echo "da=ja" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Das Secret FIREBASE_SERVICE_ACCOUNT fehlt noch, es wird nichts verschickt."; fi
+      - if: steps.schluessel.outputs.da == 'ja'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.schluessel.outputs.da == 'ja'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - if: steps.schluessel.outputs.da == 'ja'
+        working-directory: .github/erinnerung
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - if: steps.schluessel.outputs.da == 'ja'
+        working-directory: .github/erinnerung
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node senden.mjs
