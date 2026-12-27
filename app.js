@@ -457,7 +457,7 @@ function tagesserie(d){
    Das Guthaben wird immer neu berechnet: alles Verdiente minus alles Ausgegebene. */
 const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5;
 /* Neue Preise gelten nur für neue Käufe. Käufe ohne Eintrag in d.flammenkosten stammen aus der Zeit, als eine Flamme FLAMME_PREIS_FRUEHER kostete */
-const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { seide:20, lissabon:40, azulejo:70 };
+const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { seide:20, saturn:25, lissabon:75, azulejo:150 };
 /* Diese Stufen kosten einmal Pastéis, zusätzlich zum Test der Stufe davor. index zählt ab 0 (10 = Stufe 11).
    Ist es die erste Stufe einer Seite der Übersicht, kommt man ohne Bezahlen auch nicht auf diese Seite */
 const STUFEN_PREIS = { stufe11:{ index:10, preis:15 }, stufe15:{ index:14, preis:20 }, stufe21:{ index:20, preis:15 } };
@@ -804,7 +804,7 @@ function vorlagenFeld(){
   };
   return `<p class="small muted">${T('Für welches Gerät soll das Bild passen?', 'Which device should the picture fit?')}</p>
       <div class="tabs" role="tablist" aria-label="${T('Gerät', 'Device')}"><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="handy" aria-selected="${m === 'handy'}">${T('Handy', 'Phone')}</button><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="pc" aria-selected="${m === 'pc'}">PC</button></div>
-      ${art ? `<p class="small muted">${T('Mit deiner Tagesserie schaltest du Bilder frei. Sie bleiben frei, auch wenn die Serie reißt.', 'Your streak unlocks pictures. They stay unlocked even if the streak breaks.')} ${T('Blaue Seide, Lissabon bei Nacht und Blaues Azulejo kosten zusätzlich Pastéis.', 'Blue silk, Lisbon at night and Blue azulejo also cost pastéis.')} ${T(`Deine längste Serie: ${rekord} ${rekord === 1 ? 'Tag' : 'Tage'}.`, `Your longest streak: ${rekord} ${rekord === 1 ? 'day' : 'days'}.`)}</p>
+      ${art ? `<p class="small muted">${T('Mit deiner Tagesserie schaltest du Bilder frei. Sie bleiben frei, auch wenn die Serie reißt.', 'Your streak unlocks pictures. They stay unlocked even if the streak breaks.')} ${T('Blaue Seide, Saturn, Lissabon bei Nacht und Blaues Azulejo kosten zusätzlich Pastéis.', 'Blue silk, Saturn, Lisbon at night and Blue azulejo also cost pastéis.')} ${T(`Deine längste Serie: ${rekord} ${rekord === 1 ? 'Tag' : 'Tage'}.`, `Your longest streak: ${rekord} ${rekord === 1 ? 'day' : 'days'}.`)}</p>
       <div class="vorlagen ${art}">${kachel('vorlage:schwarz', T('Schwarz', 'Black'), '<i></i>')}${Object.entries(VORLAGEN).map(([k, namen]) => kachel(`vorlage:${k}-${art}`, T(...namen), `<img src="bilder/${k}-${art}-klein.jpg" alt="">`, VORLAGE_TAGE[k])).join('')}</div>
       <p class="note">${T('Planetenkarten, bearbeitet: Jupiter und Saturn von', 'Planet maps, edited: Jupiter and Saturn by')} <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.${SPRACHE}" target="_blank" rel="noopener">CC BY 4.0</a>. ${T('Erde', 'Earth')}: NASA Blue Marble.</p>` : ''}
       <button class="btn ghost" type="button" data-act="bildmenue" data-menue="">${T('Zurück zur Auswahl', 'Back to selection')}</button>`;
