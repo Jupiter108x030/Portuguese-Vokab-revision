@@ -408,6 +408,22 @@ const VOCAB_DATA = {
     { pt: "dormir", de: "schlafen", en: ["sleep", "sleeps"], formen: ["schlafe", "schläfst", "schläft", "schlafen", "schlaft", "schlafen"], stammEu: "durm",
       ergaenzungen: [["bem", "gut", "well"], ["na cama", "im Bett", "in bed"], ["no sofá", "auf dem Sofa", "on the sofa"], ["no quarto", "im Schlafzimmer", "in the bedroom"], ["no chão", "auf dem Boden", "on the floor"]] }
   ],
+  // Unregelmäßige Verben aus Stufe 11, nur für die Lückensätze der Stufen 12 und 13. Nach ihrer Endung allein wird nie gefragt.
+  // praesens = portugiesische Formen für eu, tu, ele, nós, vós, eles. en = Form für you/we/they, für he/she und, wenn sie anders ist, für I.
+  verbenUnregelmaessig: [
+    { pt: "ser", de: "sein", en: ["are", "is", "am"], formen: ["bin", "bist", "ist", "sind", "seid", "sind"], praesens: ["sou", "és", "é", "somos", "sois", "são"] },
+    { pt: "estar", de: "sein", en: ["are", "is", "am"], formen: ["bin", "bist", "ist", "sind", "seid", "sind"], praesens: ["estou", "estás", "está", "estamos", "estais", "estão"] },
+    { pt: "ter", de: "haben", en: ["have", "has"], formen: ["habe", "hast", "hat", "haben", "habt", "haben"], praesens: ["tenho", "tens", "tem", "temos", "tendes", "têm"] },
+    { pt: "ir", de: "gehen", en: ["go", "goes"], formen: ["gehe", "gehst", "geht", "gehen", "geht", "gehen"], praesens: ["vou", "vais", "vai", "vamos", "ides", "vão"] },
+    { pt: "vir", de: "kommen", en: ["come", "comes"], formen: ["komme", "kommst", "kommt", "kommen", "kommt", "kommen"], praesens: ["venho", "vens", "vem", "vimos", "vindes", "vêm"] },
+    { pt: "fazer", de: "machen", en: ["make", "makes"], formen: ["mache", "machst", "macht", "machen", "macht", "machen"], praesens: ["faço", "fazes", "faz", "fazemos", "fazeis", "fazem"] },
+    { pt: "poder", de: "können", en: ["can", "can"], formen: ["kann", "kannst", "kann", "können", "könnt", "können"], praesens: ["posso", "podes", "pode", "podemos", "podeis", "podem"] },
+    { pt: "querer", de: "wollen", en: ["want", "wants"], formen: ["will", "willst", "will", "wollen", "wollt", "wollen"], praesens: ["quero", "queres", "quer", "queremos", "quereis", "querem"] },
+    { pt: "saber", de: "wissen", en: ["know", "knows"], formen: ["weiß", "weißt", "weiß", "wissen", "wisst", "wissen"], praesens: ["sei", "sabes", "sabe", "sabemos", "sabeis", "sabem"] },
+    { pt: "dizer", de: "sagen", en: ["say", "says"], formen: ["sage", "sagst", "sagt", "sagen", "sagt", "sagen"], praesens: ["digo", "dizes", "diz", "dizemos", "dizeis", "dizem"] },
+    { pt: "ver", de: "sehen", en: ["see", "sees"], formen: ["sehe", "siehst", "sieht", "sehen", "seht", "sehen"], praesens: ["vejo", "vês", "vê", "vemos", "vedes", "veem"] },
+    { pt: "dar", de: "geben", en: ["give", "gives"], formen: ["gebe", "gibst", "gibt", "geben", "gebt", "geben"], praesens: ["dou", "dás", "dá", "damos", "dais", "dão"] }
+  ],
   // Beispielsätze: Nach dem Prüfen erscheint einer, in dem die Vokabel genau so vorkommt, wie sie oben steht (Verben also in der Grundform).
   // Das Programm sucht die Vokabeln selbst im Satz, ein Satz kann deshalb für mehrere gelten. Jede neue Vokabel braucht mindestens einen Satz.
   // Der Kommentar nennt die Stufe, für die der Satz geschrieben ist. Bis Stufe 10 einfach halten und möglichst nur Vokabeln bis zu dieser Stufe benutzen.
@@ -2990,7 +3006,8 @@ const VOCAB_DATA = {
   ],
   // Lückensätze für Stufe 12 und 13: Es fehlt das ganze Verb, die Grundform steht in Klammern dahinter. {p} = Pronomen, {v} = Verb in der passenden Form.
   // Das Programm macht daraus für jedes Pronomen einen eigenen Satz. Deshalb darf nichts anderes im Satz von der Person abhängen, und {p} steht nie am Satzanfang.
-  // Pro Endung (-ar, -er, -ir) mindestens 7 Sätze, nur mit Verben aus „verben“ und immer eindeutig im Präsens.
+  // Pro Endung (-ar, -er, -ir) mindestens 7 Sätze, nur mit Verben aus „verben“ und „verbenUnregelmaessig“ und immer eindeutig im Präsens.
+  // Jedes Verb aus Stufe 11 hat mindestens 2 Sätze. Welches Verb drankommt, wechselt reihum, egal wie viele Sätze es hat.
   lueckenVerben: [
     { verb: "limpar", pt: "Depois do pequeno-almoço, {p} {v} sempre a mesa da cozinha.", de: "Nach dem Frühstück {v} {p} immer den Küchentisch.", en: "After breakfast, {p} always {v} the kitchen table." },
     { verb: "limpar", pt: "A casa de banho está suja, por isso {p} {v} agora o lavatório e o espelho.", de: "Das Badezimmer ist schmutzig, deshalb {v} {p} jetzt das Waschbecken und den Spiegel.", en: "The bathroom is dirty, so {p} now {v} the washbasin and the mirror." },
@@ -3017,6 +3034,40 @@ const VOCAB_DATA = {
     { verb: "dormir", pt: "No inverno, {p} {v} com dois cobertores e uma almofada grande.", de: "Im Winter {v} {p} mit zwei Bettdecken und einem großen Kopfkissen.", en: "In winter, {p} {v} with two blankets and a big pillow." },
     { verb: "dormir", pt: "O avô está na sala, mas {p} já {v} no quarto.", de: "Der Großvater ist im Wohnzimmer, aber {p} {v} schon im Schlafzimmer.", en: "Grandfather is in the living room, but {p} already {v} in the bedroom." },
     { verb: "dormir", pt: "Depois do almoço de domingo, {p} {v} sempre uma hora na poltrona.", de: "Nach dem Mittagessen am Sonntag {v} {p} immer eine Stunde im Sessel.", en: "After Sunday lunch, {p} always {v} for an hour in the armchair." },
-    { verb: "dormir", pt: "A luz do candeeiro está acesa, e por isso {p} {v} muito mal.", de: "Das Licht der Lampe ist an, und deshalb {v} {p} sehr schlecht.", en: "The lamp is on, and that is why {p} {v} very badly." }
+    { verb: "dormir", pt: "A luz do candeeiro está acesa, e por isso {p} {v} muito mal.", de: "Das Licht der Lampe ist an, und deshalb {v} {p} sehr schlecht.", en: "The lamp is on, and that is why {p} {v} very badly." },
+    { verb: "ser", pt: "Na nossa rua, só {p} {v} de Portugal.", de: "In unserer Straße {v} nur {p} aus Portugal.", en: "On our street, only {p} {v} from Portugal." },
+    { verb: "ser", pt: "O Pedro bebe muito café, mas {p} não {v} assim.", de: "Pedro trinkt viel Kaffee, aber {p} {v} nicht so.", en: "Pedro drinks a lot of coffee, but {p} {v} not like that." },
+    { verb: "estar", pt: "O telemóvel toca, mas {p} {v} agora no duche.", de: "Das Handy klingelt, aber {p} {v} gerade in der Dusche.", en: "The mobile phone is ringing, but {p} {v} in the shower now." },
+    { verb: "estar", pt: "Hoje é domingo, por isso {p} {v} em casa com a família.", de: "Heute ist Sonntag, deshalb {v} {p} mit der Familie zu Hause.", en: "Today is Sunday, so {p} {v} at home with the family." },
+    { verb: "ter", pt: "Na mochila, {p} {v} um livro, um caderno e dois lápis.", de: "Im Rucksack {v} {p} ein Buch, ein Heft und zwei Bleistifte.", en: "In the backpack, {p} {v} a book, a notebook and two pencils." },
+    { verb: "ter", pt: "Hoje está muito frio, mas {p} não {v} casaco.", de: "Heute ist es sehr kalt, aber {p} {v} keine Jacke.", en: "It is very cold today, but {p} {v} no jacket." },
+    { verb: "ir", pt: "Às oito da manhã, {p} {v} sempre a pé para casa da avó.", de: "Um acht Uhr morgens {v} {p} immer zu Fuß zur Großmutter.", en: "At eight in the morning, {p} always {v} to grandmother's house on foot." },
+    { verb: "ir", pt: "Todas as noites, {p} {v} para a cama às dez.", de: "Jeden Abend {v} {p} um zehn Uhr ins Bett.", en: "Every evening, {p} {v} to bed at ten." },
+    { verb: "ir", pt: "Não há pão em casa, por isso {p} {v} agora à loja.", de: "Zu Hause gibt es kein Brot, deshalb {v} {p} jetzt in den Laden.", en: "There is no bread at home, so {p} {v} to the shop now." },
+    { verb: "ir", pt: "Todos os domingos, {p} {v} com o avô ao café.", de: "Jeden Sonntag {v} {p} mit dem Großvater ins Café.", en: "Every Sunday, {p} {v} to the café with grandfather." },
+    { verb: "vir", pt: "Todos os dias, {p} {v} para casa com o jornal.", de: "Jeden Tag {v} {p} mit der Zeitung nach Hause.", en: "Every day, {p} {v} home with the newspaper." },
+    { verb: "vir", pt: "A avó faz anos, por isso {p} {v} hoje com uma carta e um livro.", de: "Die Großmutter hat Geburtstag, deshalb {v} {p} heute mit einem Brief und einem Buch.", en: "It is grandmother's birthday, so {p} {v} today with a letter and a book." },
+    { verb: "vir", pt: "Quando está a chover, {p} {v} sempre de carro.", de: "Wenn es regnet, {v} {p} immer mit dem Auto.", en: "When it is raining, {p} always {v} by car." },
+    { verb: "vir", pt: "A mesa está pronta, e {p} {v} agora da cozinha com o peixe e as batatas.", de: "Der Tisch ist gedeckt, und {p} {v} jetzt mit dem Fisch und den Kartoffeln aus der Küche.", en: "The table is ready, and {p} now {v} from the kitchen with the fish and the potatoes." },
+    { verb: "fazer", pt: "Todas as manhãs, {p} {v} a cama antes do pequeno-almoço.", de: "Jeden Morgen {v} {p} vor dem Frühstück das Bett.", en: "Every morning, {p} {v} the bed before breakfast." },
+    { verb: "fazer", pt: "Todos os domingos, {p} {v} sopa de batata para a família.", de: "Jeden Sonntag {v} {p} Kartoffelsuppe für die Familie.", en: "Every Sunday, {p} {v} potato soup for the family." },
+    { verb: "poder", pt: "Hoje é domingo, por isso {p} {v} dormir até às dez.", de: "Heute ist Sonntag, deshalb {v} {p} bis zehn Uhr schlafen.", en: "Today is Sunday, so {p} {v} sleep until ten." },
+    { verb: "poder", pt: "O candeeiro já está na mesa, e agora {p} {v} ler o jornal.", de: "Die Lampe steht schon auf dem Tisch, und jetzt {v} {p} die Zeitung lesen.", en: "The lamp is already on the table, and now {p} {v} read the newspaper." },
+    { verb: "querer", pt: "Está muito calor no quarto, por isso {p} {v} abrir a janela.", de: "Im Schlafzimmer ist es sehr heiß, deshalb {v} {p} das Fenster öffnen.", en: "It is very hot in the bedroom, so {p} {v} to open the window." },
+    { verb: "querer", pt: "A televisão não funciona, mas {p} {v} ver o jogo hoje.", de: "Der Fernseher funktioniert nicht, aber {p} {v} heute das Spiel sehen.", en: "The television does not work, but {p} {v} to watch the match today." },
+    { verb: "saber", pt: "O carregador não está na gaveta, mas {p} {v} onde ele está.", de: "Das Ladegerät ist nicht in der Schublade, aber {p} {v}, wo es ist.", en: "The charger is not in the drawer, but {p} {v} where it is." },
+    { verb: "saber", pt: "O avô precisa da chave, e {p} já {v} onde ela está.", de: "Der Großvater braucht den Schlüssel, und {p} {v} schon, wo er ist.", en: "Grandfather needs the key, and {p} already {v} where it is." },
+    { verb: "dizer", pt: "Quando a avó chega às três, {p} {v} sempre “boa tarde”.", de: "Wenn die Großmutter um drei kommt, {v} {p} immer „guten Tag“.", en: "When grandmother arrives at three, {p} always {v} “good afternoon”." },
+    { verb: "dizer", pt: "O menino quer mais açúcar, mas {p} {v} sempre que não.", de: "Der Junge möchte mehr Zucker, aber {p} {v} immer Nein.", en: "The boy wants more sugar, but {p} always {v} no." },
+    { verb: "ver", pt: "Da janela do quarto, {p} {v} agora a rua e um carro.", de: "Vom Schlafzimmerfenster aus {v} {p} jetzt die Straße und ein Auto.", en: "From the bedroom window, {p} now {v} the street and a car." },
+    { verb: "ver", pt: "Sem os óculos, {p} {v} muito mal o relógio da parede.", de: "Ohne die Brille {v} {p} die Wanduhr sehr schlecht.", en: "Without glasses, {p} {v} the clock on the wall very badly." },
+    { verb: "dar", pt: "Depois do almoço, {p} {v} sempre uma maçã à menina.", de: "Nach dem Mittagessen {v} {p} dem Mädchen immer einen Apfel.", en: "After lunch, {p} always {v} the girl an apple." },
+    { verb: "dar", pt: "No Natal, {p} {v} sempre um livro ao avô.", de: "An Weihnachten {v} {p} dem Großvater immer ein Buch.", en: "At Christmas, {p} always {v} grandfather a book." },
+    { verb: "falar", pt: "O Pedro é de Lisboa, por isso {p} {v} sempre português com o Pedro.", de: "Pedro ist aus Lissabon, deshalb {v} {p} mit Pedro immer Portugiesisch.", en: "Pedro is from Lisbon, so {p} always {v} Portuguese with Pedro." },
+    { verb: "ficar", pt: "A mãe vai ao café, mas {p} {v} no quarto com o computador.", de: "Die Mutter geht ins Café, aber {p} {v} mit dem Computer im Schlafzimmer.", en: "Mother is going to the café, but {p} {v} in the bedroom with the computer." },
+    { verb: "cozinhar", pt: "Hoje não há carne em casa, por isso {p} {v} sopa de tomate.", de: "Heute ist kein Fleisch im Haus, deshalb {v} {p} Tomatensuppe.", en: "There is no meat at home today, so {p} {v} tomato soup." },
+    { verb: "lavar", pt: "Todos os sábados, {p} {v} o carro com água e sabonete.", de: "Jeden Samstag {v} {p} das Auto mit Wasser und Seife.", en: "Every Saturday, {p} {v} the car with water and soap." },
+    { verb: "acordar", pt: "Quando a porta faz barulho, {p} {v} sempre.", de: "Wenn die Tür Lärm macht, {v} {p} immer auf.", en: "When the door makes a noise, {p} always {v} up." },
+    { verb: "relaxar", pt: "Todas as noites, {p} {v} meia hora na banheira.", de: "Jeden Abend {v} {p} eine halbe Stunde in der Badewanne.", en: "Every evening, {p} {v} in the bathtub for half an hour." }
   ]
 };

@@ -94,13 +94,24 @@ const LUECKEN = {}; // LUECKEN[id] = alle Sätze zu dieser Vokabel, aufgeteilt i
 const lueckenRest = {};
 const lueckeErlaubt = id => S.mode === 'learn' && !!LUECKEN[id] && LUECKE_AB.includes(eintrag(data(), id).status);
 function waehleLuecke(v){
-  if(!(lueckenRest[v.id] || []).length) lueckenRest[v.id] = mischen(LUECKEN[v.id]);
-  return lueckenRest[v.id].pop();
+  const verb = v.gruppe && naechstesVerb(v.gruppe), nr = verb ? `${v.id} ${verb.pt}` : v.id;
+  if(!(lueckenRest[nr] || []).length) lueckenRest[nr] = mischen(verb ? LUECKEN[v.id].filter(s => s.verb === verb) : LUECKEN[v.id]);
+  return lueckenRest[nr].pop();
+}
+/* Stufe 12 und 13: Die Verben einer Gruppe (-ar, -er, -ir) kommen reihum in zufälliger Reihenfolge, über alle Pronomen hinweg und nie zweimal direkt nacheinander */
+const verbRest = {}, letztesVerb = {};
+function naechstesVerb(gruppe){
+  if(!(verbRest[gruppe] || []).length){
+    const liste = mischen([...new Set(VOCAB.filter(v => v.gruppe === gruppe).flatMap(v => LUECKEN[v.id] || []).map(s => s.verb))]);
+    if(liste.length > 1 && liste[liste.length - 1] === letztesVerb[gruppe]) liste.unshift(liste.pop());
+    verbRest[gruppe] = liste;
+  }
+  return letztesVerb[gruppe] = verbRest[gruppe].pop();
 }
 /* Der ganze Satz mit eingesetztem Wort. Mit v ist das Wort aus der Lücke hervorgehoben, und nur dieses */
 const lueckeGanz = (s, v) => { const [vor, wort, nach] = [s.vor, s.wort, s.nach].map(pt => satzPt({ pt })); return vor + (v ? `<b>${wort}</b>` : wort) + nach; };
 /* In Stufe 17 sind die Wörter zu schwer zum Schreiben. Dort wählt man das fehlende Wort aus allen Vokabeln der Stufe aus */
-const wahlWoerter = v => NUR_AUS_PT.has(v.id) && !v.gruppe ? STUFEN.find(st => st.vokabeln.some(x => x.id === v.id)).vokabeln.map(ptOf).sort((a, b) => a.localeCompare(b, 'pt')) : null;
+const wahlWoerter = (v, s) => v.gruppe ? s.unregelmaessig && alleFormen(v, s.verb) : NUR_AUS_PT.has(v.id) ? STUFEN.find(st => st.vokabeln.some(x => x.id === v.id)).vokabeln.map(ptOf).sort((a, b) => a.localeCompare(b, 'pt')) : null;
 function evaluateLuecke(answer){
   const v = S.item, n = norm(answer), auch = (S.luecke.auch || []).map(w => VOCAB.find(x => x.pt === w)).filter(Boolean);
   if(!n) return false;
@@ -119,6 +130,10 @@ function evaluateLuecke(answer){
    Jedes Pronomen ist mit jeder Gruppe (-ar, -er, -ir) ein eigener Eintrag. Das Verb wird bei jeder Frage neu ausgelost, damit man die Regel lernt und nicht einzelne Wörter. Aus dem Deutschen wird nicht gefragt.
    Lückensätze gibt es auch: Dort fehlt das ganze Verb, z. B. „Todas as noites, eu ____ (falar) ao telemóvel com a avó.“ → „falo“. Gezählt wird wieder die Endung. */
 const VERBEN = (typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.verben) || [];
+/* Unregelmäßige Verben kommen nur in Lückensätzen vor. Passt die gesuchte Form nicht zur Regel (eu sou, ele faz, auch eu durmo),
+   wählt man sie aus den Formen des Verbs aus. Passt sie (tu fazes, nós temos), schreibt man sie wie sonst. */
+const VERBEN_UNREGELMAESSIG = (typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.verbenUnregelmaessig) || [];
+const PERSONEN = [['eu'], ['tu'], ['ele', 'ela', 'você'], ['nós'], ['vós'], ['eles', 'elas', 'vocês']]; // Reihenfolge von „praesens“
 /* Pronomen: [deutsch, englisch, Nummer der deutschen Form] */
 const PRONOMEN = {
   eu:['ich', 'I', 0], tu:['du', 'you', 1], ele:['er', 'he', 2], ela:['sie', 'she', 2], 'você':['Sie', 'you', 5],
@@ -129,22 +144,27 @@ const zufall = liste => liste[Math.floor(Math.random() * liste.length)];
 /* Das Verb passend zum Eintrag gebeugt: [Pronomen, Verb] auf Deutsch und Englisch, dazu Stamm und ganze Form auf Portugiesisch */
 function beuge(v, verb){
   const [de, en, nr] = PRONOMEN[v.pron], stamm = (v.pron === 'eu' && verb.stammEu) || verb.pt.slice(0, -2);
-  return { stamm, form:stamm + endungVon(v), de:[de, verb.formen[nr]], en:[en, verb.en[['he', 'she'].includes(en) ? 1 : 0]] };
+  const form = verb.praesens ? verb.praesens[PERSONEN.findIndex(p => p.includes(v.pron))] : stamm + endungVon(v);
+  return { stamm, form, unregelmaessig:form !== verb.pt.slice(0, -2) + endungVon(v), de:[de, verb.formen[nr]], en:[en, en === 'I' && verb.en[2] || verb.en[['he', 'she'].includes(en) ? 1 : 0]] };
 }
+/* Alle Präsensformen eines Verbs zum Auswählen, nach dem Alphabet, damit die Reihenfolge nichts verrät */
+const alleFormen = (v, verb) => [...new Set(VOCAB.filter(x => x.gruppe === v.gruppe).map(x => beuge(x, verb).form))].sort((a, b) => a.localeCompare(b, 'pt'));
 function waehleForm(v, festes){ // ohne festes Verb möglichst nicht zweimal hintereinander dasselbe
   const passend = VERBEN.filter(x => x.pt.endsWith(v.gruppe)), andere = passend.filter(x => !S.form || x !== S.form.verb);
   const verb = festes || zufall(andere.length ? andere : passend), { stamm, form, de, en } = beuge(v, verb), [teilDe, teilEn] = verb.teil || [];
   const deutsch = de.join(' '), englisch = [...en, teilEn].filter(Boolean).join(' ');
+  const sinn = T([deutsch, teilDe].filter(Boolean).join(' '), englisch);
+  if(festes) return { verb, pron:v.pron, stamm, form, sinn }; // im Lückensatz steht schon ein ganzer Satz
   const [ptEnde, deEnde, enEnde] = zufall(verb.ergaenzungen), gross = s => s[0].toUpperCase() + s.slice(1);
-  return { verb, pron:v.pron, stamm, form, sinn:T([deutsch, teilDe].filter(Boolean).join(' '), englisch),
+  return { verb, pron:v.pron, stamm, form, sinn,
     satz:{ anfang:gross(v.pron), ende:ptEnde, de:gross([deutsch, deEnde, teilDe].filter(Boolean).join(' ')) + '.', en:gross(`${englisch} ${enEnde}`) + '.' } };
 }
 /* Lückensätze für die Endungen: aus jedem Satz in „lueckenVerben“ wird für jedes Pronomen ein eigener */
 ((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.lueckenVerben) || []).forEach(s => {
-  const verb = VERBEN.find(x => x.pt === s.verb), setze = (text, [pron, form]) => text.replace('{p}', pron).replace('{v}', form);
+  const verb = [...VERBEN, ...VERBEN_UNREGELMAESSIG].find(x => x.pt === s.verb), setze = (text, [pron, form]) => text.replace('{p}', pron).replace('{v}', form);
   if(verb) VOCAB.filter(v => v.gruppe && verb.pt.endsWith(v.gruppe)).forEach(v => {
-    const { form, de, en } = beuge(v, verb), [vor, nach] = s.pt.replace('{p}', v.pron).split('{v}');
-    (LUECKEN[v.id] = LUECKEN[v.id] || []).push({ verb, vor, wort:form, nach, de:setze(s.de, de), en:setze(s.en, en) });
+    const { form, unregelmaessig, de, en } = beuge(v, verb), [vor, nach] = s.pt.replace('{p}', v.pron).split('{v}');
+    (LUECKEN[v.id] = LUECKEN[v.id] || []).push({ verb, unregelmaessig, vor, wort:form, nach, de:setze(s.de, de), en:setze(s.en, en) });
   });
 });
 /* Richtig ist die Endung allein, auch mit Strich, oder die ganze Form */
@@ -1616,11 +1636,11 @@ function viewQuiz(){
   const wahl = v.frage ? `<select class="wahl${S.checked ? (wahlStimmt(v) ? ' ok' : ' bad') : ''}" id="wahl" aria-label="${FRAGEN.map(f => esc(frageText(f))).join(T(' oder ', ' or '))}" ${S.checked?'disabled':''}><option value="">${T('Wähle …', 'Choose …')}</option>${FRAGEN.map(f => `<option value="${esc(f)}" ${S.wahl === f ? 'selected' : ''}>${esc(frageText(f))}</option>`).join('')}</select>` : '';
   const f = v.gruppe ? S.form : null;
   const luecke = f && `<div class="luecke"><span lang="pt">${esc(f.pron)} <b>${esc(f.stamm)}</b></span><input class="bar" id="a0" data-i="0" lang="pt" placeholder="${T('Endung', 'Ending')}" aria-label="${T('Endung', 'Ending')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[0]||'')}"></div>`;
-  const s = S.luecke, auswahl = s && wahlWoerter(v), antwort = (S.answers||[])[0] || '', fehlt = T('Fehlendes Wort', 'Missing word');
+  const s = S.luecke, auswahl = s && wahlWoerter(v, s), antwort = (S.answers||[])[0] || '', fehlt = T('Fehlendes Wort', 'Missing word');
   const lueckenFeld = auswahl
     ? `<select class="bar" id="a0" data-i="0" lang="pt" aria-label="${fehlt}" ${S.checked?'disabled':''}><option value="">${T('Wähle …', 'Choose …')}</option>${auswahl.map(w => `<option ${w === antwort ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`
     : `<input class="bar" id="a0" data-i="0" lang="pt" aria-label="${fehlt}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc(antwort)}">`;
-  const lueckenText = s && `<p class="lueckensatz" lang="pt">${satzPt({ pt:s.vor })}${lueckenFeld}${s.verb ? ` <span class="muted">(${esc(s.verb.pt)})</span>` : ''}${satzPt({ pt:s.nach })}</p>`;
+  const lueckenText = s && `<p class="lueckensatz" lang="pt">${satzPt({ pt:s.vor })}${lueckenFeld}${s.verb ? ` <span class="muted">(${esc(s.verb.pt)}${s.unregelmaessig ? T(', unregelmäßig', ', irregular') : ''})</span>` : ''}${satzPt({ pt:s.nach })}</p>`;
   let result = '';
   if(S.checked){
     result = S.correct
@@ -1632,7 +1652,7 @@ function viewQuiz(){
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
-    ${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
+    ${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${(ausDe || (s && !auswahl && !f)) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
