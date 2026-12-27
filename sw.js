@@ -1,10 +1,10 @@
 /* Service Worker: macht VerbaGo installierbar und hebt die Dateien der App auf dem Gerät auf.
    Eigene Dateien kommen immer zuerst frisch aus dem Netz, damit neue Versionen sofort da sind. Der Speicher hilft nur ohne Internet.
    Anmeldung und Lernfortschritt (Firebase) laufen nicht hier durch und brauchen Internet. */
-const SPEICHER = 'verbago-1'; // Nummer erhöhen, um den alten Speicher zu löschen
-const DATEIEN = ['./', 'app.js', 'vokabeln.js', 'manifest.webmanifest', 'symbole/logo.svg', 'symbole/logo-klein.svg', 'symbole/app-192.png'];
+const SPEICHER = 'verbago-2'; // Nummer erhöhen, um den alten Speicher zu löschen
+const DATEIEN = ['./', 'app.js', 'vokabeln.js', 'manifest.webmanifest', 'symbole/logo.svg', 'symbole/logo-klein.svg', 'symbole/app-192.png', 'schriften/inter-latin.woff2', 'schriften/space-grotesk-latin.woff2'];
 /* Diese Adressen ändern ihren Inhalt nie, deshalb reicht einmal laden */
-const FEST = ['https://www.gstatic.com/firebasejs/', 'https://fonts.gstatic.com/'];
+const FEST = ['https://www.gstatic.com/firebasejs/'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SPEICHER).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache:'no-cache' })))).then(() => self.skipWaiting()));
