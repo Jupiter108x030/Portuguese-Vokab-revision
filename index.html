@@ -3,7 +3,7 @@
 <!-- SCHUTZ (Content Security Policy): Der Browser lädt und startet nur, was hier steht. Eingeschleuster Code läuft dadurch nicht.
      Deshalb: Programmcode nur in app.js und vokabeln.js, nie als <script> mit Inhalt oder als onclick="…" in diese Datei schreiben.
      Kommt ein neuer Dienst dazu, muss seine Adresse hier eingetragen werden, sonst blockiert ihn der Browser. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.web3forms.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.web3forms.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>VerbaGo</title>
 <meta name="claude:search" content="VerbaGo, ein Vokabeltrainer für Portugiesisch mit Anmeldung per E-Mail, Registrierung, Passwort vergessen und Konto löschen. Man bekommt ein portugiesisches Wort und tippt alle deutschen Übersetzungen in einzelne Felder. Falsche Vokabeln landen im Fehler-Speicher und verschwinden nach zwei richtigen Antworten in Folge. Weißer Hintergrund mit mittelblauen Buttons und Eingabefeldern. Ähnlich wie Karteikarten oder Vokabel-Apps.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -14,8 +14,15 @@
 <link rel="icon" href="symbole/tab-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="symbole/logo-klein.svg" sizes="any" type="image/svg+xml">
 <link rel="apple-touch-icon" href="symbole/apple-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
+/* SCHRIFTEN: liegen im Ordner schriften/ (Lizenz: SIL Open Font License, Texte daneben), damit Besucher dafür nichts von Google laden.
+   Jede Datei enthält alle Stärken. latin reicht für Deutsch, Englisch und Portugiesisch, latin-ext wird nur bei Bedarf geladen, z. B. für polnische Namen */
+@font-face{font-family:'Inter';font-weight:400 600;font-display:swap;src:url(schriften/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-weight:400 600;font-display:swap;src:url(schriften/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Space Grotesk';font-weight:500;font-display:swap;src:url(schriften/space-grotesk-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Space Grotesk';font-weight:500;font-display:swap;src:url(schriften/space-grotesk-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url(schriften/space-grotesk-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url(schriften/space-grotesk-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Layout: eine schmale, zentrierte Spalte auf Weiß; Karten mit hellblauem Rand; alle Buttons und Eingabebalken in einem mittleren Blau */
 :root{
   --bg:#ffffff;
