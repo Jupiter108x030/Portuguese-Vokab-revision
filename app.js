@@ -1120,6 +1120,8 @@ function sprachFeld(){
 function sexField(id, val){
   return `<div class="field"><label for="${id}">${T('Ich bin', 'I am')}</label><select class="bar" id="${id}" name="sex"><option value="m" ${val==='m'?'selected':''}>${T('männlich', 'male')}</option><option value="f" ${val==='f'?'selected':''}>${T('weiblich', 'female')}</option></select></div>`;
 }
+/* Führt zur Datenschutzseite (datenschutz.html) in der eingestellten Sprache. Neuer Tab, damit halb Getipptes stehen bleibt */
+const datenschutzLink = () => `<a href="datenschutz.html${T('', '#en')}" target="_blank" rel="noopener">${T('Datenschutzerklärung', 'Privacy policy')}</a>`;
 function viewAuth(){
   const reg = S.tab === 'register';
   return `<div class="topbar">${marke()}</div>
@@ -1142,6 +1144,7 @@ function viewAuth(){
       ${reg ? '' : `<button class="linkbtn" type="button" data-act="forgot">${T('Passwort vergessen?', 'Forgot your password?')}</button>`}
     </form>
     <p class="note">${USE_FB ? T('Dein Konto und dein Fortschritt werden online gespeichert und gelten auf jedem Gerät.', 'Your account and your progress are saved online and work on every device.') : T('Testmodus: Konten gelten nur in diesem Browser, und es werden keine E-Mails verschickt.', 'Test mode: accounts only work in this browser, and no emails are sent.')}</p>
+    <p class="note">${datenschutzLink()}</p>
   </div>`;
 }
 
@@ -1657,6 +1660,7 @@ function viewAccount(){
         </div>
       </form>` : `<button class="btn danger" data-act="askdelete">${T('Konto löschen …', 'Delete account …')}</button>`}
     </div>
+    <p class="note">${datenschutzLink()}</p>
     <button class="btn ghost" data-act="home">${T('Zurück', 'Back')}</button>
   </div>`;
 }
@@ -1724,7 +1728,7 @@ function viewFeedback(){
       <button class="btn" type="submit" ${S.busy?'disabled':''}>${T('Absenden', 'Send')}</button>
       <button class="btn ghost" type="button" data-act="home">${T('Zurück', 'Back')}</button>
     </form>
-    <p class="note">${T('Deine Nachricht wird über den Dienst Web3Forms per E-Mail verschickt und dort gespeichert. Ohne Häkchen werden dein Name und deine E-Mail-Adresse nicht mitgeschickt.', 'Your message is sent by email through the service Web3Forms and stored there. If you do not tick the box, your name and email address are not included.')}</p>
+    <p class="note">${T('Deine Nachricht wird über den Dienst Web3Forms per E-Mail verschickt und dort gespeichert. Ohne Häkchen werden dein Name und deine E-Mail-Adresse nicht mitgeschickt.', 'Your message is sent by email through the service Web3Forms and stored there. If you do not tick the box, your name and email address are not included.')} ${datenschutzLink()}</p>
   </div>`;
 }
 async function sendFeedback(nachricht, kontakt){
