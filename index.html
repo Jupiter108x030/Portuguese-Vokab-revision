@@ -282,6 +282,12 @@ body.wischt{overflow-x:hidden}
 .lueckensatz .bar{display:inline-block;width:8.5rem;max-width:100%;margin:0 4px;padding:6px 10px;font-size:1.2rem;line-height:1.3;text-align:center;vertical-align:middle}
 .lueckensatz select.bar{width:auto;text-align:left;cursor:pointer}
 .lueckensatz .muted{font-size:1.1rem}
+/* Wörterhilfe: neue Wörter gepunktet unterstrichen, Antippen zeigt die Übersetzung in einer Blase darüber */
+.lueckensatz{position:relative}
+.hilfe{padding:.3em .08em;border-radius:4px;text-decoration:underline dotted var(--blue) 2px;text-underline-offset:.25em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hilfe[aria-expanded]{background:var(--blue-soft)}
+.hilfe:focus-visible{outline:2px solid var(--blue)}
+.hilfeblase{position:absolute;z-index:2;width:max-content;max-width:100%;padding:6px 12px;border-radius:8px;background:var(--blue-dark);color:#fff;font:500 1rem/1.35 var(--font-body);box-shadow:0 2px 8px #0003;pointer-events:none}
 /* Auswahlbox rechts neben dem Eingabefeld, nur bei Vokabeln mit "frage" (ser, estar) */
 .mitwahl{display:flex;gap:8px;align-items:stretch}
 .mitwahl .bar{flex:1 1 0;min-width:0;padding-inline:10px}
@@ -419,6 +425,8 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .tutkopf{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .tutkopf .linkbtn{min-height:44px;margin:-6px 0}
 .tutkasten .row{margin-top:4px}
+.tutsatz{margin:0}
+.tutfeld{display:inline-block;width:5rem;height:1.5em;margin:0 4px;border:2px solid var(--blue);border-radius:8px;vertical-align:middle}
 .tuttitel{display:flex;align-items:center;gap:12px}
 .tuttitel .node{--n:44px;--r:0px;cursor:default}
 @media (max-width:560px){.stage{--n:38px;--g:8px;row-gap:14px}.deko{--b:31px;--va:23px;--vi:9px}.deko svg{stroke-width:2.2}.node{--r:6px;font-size:.8rem}.node .core{border-width:2px}.stage .row{flex-wrap:wrap!important}.stage .btn{padding-left:12px;padding-right:12px}}
@@ -437,6 +445,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="vokabeln.js?v=37"></script>
+<script src="app.js?v=37"></script>
 </body></html>

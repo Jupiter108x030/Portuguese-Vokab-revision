@@ -167,6 +167,64 @@ function waehleForm(v, festes){ // ohne festes Verb möglichst nicht zweimal hin
     (LUECKEN[v.id] = LUECKEN[v.id] || []).push({ verb, unregelmaessig, vor, wort:form, nach, de:setze(s.de, de), en:setze(s.en, en) });
   });
 });
+/* ---------- WÖRTERHILFE (Liste „woerterhilfe“ in vokabeln.js) ----------
+   In Lückensätzen bis Stufe HILFE_BIS sind Wörter, die noch nicht dran waren, gepunktet unterstrichen. Antippen zeigt die Übersetzung.
+   Dran waren: alle Vokabeln bis zur Stufe des Satzes oder bis zur eigenen Stufe, wenn man schon weiter ist, auch in der Mehrzahl,
+   dazu die Präsensformen der regelmäßigen Verben ab Stufe 12 und 13. */
+const HILFE_BIS = 14;
+const HILFE = new Map(); // Wort oder Ausdruck → Einträge, die mit „nur“ zuerst
+((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.woerterhilfe) || []).forEach(h => {
+  const liste = HILFE.get(h.pt) || []; HILFE.set(h.pt, h.nur ? [h, ...liste] : [...liste, h]);
+});
+const HILFE_RE = new RegExp('(?:' + [...HILFE.keys(), ...VOCAB.filter(v => !v.gruppe).map(v => v.pt)].sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}-])|[\\p{L}-]+', 'giu');
+const stufeVon = v => STUFEN.findIndex(st => st.vokabeln.some(x => x.id === v.id)); // ab 0 gezählt
+function bekannteWoerter(stufe){
+  const w = new Set();
+  STUFEN.slice(0, stufe + 1).flatMap(st => st.vokabeln).forEach(v => {
+    if(v.gruppe) VERBEN.filter(x => x.pt.endsWith(v.gruppe)).forEach(x => w.add(beuge(v, x).form));
+    else [v.pt, ...(v.g && !v.p ? [v.pt + 's', v.pt + 'es'] : [])].forEach(x => w.add(x.toLowerCase()));
+  });
+  return w;
+}
+/* Übersetzung eines Wortes aus dem Satz oder '' (schon dran gewesen oder ein Name) */
+function hilfeZu(wort, satz, bekannt, v){
+  const w = wort.toLowerCase(), liste = HILFE.get(w) || [], genau = liste.find(h => h.nur && satz.includes(h.nur));
+  const text = h => h.form && v.p ? T(`Form von „${h.form[0]}“`, `form of “${h.form[1]}”`) : T(h.de, h.en);
+  if(genau) return text(genau);
+  if(bekannt.has(w)) return '';
+  const h = liste.find(x => !x.nur), x = !h && VOCAB.find(y => !y.gruppe && y.pt.toLowerCase() === w);
+  return h ? text(h) : x ? anzeigeDe(x) : '';
+}
+/* Text vor und nach der Lücke, neue Wörter zum Antippen */
+function lueckenTeile(s, v, level = data().level){
+  const stufe = stufeVon(v);
+  if(stufe >= HILFE_BIS) return [s.vor, s.nach].map(pt => satzPt({ pt }));
+  const bekannt = bekannteWoerter(Math.max(stufe, level)), satz = `${s.vor}[${s.wort}]${s.nach}`;
+  return [s.vor, s.nach].map(text => {
+    let html = '', ab = 0;
+    for(const m of text.matchAll(HILFE_RE)){
+      const hilfe = hilfeZu(m[0], satz, bekannt, v);
+      html += esc(text.slice(ab, m.index)) + (hilfe ? `<span class="hilfe" role="button" tabindex="0" data-act="hilfe" data-text="${esc(hilfe)}">${esc(m[0])}</span>` : satzPt({ pt:m[0] }));
+      ab = m.index + m[0].length;
+    }
+    return html + esc(text.slice(ab));
+  });
+}
+/* Kleine Blase mit der Übersetzung über dem Wort. Ohne render(), damit die angefangene Antwort stehen bleibt */
+function hilfeWeg(){
+  document.querySelectorAll('.hilfeblase').forEach(b => b.remove());
+  document.querySelectorAll('.hilfe[aria-expanded]').forEach(w => w.removeAttribute('aria-expanded'));
+}
+function zeigeHilfe(wort){
+  const offen = wort.hasAttribute('aria-expanded');
+  hilfeWeg(); if(offen) return;
+  const satz = wort.closest('.lueckensatz'), blase = document.createElement('span');
+  blase.className = 'hilfeblase'; blase.lang = SPRACHE; blase.setAttribute('role', 'status'); blase.textContent = wort.dataset.text;
+  satz.append(blase); wort.setAttribute('aria-expanded', 'true');
+  const w = wort.getClientRects()[0], r = satz.getBoundingClientRect();
+  blase.style.left = Math.max(0, Math.min(r.width - blase.offsetWidth, w.left - r.left + w.width / 2 - blase.offsetWidth / 2)) + 'px';
+  blase.style.top = w.top - r.top - blase.offsetHeight - 4 + 'px';
+}
 /* Richtig ist die Endung allein, auch mit Strich, oder die ganze Form */
 function endungStimmt(answer, v){
   const n = norm(answer).replace(/^[-–…]\s*/, ''), f = S.form;
@@ -1174,7 +1232,7 @@ document.addEventListener('pointerover', e => {
   $info.style.top = (unten ? r.bottom + 9 : r.top - h - 9) + scrollY + 'px';
 });
 document.documentElement.addEventListener('mouseleave', infoWeg);
-document.addEventListener('keydown', e => { if(e.key === 'Escape') infoWeg(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ infoWeg(); hilfeWeg(); } });
 /* ---------- Seiten der Übersicht ----------
    Seite 0 = Stufe 1–10, Seite 1 = Stufe 11–20, Seite 2 = Stufe 21–30. Die nächste Seite ist offen, sobald die letzte Stufe der Seite davor erreicht ist (Stufe 10, Stufe 20)
    und ihre erste Stufe bezahlt ist (STUFEN_PREIS). Fehlt nur das Bezahlen, steht dort ein Pfeil mit Schloss und Preis (kaufSeite). */
@@ -1640,7 +1698,8 @@ function viewQuiz(){
   const lueckenFeld = auswahl
     ? `<select class="bar" id="a0" data-i="0" lang="pt" aria-label="${fehlt}" ${S.checked?'disabled':''}><option value="">${T('Wähle …', 'Choose …')}</option>${auswahl.map(w => `<option ${w === antwort ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`
     : `<input class="bar" id="a0" data-i="0" lang="pt" aria-label="${fehlt}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc(antwort)}">`;
-  const lueckenText = s && `<p class="lueckensatz" lang="pt">${satzPt({ pt:s.vor })}${lueckenFeld}${s.verb ? ` <span class="muted">(${esc(s.verb.pt)}${s.unregelmaessig ? T(', unregelmäßig', ', irregular') : ''})</span>` : ''}${satzPt({ pt:s.nach })}</p>`;
+  const [vor, nach] = s ? lueckenTeile(s, v) : [], mitHilfe = s && (vor + nach).includes('class="hilfe"');
+  const lueckenText = s && `<p class="lueckensatz" lang="pt">${vor}${lueckenFeld}${s.verb ? ` <span class="muted">(${esc(s.verb.pt)}${s.unregelmaessig ? T(', unregelmäßig', ', irregular') : ''})</span>` : ''}${nach}</p>`;
   let result = '';
   if(S.checked){
     result = S.correct
@@ -1652,7 +1711,7 @@ function viewQuiz(){
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
-    ${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
+    ${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}${mitHilfe && !S.checked ? ' ' + T('Tippe auf gepunktete Wörter, um die Übersetzung zu sehen.', 'Tap a dotted word to see its translation.') : ''}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${(ausDe || (s && !auswahl && !f)) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
@@ -1749,19 +1808,26 @@ function render(){
    ansicht = Seite, auf der der Schritt spielt; ziel = die hellen Elemente (keine Angabe = alles grau, Kasten in der Mitte).
    tippen = es gibt kein „Weiter“, man muss selbst auf den hellen Knopf tippen. Schritte, deren Ziel es gerade nicht gibt, fallen weg.
    „Überspringen“ beendet das ganze Tutorial (Jupiters Wunsch).
-   stufenbild = kleine Stufe neben der Überschrift, silber oder gold. */
+   stufenbild = kleine Stufe neben der Überschrift, silber oder gold.
+   luecke = Lückensatz als Beispiel im Kasten, seine gepunkteten Wörter kann man antippen. */
 const feldMit = wahl => { const el = $app.querySelector(wahl); return el ? [el.closest('.field')] : []; };
 const alle = wahl => [...$app.querySelectorAll(wahl)];
 /* Die Stufe, bei der man gerade ist. Wartet die nächste noch auf ihren Kauf, die letzte geschaffte */
 const eigeneStufe = () => { const da = alle('.node.aktuell'); return da.length ? da.slice(0, 1) : alle('.node[data-act=learnlevel]').sort((a, b) => a.dataset.level - b.dataset.level).slice(-1); };
+/* Beispiel für den Lückensatz: ein echter Satz zu „casa“ aus Stufe 1, immer so wie am Anfang (Level 0), damit auch beim zweiten Ansehen neue Wörter darin sind */
+function tutLuecke(){
+  const v = STUFEN[0].vokabeln.find(x => x.pt === 'casa'), s = LUECKEN[v.id].find(x => x.vor === 'Vocês compram uma ') || LUECKEN[v.id][0], [vor, nach] = lueckenTeile(s, v, 0);
+  return `<p class="lueckensatz tutsatz" lang="pt">${vor}<span class="tutfeld" role="img" aria-label="${T('Lücke', 'Gap')}"></span>${nach}</p><p class="small muted">${T(`In die Lücke gehört hier „${s.wort}“ (${anzeigeDe(v)}).`, `The missing word here is “${s.wort}” (${anzeigeDe(v)}).`)}</p>`;
+}
 const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
   { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
   { ansicht:'home', titel:['Hilfen beim Lernen', 'Help while you learn'], text:['Der Lautsprecher liest dir die portugiesischen Wörter vor. Nach jeder Antwort siehst du außerdem einen Beispielsatz mit Übersetzung.', 'The speaker button reads the Portuguese words out loud. After each answer you also see an example sentence with its translation.'] },
+  { ansicht:'home', luecke:true, titel:['Lückensätze', 'Gap sentences'], text:[`Kannst du eine Vokabel schon gut, fehlt sie manchmal in einem portugiesischen Satz und du setzt sie ein. Bis Stufe ${HILFE_BIS} sind Wörter, die du noch nicht hattest, gepunktet unterstrichen. Probier es aus: Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.`, `Once you know a word well, it is sometimes missing from a Portuguese sentence and you fill it in. Up to level ${HILFE_BIS}, words you have not had yet have a dotted underline. Try it: tap a dotted word to see its translation.`] },
   { ansicht:'home', ziel:() => alle('[data-act=progress]'), titel:['Alle Vokabeln ansehen', 'See all words'], text:['Tippst du später hier drauf, siehst du alle Vokabeln: welche du schon gelernt hast und welche noch fehlen.', 'Tap here later to see all words: which ones you have learned and which are still missing.'] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, titel:['Deine Stufe', 'Your level'], text:['Der Ring füllt sich mit jeder Vokabel, die du kannst. Ist er voll, erscheint auf der Übersicht ein Knopf für den Silber-Test.', 'The ring fills up with every word you know. Once it is full, a button for the silver test appears on the overview.'] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Der Silber-Test', 'The silver test'], text:[`Jede Vokabel der Stufe kommt ${TEST_RUNDEN}× dran. Ein Fehler ist erlaubt, beim ${TEST_MAX_FEHLER}. ist der Test vorbei, du kannst ihn aber wiederholen. Bestehst du, wird die Stufe silber, du bekommst ${pastelText(PASTEL_SILBER)} und kannst zur nächsten Stufe.`, `Each word of the level comes up ${TEST_RUNDEN}×. One mistake is allowed, a second one ends the test, but you can try again. If you pass, the level turns silver, you get ${pastelText(PASTEL_SILBER)} and can move on to the next level.`] },
-  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Der Gold-Test', 'The gold test'], text:[`Er geht erst ${GOLD_WARTEZEIT / 3600000} Stunden nach dem Silber-Test. So zeigst du, dass du dir die Vokabeln wirklich gemerkt hast. Jede kommt ${GOLD_RUNDEN}× dran, und wieder ist nur ein Fehler erlaubt. Zum Starten tippst du auf die silberne Stufe.`, `It opens ${GOLD_WARTEZEIT / 3600000} hours after the silver test. This way you show that you really remember the words. Each one comes up ${GOLD_RUNDEN}×, and again only one mistake is allowed. Tap the silver level to start it.`] },
+  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Der Gold-Test', 'The gold test'], text:[`Er geht erst ${GOLD_WARTEZEIT / 3600000} Stunden nach dem Silber-Test. So zeigst du, dass du dir die Vokabeln wirklich gemerkt hast. Jede kommt ${GOLD_RUNDEN}× dran, einmal davon in einem Lückensatz, und wieder ist nur ein Fehler erlaubt. Zum Starten tippst du auf die silberne Stufe.`, `It opens ${GOLD_WARTEZEIT / 3600000} hours after the silver test. This way you show that you really remember the words. Each one comes up ${GOLD_RUNDEN}×, one of them in a gap sentence, and again only one mistake is allowed. Tap the silver level to start it.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Das Besondere an Gold', 'What makes gold special'], text:[`Bei Gold-Stufen siehst du in der Vokabelliste und im Fehler-Speicher auch die Übersetzungen. Du bekommst ${pastelText(PASTEL_GOLD)}, und für höhere Ränge brauchst du Gold-Stufen.`, `For gold levels, the word list and the mistake list also show the translations. You get ${pastelText(PASTEL_GOLD)}, and you need gold levels to reach higher ranks.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
@@ -1805,7 +1871,7 @@ function zeigeSchritt(nr, richtung){
   const letzter = nr === TUTORIAL.length - 1;
   const kasten = $tut.querySelector('.tutkasten'), loch = $tut.querySelector('.tutloch');
   kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="ende">${T('Überspringen', 'Skip')}</button>`}</div>
-    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>
+    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>${s.luecke ? tutLuecke() : ''}
     <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
   loch.disabled = !s.tippen; // nur bei „Konto“ reagiert der helle Teil, sonst passiert nur bei den Knöpfen im Kasten etwas (Jupiters Wunsch)
   loch.setAttribute('aria-label', T('Konto öffnen', 'Open account')); loch.ariaHidden = String(!s.tippen);
@@ -1852,7 +1918,11 @@ function richteTutorial(scrollen){
     scrollTo({ top:frei >= 0 ? von - frei / 2 : drueber ? von - 12 : bis + 12 - sicht, behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   }
 }
+$tut.addEventListener('keydown', e => {
+  if(e.target.classList.contains('hilfe') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); zeigeHilfe(e.target); }
+});
 $tut.addEventListener('click', e => {
+  const wort = e.target.closest('.hilfe'); if(wort) return zeigeHilfe(wort);
   const b = e.target.closest('[data-tut]'); if(!b || !tut) return;
   const was = b.dataset.tut, letzter = tut.nr === TUTORIAL.length - 1;
   if(was === 'ende') beendeTutorial(false);
@@ -1938,14 +2008,17 @@ $app.addEventListener('click', e => {
   else if(act==='test') startTest();
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
   else if(act==='progress'){ S.view='progress'; render(); }
+  else if(act==='hilfe') zeigeHilfe(t);
   else if(act==='zeichen'){ const f = document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
   else if(act==='laut') vorlesen(t.dataset.text, t);
   else if(act==='check') doCheck();
   else if(act==='next'){ S.answers=[]; pickNext(); }
 });
-/* Sonderzeichen-Tasten und Lautsprecher nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
-$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut]')) e.preventDefault(); });
+/* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
+$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut],[data-act=hilfe]')) e.preventDefault(); });
+document.addEventListener('click', e => { if(!e.target.closest('.hilfe')) hilfeWeg(); });
 $app.addEventListener('keydown', e => {
+  if(e.target.classList.contains('hilfe') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); zeigeHilfe(e.target); return; }
   if(e.target.tagName === 'SELECT' && e.key === 'Enter' && S.view === 'quiz'){ // Enter in der geschlossenen Box prüft
     if(!e.target.value || S.checked) return;
     let offen = false; try{ offen = e.target.matches(':open'); }catch(err){ /* älterer Browser */ }
