@@ -81,9 +81,10 @@ const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispi
 /* ---------- LÜCKENSÄTZE (Liste „lueckensaetze“ in vokabeln.js) ----------
    Eine andere Art, eine Vokabel abzufragen: ein portugiesischer Satz mit Lücke, die Übersetzung kommt erst nach dem Prüfen.
    Gezählt wird die Vokabel, nie der Satz. Das Ergebnis gilt wie bei jeder anderen Frage. Wann die Vokabel drankommt, entscheiden nur die LERNREGELN.
-   Nur beim Lernen und nur bei Vokabeln, die mindestens 4-mal in Folge richtig waren (LUECKE_AB), dann bei jeder Frage mit der Wahrscheinlichkeit LUECKE_CHANCE.
+   Nur beim Lernen und nur bei Vokabeln, die mindestens 4-mal in Folge richtig waren (LUECKE_AB),
+   dann ist es von je 4 Abfragen derselben Vokabel genau eine, zufällig ausgelost (siehe ABFRAGERICHTUNG).
    In Tests und beim Fehlerüben gibt es keine. */
-const LUECKE_AB = ['richtig4', 'richtig5'], LUECKE_CHANCE = 0.5;
+const LUECKE_AB = ['richtig4', 'richtig5'];
 const LUECKEN = {}; // LUECKEN[id] = alle Sätze zu dieser Vokabel, aufgeteilt in den Text vor und nach der Lücke
 ((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.lueckensaetze) || []).forEach(s => {
   const [, vor, wort, nach] = /^(.*)\[(.+)\](.*)$/.exec(s.pt), v = VOCAB.find(x => x.pt.toLowerCase() === wort.toLowerCase());
@@ -91,8 +92,8 @@ const LUECKEN = {}; // LUECKEN[id] = alle Sätze zu dieser Vokabel, aufgeteilt i
 });
 /* Zufälliger Satz, aber erst wieder derselbe, wenn alle anderen dieser Vokabel dran waren */
 const lueckenRest = {};
+const lueckeErlaubt = id => S.mode === 'learn' && !!LUECKEN[id] && LUECKE_AB.includes(eintrag(data(), id).status);
 function waehleLuecke(v){
-  if(S.mode !== 'learn' || !LUECKEN[v.id] || !LUECKE_AB.includes(eintrag(data(), v.id).status) || Math.random() >= LUECKE_CHANCE) return null;
   if(!(lueckenRest[v.id] || []).length) lueckenRest[v.id] = mischen(LUECKEN[v.id]);
   return lueckenRest[v.id].pop();
 }
@@ -171,7 +172,8 @@ const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
    vom Deutschen ins Portugiesische, die anderen vom Portugiesischen ins Deutsche.
    Beim allerersten Mal wird eine neue Vokabel immer vom Portugiesischen ins Deutsche abgefragt, das zählt im ersten Block mit. Der Abstand zwischen den Abfragen ist egal.
    Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), wird immer vom Portugiesischen ins Deutsche gefragt.
-   Lückensätze sind keine der beiden Richtungen und zählen hier nicht mit.
+   Ab 4-mal richtig ist zusätzlich eine zufällige der je RICHTUNG_BLOCK Abfragen ein Lückensatz, wenn es für die Vokabel welche gibt.
+   Von 4 Abfragen sind das dann 1 Lückensatz, 1 aus dem Deutschen und 2 aus dem Portugiesischen.
    Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest) und zählen hier nicht mit. */
 const RICHTUNG_BLOCK = 4;
 const NUR_AUS_PT = new Set(STUFEN.filter(st => st.nurAusPt).flatMap(st => st.vokabeln.map(v => v.id)));
@@ -252,7 +254,8 @@ function fixData(d){
      zuletzt       Nummer der Frage, bei der sie zuletzt dran war
      ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
      richtig, falsch   wie oft insgesamt richtig und falsch
-     ausPt, ausDe  wie oft aus dem Portugiesischen und aus dem Deutschen abgefragt (ohne Tests)
+     ausPt, ausDe, ausLuecke  wie oft aus dem Portugiesischen, aus dem Deutschen und als Lückensatz abgefragt (ohne Tests)
+     lueckeBlock   im wievielten Viererblock der letzte Lückensatz war (0 = noch keiner)
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
 function baueOrdner(d){
@@ -261,11 +264,11 @@ function baueOrdner(d){
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
-    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0 };
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0 };
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
       e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
@@ -867,14 +870,18 @@ function applyTest(correct){
   }
   if(testLeft() === 0){ t.over = true; t.passed = true; if(!t.errors) d.ohneFehler[t.gold ? 'gold' : 'silber'] = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
-/* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch.
-   War im laufenden Block noch keine aus dem Deutschen, ist jede der übrigen Abfragen gleich wahrscheinlich, die letzte also sicher */
+/* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch, 'luecke' = Lückensatz.
+   Was im laufenden Block noch fehlt (einmal aus dem Deutschen, ab 4-mal richtig ein Lückensatz), wird auf die übrigen Abfragen ausgelost.
+   Ist nur noch eine übrig und fehlt beides, geht das Deutsche vor. */
+const abfragen = e => e.ausPt + e.ausDe + e.ausLuecke;
+const blockNr = e => Math.floor(abfragen(e) / RICHTUNG_BLOCK) + 1;
 function waehleRichtung(id){
-  if(NUR_AUS_PT.has(id)) return 'pt';
-  const { status, ausPt, ausDe } = eintrag(data(), id), n = ausPt + ausDe;
-  if(status === 'neu') return 'pt'; // zum ersten Mal
-  if(ausDe > Math.floor(n / RICHTUNG_BLOCK)) return 'pt';
-  return Math.random() < 1 / (RICHTUNG_BLOCK - n % RICHTUNG_BLOCK) ? 'de' : 'pt';
+  const e = eintrag(data(), id);
+  if(e.status === 'neu') return 'pt'; // zum ersten Mal
+  const fehlt = [];
+  if(!NUR_AUS_PT.has(id) && e.ausDe < blockNr(e)) fehlt.push('de');
+  if(lueckeErlaubt(id) && e.lueckeBlock < blockNr(e)) fehlt.push('luecke');
+  return fehlt[rnd(0, RICHTUNG_BLOCK - 1 - abfragen(e) % RICHTUNG_BLOCK)] || 'pt';
 }
 function pickNext(){
   if(TON) TON.cancel(); // ein noch laufender Satz soll nicht in die nächste Frage hineinreden
@@ -882,8 +889,7 @@ function pickNext(){
   S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
   if(S.item && S.item.gruppe){ S.richtung = 'pt'; S.form = waehleForm(S.item); }
   else if(S.item) S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung(S.item.id);
-  S.luecke = S.item ? waehleLuecke(S.item) : null;
-  if(S.luecke) S.richtung = 'luecke';
+  S.luecke = S.item && S.richtung === 'luecke' ? waehleLuecke(S.item) : null;
   S.checked = false; S.msg=''; S.hinweis=''; S.wahl=''; render();
 }
 /* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „estar“ bei „sein“).
@@ -928,7 +934,8 @@ const mitFrage = (text, v) => v.frage ? `${text} (${esc(frageText(v.frage))})` :
 function applyResult(correct){
   const d = data(), id = S.item.id;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
-  if(S.mode !== 'test' && !S.luecke) e[S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
+  if(S.luecke) e.lueckeBlock = blockNr(e);
+  if(S.mode !== 'test') e[S.luecke ? 'ausLuecke' : S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
   if(learn){
     d.frage++; // nur beim normalen Lernen läuft der Fragen-Zähler weiter
     if(e.status === 'neu') d.letzteNeu = d.frage;
