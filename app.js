@@ -501,7 +501,7 @@ function kaufe(ware){
   checkAufstieg(d); // eine bezahlte Stufe geht sofort auf
   persist(); return true;
 }
-/* ---------- ABZEICHEN (pro Nutzer, Sammlung unter „Konto“, beim Verdienen kurz als Pop-up, siehe ABZEICHEN-POP-UP) ----------
+/* ---------- ABZEICHEN (pro Nutzer, Sammlung unter „Konto“, beim Verdienen kurz als Pop-up, siehe POP-UP) ----------
    Jedes Abzeichen hat einen Namen, darunter klein, wofür es das gibt, und eine Prüfung (da), ob man es schon hat.
    Fast alles wird aus den anderen Zahlen berechnet. Gespeichert wird nur, was sonst nirgends steht:
      d.ohneFehler.silber / d.ohneFehler.gold = true, sobald ein solcher Test ohne einen einzigen Fehler bestanden wurde
@@ -529,24 +529,24 @@ const ABZEICHEN = [
   /* Das letzte gibt es nur, wenn man ALLE anderen hat. Neue Abzeichen oben einfügen, dann zählen sie hier automatisch mit */
   { farbe:'krone', bild:'<path d="M4 17.5L3 7.5l5 4 4-7 4 7 5-4-1 10zM4.5 20.5h15"/>', name:['Die Krönung', 'Crowning glory'], info:['Alle anderen Abzeichen geschafft', 'Earned all the other badges'], da:d => ABZEICHEN.every(a => a.farbe === 'krone' || a.da(d)) }
 ];
-/* ---------- RÄNGE (pro Nutzer, nur unter „Konto“ zu sehen) ----------
+/* ---------- RÄNGE (pro Nutzer, zu sehen unter „Konto“, beim Aufstieg kurz als Pop-up, siehe POP-UP) ----------
    Man hat den höchsten Rang, dessen Bedingungen ALLE erfüllt sind. Die Namen sind portugiesisch und in beiden Sprachen gleich.
-   stunden = gesamte Lernzeit, gold = Stufen mit bestandenem Gold-Test, bilder = alle vorbereiteten Hintergrundbilder,
+   stunden = gesamte Lernzeit, gold = Stufen mit bestandenem Gold-Test, bilder = so viele vorbereitete Hintergrundbilder (true = alle, Schwarz zählt nicht, weil es von Anfang an frei ist),
    eigene = eigene Bilder aus der Galerie, abzeichen = alle Abzeichen.
    Gespeichert wird nur d.rang = Nummer des höchsten Rangs bisher: Kommen später Bilder oder Abzeichen dazu, behält man seinen Rang. */
 const RAENGE = [
   { name:'Turista', bild:'<path d="M4 8h16v12H4zM9 8V4.5h6V8M8 8v12M16 8v12"/>' },
   { name:'Viajante', stunden:1, gold:3, bild:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>' },
-  { name:'Estudante', stunden:2, gold:6, bilder:true, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
-  { name:'Residente', stunden:5, gold:10, bilder:true, eigene:true, bild:'<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>' },
-  { name:'Lisboeta', stunden:100, gold:20, abzeichen:true, bild:'<path d="M5 7h14v11H5zM5 13h14M12 7v6M9 3.5h6M12 3.5V7M7.5 18v2.5M16.5 18v2.5"/>' }
+  { name:'Estudante', stunden:2, gold:6, bilder:2, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
+  { name:'Residente', stunden:5, gold:10, bilder:4, bild:'<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>' },
+  { name:'Lisboeta', stunden:100, gold:20, bilder:true, eigene:true, abzeichen:true, bild:'<path d="M5 7h14v11H5zM5 13h14M12 7v6M9 3.5h6M12 3.5V7M7.5 18v2.5M16.5 18v2.5"/>' }
 ];
 /* Bedingungen eines Rangs mit Stand: [{ text, stand, anteil }], anteil 1 = erfüllt */
 function rangBedingungen(d, r){
   const von = (n, ziel) => ({ stand:T(`${Math.min(n, ziel)} von ${ziel}`, `${Math.min(n, ziel)} of ${ziel}`), anteil:Math.min(1, n / ziel) }), liste = [];
   if(r.stunden) liste.push({ text:T(`${r.stunden} ${r.stunden === 1 ? 'Stunde' : 'Stunden'} gelernt`, `${r.stunden} ${r.stunden === 1 ? 'hour' : 'hours'} of learning`), stand:lernzeitText(d.lernzeit), anteil:Math.min(1, d.lernzeit / (r.stunden * 3600000)) });
   if(r.gold) liste.push({ text:T(`${r.gold} Gold-Stufen`, `${r.gold} gold levels`), ...von(Object.keys(d.gold).length, r.gold) });
-  if(r.bilder) liste.push({ text:T('Alle vorbereiteten Hintergrundbilder', 'All ready-made background pictures'), ...von(freieVorlagen(d), Object.keys(VORLAGEN).length) });
+  if(r.bilder) liste.push({ text:r.bilder === true ? T('Alle vorbereiteten Hintergrundbilder', 'All ready-made background pictures') : T(`${r.bilder} vorbereitete Hintergrundbilder`, `${r.bilder} ready-made background pictures`), ...von(freieVorlagen(d), r.bilder === true ? Object.keys(VORLAGEN).length : r.bilder) });
   if(r.eigene){ const x = von(tagesserie(d).rekord, GALERIE_TAGE); liste.push({ text:T('Eigene Hintergrundbilder freigeschaltet', 'Your own background pictures unlocked'), ...x, stand:T(`Serie: ${x.stand} Tagen`, `Streak: ${x.stand} days`) }); }
   if(r.abzeichen) liste.push({ text:T('Alle Abzeichen', 'All badges'), ...von(ABZEICHEN.filter(a => a.da(d)).length, ABZEICHEN.length) });
   return liste;
@@ -677,17 +677,18 @@ function pwField(id, name, ac, label){
 }
 function persist(){
   if(!S.profile) return;
-  S.data.rang = rangVon(S.data);
+  pruefeRang();
   pruefeAbzeichen();
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
 function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); abzeichenAnfang(); S.seite = seiteVon(S.data.level); const erstesMal = S.data.tutorialOffen; S.data.tutorialOffen = false; persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(erstesMal) starteTutorial(); frischeErinnerungAuf(); }
 
-/* ---------- ABZEICHEN-POP-UP ----------
-   Wer ein Abzeichen bekommt, sieht es kurz oben in der Mitte, egal auf welcher Seite der App. Geprüft wird bei jedem Speichern (persist).
-   Was man beim Anmelden schon hat, wird nicht gemeldet. Mehrere auf einmal kommen nacheinander, Antippen schließt.
+/* ---------- POP-UP: NEUES ABZEICHEN, NEUER RANG ----------
+   Wer ein Abzeichen bekommt oder im Rang aufsteigt, sieht es kurz oben in der Mitte, egal auf welcher Seite der App. Geprüft wird bei jedem Speichern (persist).
+   Abzeichen, die man beim Anmelden schon hat, werden nicht gemeldet. Ein Rang wird gemeldet, sobald er höher ist als der gespeicherte (d.rang).
+   Mehrere auf einmal kommen nacheinander, der Rang zuerst, Antippen schließt.
    Das Pop-up liegt außerhalb von #app, damit es ein render() übersteht, und nimmt dem Eingabefeld nicht den Fokus. */
-const POPUP_ZEIT = 5000, POPUP_WEG = 300; // Millisekunden: so lange sichtbar, so lange dauert das Ausblenden (wie in index.html)
+const POPUP_ZEIT = 5000, POPUP_ZEIT_RANG = 7000, POPUP_WEG = 300; // Millisekunden: so lange sichtbar (Abzeichen, Rang), so lange dauert das Ausblenden (wie in index.html)
 const $popup = document.getElementById('abzeichenPopup');
 let abzeichenDa = new Set(), popupListe = [], popupTimer = 0;
 const meineAbzeichen = () => ABZEICHEN.filter(a => a.da(S.data));
@@ -695,15 +696,25 @@ function abzeichenAnfang(){ popupLeeren(); abzeichenDa = new Set(meineAbzeichen(
 function pruefeAbzeichen(){
   const neu = meineAbzeichen().filter(a => !abzeichenDa.has(a));
   neu.forEach(a => abzeichenDa.add(a));
+  zeigePopups(neu);
+}
+function pruefeRang(){
+  const n = rangVon(S.data), neu = n > S.data.rang;
+  S.data.rang = n;
+  if(neu) zeigePopups([RAENGE[n]]);
+}
+function zeigePopups(neu){ // Einträge aus ABZEICHEN oder RAENGE
   popupListe.push(...neu);
   if(neu.length && !popupTimer) naechstesPopup();
 }
 function naechstesPopup(){
-  const a = popupListe.shift();
+  const a = popupListe.shift(), rang = RAENGE.includes(a);
   popupTimer = 0; $popup.innerHTML = '';
   if(!a) return;
-  $popup.innerHTML = `<div class="popupkarte">${medaille(a)}<div><small>${T('Neues Abzeichen', 'New badge')}</small><b>${T(...a.name)}</b><span>${T(...a.info)}</span></div></div>`;
-  popupTimer = setTimeout(popupWeg, POPUP_ZEIT);
+  $popup.innerHTML = `<div class="popupkarte">${rang
+    ? `${rangZeichen(a)}<div><small>${T('Neuer Rang', 'New rank')}</small><b lang="pt">${a.name}</b><span>${T('Glückwunsch, du bist aufgestiegen!', 'Congratulations, you have moved up!')}</span></div>`
+    : `${medaille(a)}<div><small>${T('Neues Abzeichen', 'New badge')}</small><b>${T(...a.name)}</b><span>${T(...a.info)}</span></div>`}</div>`;
+  popupTimer = setTimeout(popupWeg, rang ? POPUP_ZEIT_RANG : POPUP_ZEIT);
 }
 function popupWeg(){
   clearTimeout(popupTimer);
@@ -1575,17 +1586,17 @@ function frischeErinnerungAuf(){
   meldeGeraetAn(S.profile.id).catch(e => console.warn('Erinnerung:', e.message));
 }
 
+const rangZeichen = x => `<span class="rangbild" aria-hidden="true"><svg viewBox="0 0 24 24">${x.bild}</svg></span>`;
 /* Rang: oben der eigene, darunter was bis zum nächsten fehlt, aufklappbar alle Ränge */
 function rangFeld(){
   const d = S.data, n = rangVon(d), r = RAENGE[n], naechster = RAENGE[n + 1];
-  const zeichen = x => `<span class="rangbild" aria-hidden="true"><svg viewBox="0 0 24 24">${x.bild}</svg></span>`;
   return `<div class="field" id="rangFeld">
-      <div class="rang">${zeichen(r)}<div><span class="small muted">${T('Dein Rang', 'Your rank')}</span><h3 lang="pt">${r.name}</h3></div></div>
+      <div class="rang">${rangZeichen(r)}<div><span class="small muted">${T('Dein Rang', 'Your rank')}</span><h3 lang="pt">${r.name}</h3></div></div>
       ${naechster ? `<p class="small muted">${T('Für den nächsten Rang', 'To reach the next rank,')} <b lang="pt">${naechster.name}</b>${T(' brauchst du:', ', you need:')}</p>
       <ul class="rangziele">${rangBedingungen(d, naechster).map(b => `<li class="${b.anteil === 1 ? 'da' : ''}"><span>${b.text}</span><span>${b.anteil === 1 ? T('Geschafft', 'Done') : b.stand}</span><i aria-hidden="true"><i style="width:${Math.floor(b.anteil * 100)}%"></i></i></li>`).join('')}</ul>`
       : `<p class="small muted">${T('Du hast den höchsten Rang erreicht.', 'You have reached the highest rank.')}</p>`}
       <details class="raenge"><summary>${T('Alle Ränge', 'All ranks')}</summary>
-      <ol>${RAENGE.map((x, i) => `<li class="${i > n ? 'zu' : ''}"${i === n ? ' aria-current="true"' : ''}>${zeichen(x)}<div><b lang="pt">${x.name}</b><small>${rangBedingungen(d, x).map(b => b.text).join(' · ') || T('Von Anfang an', 'From the start')}</small></div></li>`).join('')}</ol></details>
+      <ol>${RAENGE.map((x, i) => `<li class="${i > n ? 'zu' : ''}"${i === n ? ' aria-current="true"' : ''}>${rangZeichen(x)}<div><b lang="pt">${x.name}</b><small>${rangBedingungen(d, x).map(b => b.text).join(' · ') || T('Von Anfang an', 'From the start')}</small></div></li>`).join('')}</ol></details>
     </div>`;
 }
 const medaille = (a, zusatz = '') => `<span class="medaille ${a.farbe}" aria-hidden="true"><i></i><span>${a.text ? `<b>${a.text()}</b>` : `<svg viewBox="0 0 24 24">${a.bild}</svg>`}</span>${zusatz}</span>`;
