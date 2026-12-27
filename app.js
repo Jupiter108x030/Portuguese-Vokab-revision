@@ -536,10 +536,10 @@ const ABZEICHEN = [
    Gespeichert wird nur d.rang = Nummer des höchsten Rangs bisher: Kommen später Bilder oder Abzeichen dazu, behält man seinen Rang. */
 const RAENGE = [
   { name:'Turista', bild:'<path d="M4 8h16v12H4zM9 8V4.5h6V8M8 8v12M16 8v12"/>' },
-  { name:'Viajante', stunden:1, gold:3, bilder:2, bild:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>' },
-  { name:'Estudante', stunden:2, gold:6, bilder:4, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
-  { name:'Residente', stunden:5, gold:10, bilder:true, eigene:true, bild:'<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>' },
-  { name:'Lisboeta', stunden:100, gold:20, abzeichen:true, bild:'<path d="M5 7h14v11H5zM5 13h14M12 7v6M9 3.5h6M12 3.5V7M7.5 18v2.5M16.5 18v2.5"/>' }
+  { name:'Viajante', stunden:1, gold:3, bild:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>' },
+  { name:'Estudante', stunden:2, gold:6, bilder:2, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
+  { name:'Residente', stunden:5, gold:10, bilder:4, bild:'<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>' },
+  { name:'Lisboeta', stunden:100, gold:20, bilder:true, eigene:true, abzeichen:true, bild:'<path d="M5 7h14v11H5zM5 13h14M12 7v6M9 3.5h6M12 3.5V7M7.5 18v2.5M16.5 18v2.5"/>' }
 ];
 /* Bedingungen eines Rangs mit Stand: [{ text, stand, anteil }], anteil 1 = erfüllt */
 function rangBedingungen(d, r){
