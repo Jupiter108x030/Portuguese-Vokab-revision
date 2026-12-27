@@ -531,13 +531,13 @@ const ABZEICHEN = [
 ];
 /* ---------- RÄNGE (pro Nutzer, nur unter „Konto“ zu sehen) ----------
    Man hat den höchsten Rang, dessen Bedingungen ALLE erfüllt sind. Die Namen sind portugiesisch und in beiden Sprachen gleich.
-   stunden = gesamte Lernzeit, gold = Stufen mit bestandenem Gold-Test, bilder = alle vorbereiteten Hintergrundbilder,
+   stunden = gesamte Lernzeit, gold = Stufen mit bestandenem Gold-Test, bilder = so viele vorbereitete Hintergrundbilder (true = alle, Schwarz zählt nicht, weil es von Anfang an frei ist),
    eigene = eigene Bilder aus der Galerie, abzeichen = alle Abzeichen.
    Gespeichert wird nur d.rang = Nummer des höchsten Rangs bisher: Kommen später Bilder oder Abzeichen dazu, behält man seinen Rang. */
 const RAENGE = [
   { name:'Turista', bild:'<path d="M4 8h16v12H4zM9 8V4.5h6V8M8 8v12M16 8v12"/>' },
-  { name:'Viajante', stunden:1, gold:3, bild:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>' },
-  { name:'Estudante', stunden:2, gold:6, bilder:true, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
+  { name:'Viajante', stunden:1, gold:3, bilder:2, bild:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>' },
+  { name:'Estudante', stunden:2, gold:6, bilder:4, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
   { name:'Residente', stunden:5, gold:10, bilder:true, eigene:true, bild:'<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>' },
   { name:'Lisboeta', stunden:100, gold:20, abzeichen:true, bild:'<path d="M5 7h14v11H5zM5 13h14M12 7v6M9 3.5h6M12 3.5V7M7.5 18v2.5M16.5 18v2.5"/>' }
 ];
@@ -546,7 +546,7 @@ function rangBedingungen(d, r){
   const von = (n, ziel) => ({ stand:T(`${Math.min(n, ziel)} von ${ziel}`, `${Math.min(n, ziel)} of ${ziel}`), anteil:Math.min(1, n / ziel) }), liste = [];
   if(r.stunden) liste.push({ text:T(`${r.stunden} ${r.stunden === 1 ? 'Stunde' : 'Stunden'} gelernt`, `${r.stunden} ${r.stunden === 1 ? 'hour' : 'hours'} of learning`), stand:lernzeitText(d.lernzeit), anteil:Math.min(1, d.lernzeit / (r.stunden * 3600000)) });
   if(r.gold) liste.push({ text:T(`${r.gold} Gold-Stufen`, `${r.gold} gold levels`), ...von(Object.keys(d.gold).length, r.gold) });
-  if(r.bilder) liste.push({ text:T('Alle vorbereiteten Hintergrundbilder', 'All ready-made background pictures'), ...von(freieVorlagen(d), Object.keys(VORLAGEN).length) });
+  if(r.bilder) liste.push({ text:r.bilder === true ? T('Alle vorbereiteten Hintergrundbilder', 'All ready-made background pictures') : T(`${r.bilder} vorbereitete Hintergrundbilder`, `${r.bilder} ready-made background pictures`), ...von(freieVorlagen(d), r.bilder === true ? Object.keys(VORLAGEN).length : r.bilder) });
   if(r.eigene){ const x = von(tagesserie(d).rekord, GALERIE_TAGE); liste.push({ text:T('Eigene Hintergrundbilder freigeschaltet', 'Your own background pictures unlocked'), ...x, stand:T(`Serie: ${x.stand} Tagen`, `Streak: ${x.stand} days`) }); }
   if(r.abzeichen) liste.push({ text:T('Alle Abzeichen', 'All badges'), ...von(ABZEICHEN.filter(a => a.da(d)).length, ABZEICHEN.length) });
   return liste;
