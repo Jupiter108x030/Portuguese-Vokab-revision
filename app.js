@@ -501,7 +501,7 @@ function kaufe(ware){
   checkAufstieg(d); // eine bezahlte Stufe geht sofort auf
   persist(); return true;
 }
-/* ---------- ABZEICHEN (pro Nutzer, nur unter „Konto“ zu sehen) ----------
+/* ---------- ABZEICHEN (pro Nutzer, Sammlung unter „Konto“, beim Verdienen kurz als Pop-up, siehe ABZEICHEN-POP-UP) ----------
    Jedes Abzeichen hat einen Namen, darunter klein, wofür es das gibt, und eine Prüfung (da), ob man es schon hat.
    Fast alles wird aus den anderen Zahlen berechnet. Gespeichert wird nur, was sonst nirgends steht:
      d.ohneFehler.silber / d.ohneFehler.gold = true, sobald ein solcher Test ohne einen einzigen Fehler bestanden wurde
@@ -678,9 +678,40 @@ function pwField(id, name, ac, label){
 function persist(){
   if(!S.profile) return;
   S.data.rang = rangVon(S.data);
+  pruefeAbzeichen();
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); S.seite = seiteVon(S.data.level); const erstesMal = S.data.tutorialOffen; S.data.tutorialOffen = false; persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(erstesMal) starteTutorial(); frischeErinnerungAuf(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); abzeichenAnfang(); S.seite = seiteVon(S.data.level); const erstesMal = S.data.tutorialOffen; S.data.tutorialOffen = false; persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(erstesMal) starteTutorial(); frischeErinnerungAuf(); }
+
+/* ---------- ABZEICHEN-POP-UP ----------
+   Wer ein Abzeichen bekommt, sieht es kurz oben in der Mitte, egal auf welcher Seite der App. Geprüft wird bei jedem Speichern (persist).
+   Was man beim Anmelden schon hat, wird nicht gemeldet. Mehrere auf einmal kommen nacheinander, Antippen schließt.
+   Das Pop-up liegt außerhalb von #app, damit es ein render() übersteht, und nimmt dem Eingabefeld nicht den Fokus. */
+const POPUP_ZEIT = 5000, POPUP_WEG = 300; // Millisekunden: so lange sichtbar, so lange dauert das Ausblenden (wie in index.html)
+const $popup = document.getElementById('abzeichenPopup');
+let abzeichenDa = new Set(), popupListe = [], popupTimer = 0;
+const meineAbzeichen = () => ABZEICHEN.filter(a => a.da(S.data));
+function abzeichenAnfang(){ popupLeeren(); abzeichenDa = new Set(meineAbzeichen()); }
+function pruefeAbzeichen(){
+  const neu = meineAbzeichen().filter(a => !abzeichenDa.has(a));
+  neu.forEach(a => abzeichenDa.add(a));
+  popupListe.push(...neu);
+  if(neu.length && !popupTimer) naechstesPopup();
+}
+function naechstesPopup(){
+  const a = popupListe.shift();
+  popupTimer = 0; $popup.innerHTML = '';
+  if(!a) return;
+  $popup.innerHTML = `<div class="popupkarte">${medaille(a)}<div><small>${T('Neues Abzeichen', 'New badge')}</small><b>${T(...a.name)}</b><span>${T(...a.info)}</span></div></div>`;
+  popupTimer = setTimeout(popupWeg, POPUP_ZEIT);
+}
+function popupWeg(){
+  clearTimeout(popupTimer);
+  $popup.firstElementChild.classList.add('weg');
+  popupTimer = setTimeout(naechstesPopup, POPUP_WEG);
+}
+function popupLeeren(){ clearTimeout(popupTimer); popupTimer = 0; popupListe = []; $popup.innerHTML = ''; }
+$popup.addEventListener('click', () => { if($popup.querySelector('.popupkarte:not(.weg)')) popupWeg(); });
 
 /* ---------- HINTERGRUNDBILD (pro Konto, nur auf diesem Gerät) ----------
    Gespeichert ist entweder ein eigenes Bild (data:-Adresse) oder der Name eines vorbereiteten, z. B. "vorlage:saturn-quer" oder "vorlage:schwarz".
@@ -1557,6 +1588,7 @@ function rangFeld(){
       <ol>${RAENGE.map((x, i) => `<li class="${i > n ? 'zu' : ''}"${i === n ? ' aria-current="true"' : ''}>${zeichen(x)}<div><b lang="pt">${x.name}</b><small>${rangBedingungen(d, x).map(b => b.text).join(' · ') || T('Von Anfang an', 'From the start')}</small></div></li>`).join('')}</ol></details>
     </div>`;
 }
+const medaille = (a, zusatz = '') => `<span class="medaille ${a.farbe}" aria-hidden="true"><i></i><span>${a.text ? `<b>${a.text()}</b>` : `<svg viewBox="0 0 24 24">${a.bild}</svg>`}</span>${zusatz}</span>`;
 /* Abzeichen: Was man noch nicht hat, ist blass und hat ein Schloss */
 function abzeichenFeld(){
   const liste = ABZEICHEN.map(a => ({ ...a, hat:a.da(S.data) }));
@@ -1564,7 +1596,7 @@ function abzeichenFeld(){
       <h3>${T('Abzeichen', 'Badges')}</h3>
       <p class="small muted">${T(`${liste.filter(a => a.hat).length} von ${liste.length} geschafft`, `${liste.filter(a => a.hat).length} of ${liste.length} earned`)}</p>
       <ul class="abzeichen">${liste.map(a => `<li class="${a.farbe === 'krone' ? 'kroenung' : ''}${a.hat ? '' : ' zu'}">
-        <span class="medaille ${a.farbe}" aria-hidden="true"><i></i><span>${a.text ? `<b>${a.text()}</b>` : `<svg viewBox="0 0 24 24">${a.bild}</svg>`}</span>${a.hat ? '' : SCHLOSS}</span>
+        ${medaille(a, a.hat ? '' : SCHLOSS)}
         <b>${T(...a.name)}</b><small>${T(...a.info)}</small>${a.hat ? '' : `<span class="nurvorlesen">${T('Noch nicht geschafft', 'Not earned yet')}</span>`}</li>`).join('')}</ul>
     </div>`;
 }
@@ -1960,6 +1992,7 @@ async function logout(){
   zeitSpeichern();
   await loescheAbo(); // sonst käme hier weiter die Erinnerung für dieses Konto an
   try{ await B.logout(); }catch(e){ console.error(e); }
+  popupLeeren();
   S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.info = ''; zeigeBild(); render();
 }
 $app.addEventListener('click', e => {
@@ -2099,6 +2132,7 @@ $app.addEventListener('submit', async e => {
     setBusy(true);
     try{
       await B.remove(S.profile.id, pw); loescheBild(S.profile.id); save(erinnerungKey(S.profile.id), null); await loescheAbo();
+      popupLeeren();
       S.profile = null; S.data = null; S.view = 'auth'; S.tab = 'login'; S.err = ''; S.confirmDelete = false; S.busy = false;
       S.info = ''; zeigeBild(); render();
       const el = document.getElementById('authErr'); if(el){ el.style.color = 'var(--ok)'; el.textContent = T('Dein Konto wurde gelöscht.', 'Your account has been deleted.'); }

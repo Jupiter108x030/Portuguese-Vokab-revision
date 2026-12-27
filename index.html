@@ -406,6 +406,17 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .zu .medaille i{background:linear-gradient(90deg,#d3d8de 50%,#c3c9d1 50%)}
 .zu>b{color:var(--muted)}
 .medaille .schloss{position:absolute;right:-2px;top:46px;width:28px;height:28px;padding:5px;border-radius:50%;background:#fff;border:1.5px solid var(--line);color:var(--muted)}
+/* Pop-up für ein neues Abzeichen: oben in der Mitte über allem, auch über dem Tutorial. Nur die Karte selbst fängt Tippen ab */
+.popup{position:fixed;z-index:50;top:max(12px,env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;justify-content:center;pointer-events:none}
+.popupkarte{display:flex;align-items:center;gap:14px;max-width:min(400px,100%);padding:12px 20px 10px 14px;border:2px solid var(--blue);border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.3);pointer-events:auto;cursor:pointer;animation:popuprein .35s ease-out}
+.popupkarte .medaille{flex:none;margin:0}
+.popupkarte>div{min-width:0;overflow-wrap:break-word}
+.popupkarte>div>*{display:block;line-height:1.35}
+.popupkarte small{color:var(--blue-dark);font-size:.85rem;font-weight:600}
+.popupkarte>div>b{font-family:var(--font-head);font-size:1.2rem}
+.popupkarte>div>span{color:var(--muted);font-size:.9rem}
+.popupkarte.weg{opacity:0;transform:translateY(-24px);transition:opacity .3s,transform .3s}
+@keyframes popuprein{from{opacity:0;transform:translateY(-40px)}}
 .nurvorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .note a{color:var(--blue-dark)}
 /* Tutorial: liegt über der ganzen Seite und scrollt mit. Das Grau ist der Schatten von .tutloch, der helle Teil ist das Loch selbst */
@@ -442,9 +453,10 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
      bei <html> und <body> und oben in zwei <meta>-Zeilen (google: Chrome, robots: Google-Suche). Deutsch/Englisch stellt man in der App um. -->
 <body translate="no" class="notranslate"><div class="hintergrund" id="hintergrund" aria-hidden="true" hidden></div><div class="wrap" id="app"><p class="muted">Lade …</p></div>
 <div class="tonhinweis" id="tonhinweis" role="status"></div>
+<div class="popup" id="abzeichenPopup" role="status"></div>
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="vokabeln.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </body></html>
