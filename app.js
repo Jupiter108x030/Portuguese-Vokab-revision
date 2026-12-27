@@ -452,20 +452,23 @@ function tagesserie(d){
      d.flammenkosten["2026-12-24"] = so viele Pastéis wurden an diesem Tag dafür bezahlt
      d.kaeufe["lissabon"]        = Preis, der für dieses Hintergrundbild bezahlt wurde (gilt für Handy und PC)
      d.kaeufe["stufe11"]         = Preis, der für diese Stufe bezahlt wurde (siehe STUFEN_PREIS)
+     d.kaeufe["lisboeta"]        = Preis, der für diesen Rang bezahlt wurde (siehe RANG_PREIS)
      d.stufenfrei                = so viele Tests waren schon bestanden, als die Stufen-Preise dazukamen. Was damit schon erreicht war, bleibt ohne Bezahlen offen
    Das Guthaben wird immer neu berechnet: alles Verdiente minus alles Ausgegebene. */
 const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5;
 /* Neue Preise gelten nur für neue Käufe. Käufe ohne Eintrag in d.flammenkosten stammen aus der Zeit, als eine Flamme FLAMME_PREIS_FRUEHER kostete */
-const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { lissabon:40, azulejo:70 };
+const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { seide:20, saturn:25, lissabon:75, azulejo:150 };
 /* Diese Stufen kosten einmal Pastéis, zusätzlich zum Test der Stufe davor. index zählt ab 0 (10 = Stufe 11).
    Ist es die erste Stufe einer Seite der Übersicht, kommt man ohne Bezahlen auch nicht auf diese Seite */
 const STUFEN_PREIS = { stufe11:{ index:10, preis:15 }, stufe15:{ index:14, preis:20 }, stufe21:{ index:20, preis:15 } };
+/* Dieser Rang kostet zum Schluss einmal Pastéis. Bezahlen kann man unter „Konto“, wenn alle anderen Bedingungen geschafft sind (siehe RÄNGE) */
+const RANG_PREIS = { lisboeta:250 };
 const stufenWare = i => Object.keys(STUFEN_PREIS).find(w => STUFEN_PREIS[w].index === i);
 const stufeBezahlt = (d, i) => { const w = stufenWare(i); return !w || !!d.kaeufe[w] || d.stufenfrei >= i || d.passed > i; };
 function baueKasse(d){
   const zahl = x => Math.max(0, Math.floor(Number(x)) || 0), flammenkauf = {}, flammenkosten = {}, kaeufe = {};
   Object.entries(d.flammenkauf || {}).forEach(([tag, n]) => { if(TAG_RE.test(tag) && zahl(n)){ flammenkauf[tag] = zahl(n); flammenkosten[tag] = zahl((d.flammenkosten || {})[tag]) || zahl(n) * FLAMME_PREIS_FRUEHER; } });
-  [...Object.keys(BILD_PREIS), ...Object.keys(STUFEN_PREIS)].forEach(k => { if(zahl((d.kaeufe || {})[k])) kaeufe[k] = zahl(d.kaeufe[k]); });
+  [...Object.keys(BILD_PREIS), ...Object.keys(STUFEN_PREIS), ...Object.keys(RANG_PREIS)].forEach(k => { if(zahl((d.kaeufe || {})[k])) kaeufe[k] = zahl(d.kaeufe[k]); });
   return { richtigFolge:zahl(d.richtigFolge), folgePasteis:zahl(d.folgePasteis), flammenkauf, flammenkosten, kaeufe, stufenfrei:zahl(d.stufenfrei ?? d.passed) };
 }
 const summe = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -484,13 +487,15 @@ function zaehlePasteis(d, correct){
   if(fragen % PASTEL_FRAGEN === 0) neu.push([1, T(`${fragen} Fragen beantwortet`, `${fragen} questions answered`)]);
   return neu;
 }
-/* Was gekauft werden kann: 'flamme' oder ein Name aus STUFEN_PREIS oder BILD_PREIS. kaufSperre sagt, warum es gerade nicht geht ('' = geht) */
-const preisVon = ware => ware === 'flamme' ? FLAMME_PREIS : STUFEN_PREIS[ware] ? STUFEN_PREIS[ware].preis : BILD_PREIS[ware];
+/* Was gekauft werden kann: 'flamme' oder ein Name aus STUFEN_PREIS, BILD_PREIS oder RANG_PREIS. kaufSperre sagt, warum es gerade nicht geht ('' = geht) */
+const preisVon = ware => ware === 'flamme' ? FLAMME_PREIS : STUFEN_PREIS[ware] ? STUFEN_PREIS[ware].preis : RANG_PREIS[ware] || BILD_PREIS[ware];
 function kaufSperre(d, ware){
   const { flammen, rekord } = tagesserie(d), fehlt = preisVon(ware) - pasteis(d), st = STUFEN_PREIS[ware];
   if(st && d.passed < st.index - 1) return T(`Du musst zuerst Stufe ${st.index} erreichen.`, `You need to reach level ${st.index} first.`);
   if(ware === 'flamme' && flammen >= FLAMMEN_MAX) return T(`Du hast schon ${FLAMMEN_MAX} Rettungsflammen, mehr passen nicht auf Lager.`, `You already have ${FLAMMEN_MAX} rescue flames, that is the maximum.`);
   if(BILD_PREIS[ware] && rekord < VORLAGE_TAGE[ware]) return T(`Du brauchst zuerst eine Tagesserie von ${VORLAGE_TAGE[ware]} Tagen. Deine längste: ${rekord}.`, `You need a ${VORLAGE_TAGE[ware]}-day streak first. Your longest: ${rekord}.`);
+  const rang = RAENGE.find(r => r.ware === ware);
+  if(rang && rangBedingungen(d, rang).some(b => !b.kauf && b.anteil < 1)) return T('Bezahlen kannst du, sobald du alles andere geschafft hast.', 'You can pay once you have done everything else.');
   return fehlt > 0 ? T(`Dir fehlen noch ${pastelText(fehlt)}.`, `You need ${pastelText(fehlt)} more.`) : '';
 }
 function kaufe(ware){
@@ -532,16 +537,16 @@ const ABZEICHEN = [
 /* ---------- RÄNGE (pro Nutzer, zu sehen unter „Konto“, beim Aufstieg kurz als Pop-up, siehe POP-UP) ----------
    Man hat den höchsten Rang, dessen Bedingungen ALLE erfüllt sind. Die Namen sind portugiesisch und in beiden Sprachen gleich.
    stunden = gesamte Lernzeit, gold = Stufen mit bestandenem Gold-Test, bilder = so viele vorbereitete Hintergrundbilder (true = alle, Schwarz zählt nicht, weil es von Anfang an frei ist),
-   eigene = eigene Bilder aus der Galerie, abzeichen = alle Abzeichen.
+   eigene = eigene Bilder aus der Galerie, abzeichen = alle Abzeichen, ware = Name in RANG_PREIS: so viele Pastéis muss man zum Schluss bezahlen.
    Gespeichert wird nur d.rang = Nummer des höchsten Rangs bisher: Kommen später Bilder oder Abzeichen dazu, behält man seinen Rang. */
 const RAENGE = [
   { name:'Turista', bild:'<path d="M4 8h16v12H4zM9 8V4.5h6V8M8 8v12M16 8v12"/>' },
   { name:'Viajante', stunden:1, gold:3, bild:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>' },
-  { name:'Estudante', stunden:2, gold:6, bilder:2, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
-  { name:'Residente', stunden:5, gold:10, bilder:4, bild:'<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>' },
-  { name:'Lisboeta', stunden:100, gold:20, bilder:true, eigene:true, abzeichen:true, bild:'<path d="M5 7h14v11H5zM5 13h14M12 7v6M9 3.5h6M12 3.5V7M7.5 18v2.5M16.5 18v2.5"/>' }
+  { name:'Estudante', stunden:2, gold:6, bilder:3, bild:'<path d="M2 9.5L12 5l10 4.5L12 14zM6 11.5V17c3.5 2.5 8.5 2.5 12 0v-5.5M22 9.5V15"/>' },
+  { name:'Residente', stunden:5, gold:10, bilder:5, bild:'<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>' },
+  { name:'Lisboeta', stunden:50, gold:20, bilder:true, eigene:true, abzeichen:true, ware:'lisboeta', bild:'<path d="M5 7h14v11H5zM5 13h14M12 7v6M9 3.5h6M12 3.5V7M7.5 18v2.5M16.5 18v2.5"/>' }
 ];
-/* Bedingungen eines Rangs mit Stand: [{ text, stand, anteil }], anteil 1 = erfüllt */
+/* Bedingungen eines Rangs mit Stand: [{ text, stand, anteil }], anteil 1 = erfüllt. kauf = muss bezahlt werden, genug Pastéis zu haben reicht nicht */
 function rangBedingungen(d, r){
   const von = (n, ziel) => ({ stand:T(`${Math.min(n, ziel)} von ${ziel}`, `${Math.min(n, ziel)} of ${ziel}`), anteil:Math.min(1, n / ziel) }), liste = [];
   if(r.stunden) liste.push({ text:T(`${r.stunden} ${r.stunden === 1 ? 'Stunde' : 'Stunden'} gelernt`, `${r.stunden} ${r.stunden === 1 ? 'hour' : 'hours'} of learning`), stand:lernzeitText(d.lernzeit), anteil:Math.min(1, d.lernzeit / (r.stunden * 3600000)) });
@@ -549,6 +554,7 @@ function rangBedingungen(d, r){
   if(r.bilder) liste.push({ text:r.bilder === true ? T('Alle vorbereiteten Hintergrundbilder', 'All ready-made background pictures') : T(`${r.bilder} vorbereitete Hintergrundbilder`, `${r.bilder} ready-made background pictures`), ...von(freieVorlagen(d), r.bilder === true ? Object.keys(VORLAGEN).length : r.bilder) });
   if(r.eigene){ const x = von(tagesserie(d).rekord, GALERIE_TAGE); liste.push({ text:T('Eigene Hintergrundbilder freigeschaltet', 'Your own background pictures unlocked'), ...x, stand:T(`Serie: ${x.stand} Tagen`, `Streak: ${x.stand} days`) }); }
   if(r.abzeichen) liste.push({ text:T('Alle Abzeichen', 'All badges'), ...von(ABZEICHEN.filter(a => a.da(d)).length, ABZEICHEN.length) });
+  if(r.ware){ const preis = RANG_PREIS[r.ware], x = von(pasteis(d), preis), da = !!d.kaeufe[r.ware]; liste.push({ kauf:true, text:T(`${pastelText(preis)} bezahlen`, `Pay ${pastelText(preis)}`), stand:x.stand, anteil:da ? 1 : Math.min(.99, x.anteil) }); }
   return liste;
 }
 const rangVon = d => Math.max(Math.min(d.rang, RAENGE.length - 1), RAENGE.map(r => rangBedingungen(d, r).every(b => b.anteil === 1)).lastIndexOf(true));
@@ -734,12 +740,12 @@ const bildKey = id => 'pv_bild_' + id;
 const $bild = document.getElementById('hintergrund');
 const meinBild = () => S.profile ? load(bildKey(S.profile.id)) : null;
 /* Vorbereitete Bilder: im Ordner bilder/ je einmal hochkant (-hoch, Handy) und quer (-quer, PC), dazu kleine Fassungen für die Auswahl (-klein) */
-const VORLAGEN = { jupiter:['Jupiter', 'Jupiter'], erde:['Erde', 'Earth'], saturn:['Saturn', 'Saturn'], lissabon:['Lissabon bei Nacht', 'Lisbon at night'], azulejo:['Blaues Azulejo', 'Blue azulejo'] }; // Name deutsch, englisch
+const VORLAGEN = { seide:['Blaue Seide', 'Blue silk'], jupiter:['Jupiter', 'Jupiter'], erde:['Erde', 'Earth'], saturn:['Saturn', 'Saturn'], lissabon:['Lissabon bei Nacht', 'Lisbon at night'], azulejo:['Blaues Azulejo', 'Blue azulejo'] }; // Name deutsch, englisch
 /* FREISCHALTEN: So viele Tage muss die Tagesserie einmal lang gewesen sein. Schwarz ist immer frei.
    Es zählt die längste Serie bisher, deshalb bleibt Freigeschaltetes frei, auch wenn die Serie später reißt. Gespeichert wird dafür nichts.
    Bilder in BILD_PREIS muss man danach zusätzlich mit Pastéis kaufen (einmal, für Handy und PC zusammen).
    Gesperrt ist nur das Auswählen: Ein Bild, das schon vorher ausgewählt war, bleibt, bis man es ändert oder entfernt */
-const VORLAGE_TAGE = { jupiter:5, erde:9, saturn:12, lissabon:20, azulejo:32 }, GALERIE_TAGE = 50;
+const VORLAGE_TAGE = { seide:3, jupiter:5, erde:9, saturn:12, lissabon:20, azulejo:32 }, GALERIE_TAGE = 50;
 const bildFrei = tage => tagesserie(S.data).rekord >= tage;
 const FORMATE = { handy:'hoch', pc:'quer' };
 const VORLAGE_RE = new RegExp(`^vorlage:((?:${Object.keys(VORLAGEN).join('|')})-(?:hoch|quer))$`);
@@ -798,7 +804,7 @@ function vorlagenFeld(){
   };
   return `<p class="small muted">${T('Für welches Gerät soll das Bild passen?', 'Which device should the picture fit?')}</p>
       <div class="tabs" role="tablist" aria-label="${T('Gerät', 'Device')}"><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="handy" aria-selected="${m === 'handy'}">${T('Handy', 'Phone')}</button><button class="tab" role="tab" type="button" data-act="bildmenue" data-menue="pc" aria-selected="${m === 'pc'}">PC</button></div>
-      ${art ? `<p class="small muted">${T('Mit deiner Tagesserie schaltest du Bilder frei. Sie bleiben frei, auch wenn die Serie reißt.', 'Your streak unlocks pictures. They stay unlocked even if the streak breaks.')} ${T('Lissabon bei Nacht und Blaues Azulejo kosten zusätzlich Pastéis.', 'Lisbon at night and Blue azulejo also cost pastéis.')} ${T(`Deine längste Serie: ${rekord} ${rekord === 1 ? 'Tag' : 'Tage'}.`, `Your longest streak: ${rekord} ${rekord === 1 ? 'day' : 'days'}.`)}</p>
+      ${art ? `<p class="small muted">${T('Mit deiner Tagesserie schaltest du Bilder frei. Sie bleiben frei, auch wenn die Serie reißt.', 'Your streak unlocks pictures. They stay unlocked even if the streak breaks.')} ${T('Blaue Seide, Saturn, Lissabon bei Nacht und Blaues Azulejo kosten zusätzlich Pastéis.', 'Blue silk, Saturn, Lisbon at night and Blue azulejo also cost pastéis.')} ${T(`Deine längste Serie: ${rekord} ${rekord === 1 ? 'Tag' : 'Tage'}.`, `Your longest streak: ${rekord} ${rekord === 1 ? 'day' : 'days'}.`)}</p>
       <div class="vorlagen ${art}">${kachel('vorlage:schwarz', T('Schwarz', 'Black'), '<i></i>')}${Object.entries(VORLAGEN).map(([k, namen]) => kachel(`vorlage:${k}-${art}`, T(...namen), `<img src="bilder/${k}-${art}-klein.jpg" alt="">`, VORLAGE_TAGE[k])).join('')}</div>
       <p class="note">${T('Planetenkarten, bearbeitet: Jupiter und Saturn von', 'Planet maps, edited: Jupiter and Saturn by')} <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.${SPRACHE}" target="_blank" rel="noopener">CC BY 4.0</a>. ${T('Erde', 'Earth')}: NASA Blue Marble.</p>` : ''}
       <button class="btn ghost" type="button" data-act="bildmenue" data-menue="">${T('Zurück zur Auswahl', 'Back to selection')}</button>`;
@@ -1587,13 +1593,24 @@ function frischeErinnerungAuf(){
 }
 
 const rangZeichen = x => `<span class="rangbild" aria-hidden="true"><svg viewBox="0 0 24 24">${x.bild}</svg></span>`;
+/* Kostet der nächste Rang Pastéis, steht hier der Knopf zum Bezahlen. Der erste Klick fragt nach (S.kauf), erst der zweite bezahlt */
+function rangKaufFeld(r){
+  const sperre = kaufSperre(S.data, r.ware), preis = RANG_PREIS[r.ware];
+  return `<div class="ware" data-ware="${r.ware}">
+        <div class="warentext"><b>${T(`${r.name} werden`, `Become a ${r.name}`)}</b><p class="small muted">${sperre || T(`Du hast alles geschafft. Bezahl einmal ${pastelText(preis)}, dann steigst du auf.`, `You have done everything. Pay ${pastelText(preis)} once to move up.`)}</p></div>
+        ${S.kauf === r.ware && !sperre
+          ? `<div class="row nachfrage"><button class="btn small" type="button" data-act="kaufen" data-ware="${r.ware}">${T(`${pastelText(preis)} bezahlen`, `Pay ${pastelText(preis)}`)}</button><button class="btn ghost small" type="button" data-act="kaufweg">${T('Abbrechen', 'Cancel')}</button></div>`
+          : `<button class="btn ghost small preisknopf" type="button" data-act="kauf" data-ware="${r.ware}" aria-label="${r.name}: ${pastelText(preis)}"${sperre ? ' disabled' : ''}>${preis} ${PASTEL}</button>`}
+      </div>`;
+}
 /* Rang: oben der eigene, darunter was bis zum nächsten fehlt, aufklappbar alle Ränge */
 function rangFeld(){
   const d = S.data, n = rangVon(d), r = RAENGE[n], naechster = RAENGE[n + 1];
   return `<div class="field" id="rangFeld">
       <div class="rang">${rangZeichen(r)}<div><span class="small muted">${T('Dein Rang', 'Your rank')}</span><h3 lang="pt">${r.name}</h3></div></div>
       ${naechster ? `<p class="small muted">${T('Für den nächsten Rang', 'To reach the next rank,')} <b lang="pt">${naechster.name}</b>${T(' brauchst du:', ', you need:')}</p>
-      <ul class="rangziele">${rangBedingungen(d, naechster).map(b => `<li class="${b.anteil === 1 ? 'da' : ''}"><span>${b.text}</span><span>${b.anteil === 1 ? T('Geschafft', 'Done') : b.stand}</span><i aria-hidden="true"><i style="width:${Math.floor(b.anteil * 100)}%"></i></i></li>`).join('')}</ul>`
+      <ul class="rangziele">${rangBedingungen(d, naechster).map(b => `<li class="${b.anteil === 1 ? 'da' : ''}"><span>${b.text}</span><span>${b.anteil === 1 ? T('Geschafft', 'Done') : b.stand}</span><i aria-hidden="true"><i style="width:${Math.floor(b.anteil * 100)}%"></i></i></li>`).join('')}</ul>
+      ${naechster.ware ? rangKaufFeld(naechster) : ''}`
       : `<p class="small muted">${T('Du hast den höchsten Rang erreicht.', 'You have reached the highest rank.')}</p>`}
       <details class="raenge"><summary>${T('Alle Ränge', 'All ranks')}</summary>
       <ol>${RAENGE.map((x, i) => `<li class="${i > n ? 'zu' : ''}"${i === n ? ' aria-current="true"' : ''}>${rangZeichen(x)}<div><b lang="pt">${x.name}</b><small>${rangBedingungen(d, x).map(b => b.text).join(' · ') || T('Von Anfang an', 'From the start')}</small></div></li>`).join('')}</ol></details>
@@ -1650,7 +1667,7 @@ const PASTEL = '<svg class="pastel" viewBox="0 0 24 24" aria-hidden="true"><path
 const neuePasteisFeld = liste => liste.map(([n, grund]) => `<div class="pastelplus" role="status">${PASTEL}<div><b>+${pastelText(n)}</b><small>${grund}</small></div></div>`).join('');
 function zeigePasteis(){ S.view = 'pasteis'; S.kauf = ''; S.info = ''; render(); scrollTo(0, 0); }
 const oeffnetSeite = ware => !!STUFEN_PREIS[ware] && STUFEN_PREIS[ware].index % STUFEN_PRO_SEITE === 0; // erste Stufe einer Seite, z. B. Stufe 11
-const warenName = ware => ware === 'flamme' ? T('Rettungsflamme', 'Rescue flame') : oeffnetSeite(ware) ? T(`Stufe ${STUFEN_PREIS[ware].index + 1} bis ${STUFEN_PREIS[ware].index + STUFEN_PRO_SEITE}`, `Levels ${STUFEN_PREIS[ware].index + 1} to ${STUFEN_PREIS[ware].index + STUFEN_PRO_SEITE}`) : STUFEN_PREIS[ware] ? T(`Stufe ${STUFEN_PREIS[ware].index + 1}`, `Level ${STUFEN_PREIS[ware].index + 1}`) : T(...VORLAGEN[ware]);
+const warenName = ware => ware === 'flamme' ? T('Rettungsflamme', 'Rescue flame') : oeffnetSeite(ware) ? T(`Stufe ${STUFEN_PREIS[ware].index + 1} bis ${STUFEN_PREIS[ware].index + STUFEN_PRO_SEITE}`, `Levels ${STUFEN_PREIS[ware].index + 1} to ${STUFEN_PREIS[ware].index + STUFEN_PRO_SEITE}`) : STUFEN_PREIS[ware] ? T(`Stufe ${STUFEN_PREIS[ware].index + 1}`, `Level ${STUFEN_PREIS[ware].index + 1}`) : RANG_PREIS[ware] ? RAENGE.find(r => r.ware === ware).name : T(...VORLAGEN[ware]);
 /* Eine Ware im Laden. Der erste Klick auf den Preis fragt nach (S.kauf), erst der zweite kauft */
 function wareFeld(ware){
   const d = data(), preis = preisVon(ware), name = warenName(ware), da = !!d.kaeufe[ware], sperre = da ? '' : kaufSperre(d, ware);
@@ -2020,7 +2037,7 @@ $app.addEventListener('click', e => {
   else if(act==='forgot'){ S.view='forgot'; S.err=''; S.info=''; render(); }
   else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
   else if(act==='logout') logout();
-  else if(act==='account'){ S.view='account'; S.bildMenue=''; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='account'){ S.view='account'; S.kauf=''; S.bildMenue=''; S.confirmDelete=false; S.err=''; render(); }
   else if(act==='tutorial'){ S.seite = seiteVon(S.data.level); starteTutorial(); }
   else if(act==='sprache') waehleSprache(t.dataset.sprache);
   else if(act==='bildwahl') document.getElementById('bildDatei').click();
