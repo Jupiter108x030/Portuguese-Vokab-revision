@@ -83,7 +83,7 @@ const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispi
    Gezählt wird die Vokabel, nie der Satz. Das Ergebnis gilt wie bei jeder anderen Frage. Wann die Vokabel drankommt, entscheiden nur die LERNREGELN.
    Nur beim Lernen und nur bei Vokabeln, die mindestens 4-mal in Folge richtig waren (LUECKE_AB),
    dann ist es von je 4 Abfragen derselben Vokabel genau eine, zufällig ausgelost (siehe ABFRAGERICHTUNG).
-   In Tests und beim Fehlerüben gibt es keine. */
+   Im Gold-Test ist die dritte Frage zu jeder Vokabel ein Lückensatz (siehe Stufentest). Im Silber-Test und beim Fehlerüben gibt es keine. */
 const LUECKE_AB = ['richtig4', 'richtig5'];
 const LUECKEN = {}; // LUECKEN[id] = alle Sätze zu dieser Vokabel, aufgeteilt in den Text vor und nach der Lücke
 ((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.lueckensaetze) || []).forEach(s => {
@@ -821,7 +821,8 @@ function startQuiz(mode){
 /* ---------- Stufentest ----------
    Jede Vokabel der Stufe kommt TEST_RUNDEN-mal in zufälliger Reihenfolge.
    Gold-Test (nur für silberne Stufen): gleiche Regeln, aber GOLD_RUNDEN-mal pro Vokabel.
-   Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test wird die dritte Frage 50/50 ausgelost.
+   Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test ist die dritte Frage ein Lückensatz.
+   Gibt es zu einer Vokabel keine Lückensätze, wird die Richtung der dritten Frage 50/50 ausgelost.
    Welche Richtung zuerst kommt, ist zufällig, aber immer bei der Hälfte der Vokabeln anders herum, also nie bei allen gleich.
    Ab Stufe 11 fragt der Silber-Test zusätzlich die Stufe TEST_DAZU weiter unten ab (11 → 1, 12 → 2 … 21 → 11), jede ihrer Vokabeln einmal von Deutsch nach Portugiesisch.
    Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), gehen alle Fragen zu ihren Vokabeln vom Portugiesischen ins Deutsche, auch die Extrafragen. Die Stufe weiter unten wird im Silber-Test wie sonst abgefragt.
@@ -831,11 +832,10 @@ const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
 const TEST_DAZU = 10; // Silber-Test: so viele Stufen weiter unten liegt die zusätzlich abgefragte Stufe
 const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
 const mischen = liste => { const l = [...liste]; for(let i = l.length - 1; i > 0; i--){ const j = rnd(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-/* Richtungen für n Fragen zu einer Vokabel im Test: abwechselnd ab der ersten, eine überzählige letzte wird 50/50 ausgelost */
+/* Richtungen für n Fragen zu einer Vokabel im Test: abwechselnd ab der ersten. Eine überzählige letzte (nur im Gold-Test) ist ein Lückensatz oder wird 50/50 ausgelost */
 function testRichtungen(id, n, erste){
-  if(NUR_AUS_PT.has(id)) return Array(n).fill('pt');
   const zweite = erste === 'de' ? 'pt' : 'de';
-  return Array.from({ length:n }, (_, i) => i === n - 1 && n % 2 ? (Math.random() < 0.5 ? 'de' : 'pt') : i % 2 ? zweite : erste);
+  return Array.from({ length:n }, (_, i) => i === n - 1 && n % 2 && LUECKEN[id] ? 'luecke' : NUR_AUS_PT.has(id) ? 'pt' : i === n - 1 && n % 2 ? (Math.random() < 0.5 ? 'de' : 'pt') : i % 2 ? zweite : erste);
 }
 function startTest(goldLevel){
   const d = data(), gold = goldLevel != null, level = gold ? goldLevel : d.level;
@@ -934,7 +934,7 @@ const mitFrage = (text, v) => v.frage ? `${text} (${esc(frageText(v.frage))})` :
 function applyResult(correct){
   const d = data(), id = S.item.id;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
-  if(S.luecke) e.lueckeBlock = blockNr(e);
+  if(S.luecke && S.mode !== 'test') e.lueckeBlock = blockNr(e);
   if(S.mode !== 'test') e[S.luecke ? 'ausLuecke' : S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
   if(learn){
     d.frage++; // nur beim normalen Lernen läuft der Fragen-Zähler weiter
@@ -1615,7 +1615,7 @@ function viewQuiz(){
     ${(ausDe || s) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
     ${S.checked ? neuePasteisFeld(S.neuePasteis) : ''}
-    ${!S.checked ? '' : s ? `<div class="satz"><div class="mitlaut"><p class="satzpt" lang="pt">${lueckeGanz(s, v)}</p>${lautKnopf(lueckeGanz(s))}</div><p class="muted">${esc(T(s.de, s.en))}</p></div>` : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
+    ${!S.checked || (s && S.mode === 'test') ? '' : s ? `<div class="satz"><div class="mitlaut"><p class="satzpt" lang="pt">${lueckeGanz(s, v)}</p>${lautKnopf(lueckeGanz(s))}</div><p class="muted">${esc(T(s.de, s.en))}</p></div>` : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}
     <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? neuText(left) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
   </div>`;
@@ -1654,7 +1654,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>${T('Nicht bestanden', 'Not passed')}</h2><p class="muted">${T(`Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.`, `You made two mistakes, so the ${t.gold ? 'gold test' : 'test'} for ${name} is over.`)}</p></div>
-    <div class="result bad mitlaut"><div>${v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${laut(wahlZiel(v))}</div>
+    <div class="result bad mitlaut"><div>${v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.luecke ? lueckeGanz(S.luecke, v) : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${S.luecke ? lautKnopf(lueckeGanz(S.luecke)) : laut(wahlZiel(v))}</div>
     ${neuePasteisFeld(S.neuePasteis)}
     <p class="muted">${t.gold ? T(`${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.`, `${name} stays silver. It is best to practise the words in the mistake list first and then try again.`) : testReady(data()) ? T('Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.', 'It is best to practise the words in the mistake list first and then restart the test.') : T(`Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`, `Practise the words in the mistake list. Once the ring around ${name} is full again, you can restart the test.`)}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">${T('Fehler jetzt üben', 'Practise mistakes now')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
