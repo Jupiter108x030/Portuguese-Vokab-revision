@@ -78,10 +78,62 @@ const satzPt = (s, v) => esc(s.pt).replace(SATZ_RE, (wort, vokabel) => {
   return x === v ? `<b>${esc(neu)}</b>` : esc(neu);
 });
 const satzFeld = (s, v) => s ? `<div class="satz"><p class="eyebrow">${T('Beispielsatz', 'Example sentence')}</p><div class="mitlaut"><p class="satzpt" lang="pt">${satzPt(s, v)}</p>${lautKnopf(satzPt(s))}</div><p class="muted">${esc(T(s.de, s.en))}</p></div>` : '';
+/* ---------- LÜCKENSÄTZE (Liste „lueckensaetze“ in vokabeln.js) ----------
+   Eine andere Art, eine Vokabel abzufragen: ein portugiesischer Satz mit Lücke, die Übersetzung kommt erst nach dem Prüfen.
+   Gezählt wird die Vokabel, nie der Satz. Das Ergebnis gilt wie bei jeder anderen Frage. Wann die Vokabel drankommt, entscheiden nur die LERNREGELN.
+   Nur beim Lernen und nur bei Vokabeln, die mindestens 4-mal in Folge richtig waren (LUECKE_AB),
+   dann ist es von je 4 Abfragen derselben Vokabel genau eine, zufällig ausgelost (siehe ABFRAGERICHTUNG).
+   Im Gold-Test ist die dritte Frage zu jeder Vokabel ein Lückensatz (siehe Stufentest). Im Silber-Test und beim Fehlerüben gibt es keine. */
+const LUECKE_AB = ['richtig4', 'richtig5'];
+const LUECKEN = {}; // LUECKEN[id] = alle Sätze zu dieser Vokabel, aufgeteilt in den Text vor und nach der Lücke
+((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.lueckensaetze) || []).forEach(s => {
+  const [, vor, wort, nach] = /^(.*)\[(.+)\](.*)$/.exec(s.pt), v = VOCAB.find(x => x.pt.toLowerCase() === wort.toLowerCase());
+  if(v) (LUECKEN[v.id] = LUECKEN[v.id] || []).push({ ...s, vor, wort, nach });
+});
+/* Zufälliger Satz, aber erst wieder derselbe, wenn alle anderen dieser Vokabel dran waren */
+const lueckenRest = {};
+const lueckeErlaubt = id => S.mode === 'learn' && !!LUECKEN[id] && LUECKE_AB.includes(eintrag(data(), id).status);
+function waehleLuecke(v){
+  const verb = v.gruppe && naechstesVerb(v.gruppe), nr = verb ? `${v.id} ${verb.pt}` : v.id;
+  if(!(lueckenRest[nr] || []).length) lueckenRest[nr] = mischen(verb ? LUECKEN[v.id].filter(s => s.verb === verb) : LUECKEN[v.id]);
+  return lueckenRest[nr].pop();
+}
+/* Stufe 12 und 13: Die Verben einer Gruppe (-ar, -er, -ir) kommen reihum in zufälliger Reihenfolge, über alle Pronomen hinweg und nie zweimal direkt nacheinander */
+const verbRest = {}, letztesVerb = {};
+function naechstesVerb(gruppe){
+  if(!(verbRest[gruppe] || []).length){
+    const liste = mischen([...new Set(VOCAB.filter(v => v.gruppe === gruppe).flatMap(v => LUECKEN[v.id] || []).map(s => s.verb))]);
+    if(liste.length > 1 && liste[liste.length - 1] === letztesVerb[gruppe]) liste.unshift(liste.pop());
+    verbRest[gruppe] = liste;
+  }
+  return letztesVerb[gruppe] = verbRest[gruppe].pop();
+}
+/* Der ganze Satz mit eingesetztem Wort. Mit v ist das Wort aus der Lücke hervorgehoben, und nur dieses */
+const lueckeGanz = (s, v) => { const [vor, wort, nach] = [s.vor, s.wort, s.nach].map(pt => satzPt({ pt })); return vor + (v ? `<b>${wort}</b>` : wort) + nach; };
+/* In Stufe 17 sind die Wörter zu schwer zum Schreiben. Dort wählt man das fehlende Wort aus allen Vokabeln der Stufe aus */
+const wahlWoerter = (v, s) => v.gruppe ? s.unregelmaessig && alleFormen(v, s.verb) : NUR_AUS_PT.has(v.id) ? STUFEN.find(st => st.vokabeln.some(x => x.id === v.id)).vokabeln.map(ptOf).sort((a, b) => a.localeCompare(b, 'pt')) : null;
+function evaluateLuecke(answer){
+  const v = S.item, n = norm(answer), auch = (S.luecke.auch || []).map(w => VOCAB.find(x => x.pt === w)).filter(Boolean);
+  if(!n) return false;
+  if(v.gruppe) return [S.form.form, `${S.form.pron} ${S.form.form}`].includes(n); // Verb in der passenden Form, auch mit Pronomen davor
+  const moeglich = [v, ...auch], treffer = moeglich.find(x => norm(ptOf(x)) === n);
+  if(!treffer){
+    const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
+    if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`, `Only the accents are wrong: it is spelled “${ptOf(fast)}”.`);
+    return false;
+  }
+  if(treffer !== v) S.hinweis = T(`Gesucht war „${ptOf(v)}“, „${ptOf(treffer)}“ passt hier aber auch.`, `We were looking for “${ptOf(v)}”, but “${ptOf(treffer)}” fits here too.`);
+  return true;
+}
 /* ---------- VERB-ENDUNGEN (Stufe 12 Einzahl, Stufe 13 Mehrzahl, Einträge mit „gruppe“ in vokabeln.js) ----------
    Abgefragt wird die Endung im Präsens, z. B. „nós fal…“ → „amos“. Abstände, Fehler-Speicher und Tests gelten wie bei Vokabeln.
-   Jedes Pronomen ist mit jeder Gruppe (-ar, -er, -ir) ein eigener Eintrag. Das Verb wird bei jeder Frage neu ausgelost, damit man die Regel lernt und nicht einzelne Wörter. Es gibt nur diese eine Abfragerichtung. */
+   Jedes Pronomen ist mit jeder Gruppe (-ar, -er, -ir) ein eigener Eintrag. Das Verb wird bei jeder Frage neu ausgelost, damit man die Regel lernt und nicht einzelne Wörter. Aus dem Deutschen wird nicht gefragt.
+   Lückensätze gibt es auch: Dort fehlt das ganze Verb, z. B. „Todas as noites, eu ____ (falar) ao telemóvel com a avó.“ → „falo“. Gezählt wird wieder die Endung. */
 const VERBEN = (typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.verben) || [];
+/* Unregelmäßige Verben kommen nur in Lückensätzen vor. Passt die gesuchte Form nicht zur Regel (eu sou, ele faz, auch eu durmo),
+   wählt man sie aus den Formen des Verbs aus. Passt sie (tu fazes, nós temos), schreibt man sie wie sonst. */
+const VERBEN_UNREGELMAESSIG = (typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.verbenUnregelmaessig) || [];
+const PERSONEN = [['eu'], ['tu'], ['ele', 'ela', 'você'], ['nós'], ['vós'], ['eles', 'elas', 'vocês']]; // Reihenfolge von „praesens“
 /* Pronomen: [deutsch, englisch, Nummer der deutschen Form] */
 const PRONOMEN = {
   eu:['ich', 'I', 0], tu:['du', 'you', 1], ele:['er', 'he', 2], ela:['sie', 'she', 2], 'você':['Sie', 'you', 5],
@@ -89,15 +141,32 @@ const PRONOMEN = {
 };
 const endungVon = v => v.de[0].slice(1); // ohne den Strich
 const zufall = liste => liste[Math.floor(Math.random() * liste.length)];
-function waehleForm(v){ // möglichst nicht zweimal hintereinander dasselbe Verb
+/* Das Verb passend zum Eintrag gebeugt: [Pronomen, Verb] auf Deutsch und Englisch, dazu Stamm und ganze Form auf Portugiesisch */
+function beuge(v, verb){
+  const [de, en, nr] = PRONOMEN[v.pron], stamm = (v.pron === 'eu' && verb.stammEu) || verb.pt.slice(0, -2);
+  const form = verb.praesens ? verb.praesens[PERSONEN.findIndex(p => p.includes(v.pron))] : stamm + endungVon(v);
+  return { stamm, form, unregelmaessig:form !== verb.pt.slice(0, -2) + endungVon(v), de:[de, verb.formen[nr]], en:[en, en === 'I' && verb.en[2] || verb.en[['he', 'she'].includes(en) ? 1 : 0]] };
+}
+/* Alle Präsensformen eines Verbs zum Auswählen, nach dem Alphabet, damit die Reihenfolge nichts verrät */
+const alleFormen = (v, verb) => [...new Set(VOCAB.filter(x => x.gruppe === v.gruppe).map(x => beuge(x, verb).form))].sort((a, b) => a.localeCompare(b, 'pt'));
+function waehleForm(v, festes){ // ohne festes Verb möglichst nicht zweimal hintereinander dasselbe
   const passend = VERBEN.filter(x => x.pt.endsWith(v.gruppe)), andere = passend.filter(x => !S.form || x !== S.form.verb);
-  const verb = zufall(andere.length ? andere : passend), [de, en, nr] = PRONOMEN[v.pron];
-  const stamm = (v.pron === 'eu' && verb.stammEu) || verb.pt.slice(0, -2), form = stamm + endungVon(v), [teilDe, teilEn] = verb.teil || [];
-  const deutsch = `${de} ${verb.formen[nr]}`, englisch = [en, verb.en[['he', 'she'].includes(en) ? 1 : 0], teilEn].filter(Boolean).join(' ');
+  const verb = festes || zufall(andere.length ? andere : passend), { stamm, form, de, en } = beuge(v, verb), [teilDe, teilEn] = verb.teil || [];
+  const deutsch = de.join(' '), englisch = [...en, teilEn].filter(Boolean).join(' ');
+  const sinn = T([deutsch, teilDe].filter(Boolean).join(' '), englisch);
+  if(festes) return { verb, pron:v.pron, stamm, form, sinn }; // im Lückensatz steht schon ein ganzer Satz
   const [ptEnde, deEnde, enEnde] = zufall(verb.ergaenzungen), gross = s => s[0].toUpperCase() + s.slice(1);
-  return { verb, pron:v.pron, stamm, form, sinn:T([deutsch, teilDe].filter(Boolean).join(' '), englisch),
+  return { verb, pron:v.pron, stamm, form, sinn,
     satz:{ anfang:gross(v.pron), ende:ptEnde, de:gross([deutsch, deEnde, teilDe].filter(Boolean).join(' ')) + '.', en:gross(`${englisch} ${enEnde}`) + '.' } };
 }
+/* Lückensätze für die Endungen: aus jedem Satz in „lueckenVerben“ wird für jedes Pronomen ein eigener */
+((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.lueckenVerben) || []).forEach(s => {
+  const verb = [...VERBEN, ...VERBEN_UNREGELMAESSIG].find(x => x.pt === s.verb), setze = (text, [pron, form]) => text.replace('{p}', pron).replace('{v}', form);
+  if(verb) VOCAB.filter(v => v.gruppe && verb.pt.endsWith(v.gruppe)).forEach(v => {
+    const { form, unregelmaessig, de, en } = beuge(v, verb), [vor, nach] = s.pt.replace('{p}', v.pron).split('{v}');
+    (LUECKEN[v.id] = LUECKEN[v.id] || []).push({ verb, unregelmaessig, vor, wort:form, nach, de:setze(s.de, de), en:setze(s.en, en) });
+  });
+});
 /* Richtig ist die Endung allein, auch mit Strich, oder die ganze Form */
 function endungStimmt(answer, v){
   const n = norm(answer).replace(/^[-–…]\s*/, ''), f = S.form;
@@ -138,10 +207,12 @@ const NEU_AB = 5, NEU_BIS = 10, NEU_PRO_FEHLER = 1;
    Das zählt für jede Vokabel einzeln: Von je RICHTUNG_BLOCK Abfragen derselben Vokabel geht genau eine, zufällig ausgeloste,
    vom Deutschen ins Portugiesische, die anderen vom Portugiesischen ins Deutsche.
    Beim allerersten Mal wird eine neue Vokabel immer vom Portugiesischen ins Deutsche abgefragt, das zählt im ersten Block mit. Der Abstand zwischen den Abfragen ist egal.
-   Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), wird immer vom Portugiesischen ins Deutsche gefragt.
+   Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), wird nie aus dem Deutschen gefragt, ebenso bei den Verb-Endungen (Stufe 12 und 13).
+   Ab 4-mal richtig ist zusätzlich eine zufällige der je RICHTUNG_BLOCK Abfragen ein Lückensatz, wenn es für die Vokabel welche gibt.
+   Von 4 Abfragen sind das dann 1 Lückensatz, 1 aus dem Deutschen und 2 aus dem Portugiesischen. In Stufe 12, 13 und 17 sind es 1 Lückensatz und 3 normale Fragen.
    Das gilt beim Lernen und beim Fehlerüben, die Tests haben feste Richtungen (siehe Stufentest) und zählen hier nicht mit. */
 const RICHTUNG_BLOCK = 4;
-const NUR_AUS_PT = new Set(STUFEN.filter(st => st.nurAusPt).flatMap(st => st.vokabeln.map(v => v.id)));
+const NUR_AUS_PT = new Set(STUFEN.flatMap(st => st.vokabeln.filter(v => st.nurAusPt || v.gruppe).map(v => v.id)));
 const SONDERZEICHEN = ['á','â','ã','à','é','ê','í','ó','ô','õ','ú','ç'];
 const STUFEN_PRO_SEITE = 10;  // so viele Stufen zeigt die Übersicht auf einmal
 const SEGMENTE = 15;          // Teile des Rings um jede Stufe
@@ -219,7 +290,8 @@ function fixData(d){
      zuletzt       Nummer der Frage, bei der sie zuletzt dran war
      ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
      richtig, falsch   wie oft insgesamt richtig und falsch
-     ausPt, ausDe  wie oft aus dem Portugiesischen und aus dem Deutschen abgefragt (ohne Tests)
+     ausPt, ausDe, ausLuecke  wie oft aus dem Portugiesischen, aus dem Deutschen und als Lückensatz abgefragt (ohne Tests)
+     lueckeBlock   im wievielten Viererblock der letzte Lückensatz war (0 = noch keiner)
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
 function baueOrdner(d){
@@ -228,11 +300,11 @@ function baueOrdner(d){
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
-    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0 };
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0 };
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
       e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
@@ -539,7 +611,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { form:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
+const S = { form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -785,21 +857,21 @@ function startQuiz(mode){
 /* ---------- Stufentest ----------
    Jede Vokabel der Stufe kommt TEST_RUNDEN-mal in zufälliger Reihenfolge.
    Gold-Test (nur für silberne Stufen): gleiche Regeln, aber GOLD_RUNDEN-mal pro Vokabel.
-   Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test wird die dritte Frage 50/50 ausgelost.
+   Richtung: Jede Vokabel kommt einmal pro Richtung dran, beim Gold-Test ist die dritte Frage ein Lückensatz.
+   Gibt es zu einer Vokabel keine Lückensätze, wird die Richtung der dritten Frage 50/50 ausgelost.
    Welche Richtung zuerst kommt, ist zufällig, aber immer bei der Hälfte der Vokabeln anders herum, also nie bei allen gleich.
    Ab Stufe 11 fragt der Silber-Test zusätzlich die Stufe TEST_DAZU weiter unten ab (11 → 1, 12 → 2 … 21 → 11), jede ihrer Vokabeln einmal von Deutsch nach Portugiesisch.
-   Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), gehen alle Fragen zu ihren Vokabeln vom Portugiesischen ins Deutsche, auch die Extrafragen. Die Stufe weiter unten wird im Silber-Test wie sonst abgefragt.
+   Ausnahme: Steht bei der Stufe nurAusPt (Stufe 17), gehen alle Fragen zu ihren Vokabeln vom Portugiesischen ins Deutsche, auch die Extrafragen. Nur die dritte im Gold-Test ist auch dort ein Lückensatz. Bei den Verb-Endungen (Stufe 12 und 13) ist es genauso. Die Stufe weiter unten wird im Silber-Test wie sonst abgefragt.
    1. Fehler: Die Vokabel kommt TEST_EXTRA-mal zusätzlich dran, wieder einmal pro Richtung.
    2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
 const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
 const TEST_DAZU = 10; // Silber-Test: so viele Stufen weiter unten liegt die zusätzlich abgefragte Stufe
 const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
 const mischen = liste => { const l = [...liste]; for(let i = l.length - 1; i > 0; i--){ const j = rnd(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-/* Richtungen für n Fragen zu einer Vokabel im Test: abwechselnd ab der ersten, eine überzählige letzte wird 50/50 ausgelost */
+/* Richtungen für n Fragen zu einer Vokabel im Test: abwechselnd ab der ersten. Eine überzählige letzte (nur im Gold-Test) ist ein Lückensatz oder wird 50/50 ausgelost */
 function testRichtungen(id, n, erste){
-  if(NUR_AUS_PT.has(id)) return Array(n).fill('pt');
   const zweite = erste === 'de' ? 'pt' : 'de';
-  return Array.from({ length:n }, (_, i) => i === n - 1 && n % 2 ? (Math.random() < 0.5 ? 'de' : 'pt') : i % 2 ? zweite : erste);
+  return Array.from({ length:n }, (_, i) => i === n - 1 && n % 2 && LUECKEN[id] ? 'luecke' : NUR_AUS_PT.has(id) ? 'pt' : i === n - 1 && n % 2 ? (Math.random() < 0.5 ? 'de' : 'pt') : i % 2 ? zweite : erste);
 }
 function startTest(goldLevel){
   const d = data(), gold = goldLevel != null, level = gold ? goldLevel : d.level;
@@ -834,21 +906,29 @@ function applyTest(correct){
   }
   if(testLeft() === 0){ t.over = true; t.passed = true; if(!t.errors) d.ohneFehler[t.gold ? 'gold' : 'silber'] = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
-/* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch.
-   War im laufenden Block noch keine aus dem Deutschen, ist jede der übrigen Abfragen gleich wahrscheinlich, die letzte also sicher */
+/* Richtung der nächsten Frage zu einer Vokabel: 'de' = Deutsch → Portugiesisch, 'pt' = Portugiesisch → Deutsch, 'luecke' = Lückensatz.
+   Was im laufenden Block noch fehlt (einmal aus dem Deutschen, ab 4-mal richtig ein Lückensatz), wird auf die übrigen Abfragen ausgelost.
+   Ist nur noch eine übrig und fehlt beides, geht das Deutsche vor. */
+const abfragen = e => e.ausPt + e.ausDe + e.ausLuecke;
+const blockNr = e => Math.floor(abfragen(e) / RICHTUNG_BLOCK) + 1;
 function waehleRichtung(id){
-  if(NUR_AUS_PT.has(id)) return 'pt';
-  const { status, ausPt, ausDe } = eintrag(data(), id), n = ausPt + ausDe;
-  if(status === 'neu') return 'pt'; // zum ersten Mal
-  if(ausDe > Math.floor(n / RICHTUNG_BLOCK)) return 'pt';
-  return Math.random() < 1 / (RICHTUNG_BLOCK - n % RICHTUNG_BLOCK) ? 'de' : 'pt';
+  const e = eintrag(data(), id);
+  if(e.status === 'neu') return 'pt'; // zum ersten Mal
+  const fehlt = [];
+  if(!NUR_AUS_PT.has(id) && e.ausDe < blockNr(e)) fehlt.push('de');
+  if(lueckeErlaubt(id) && e.lueckeBlock < blockNr(e)) fehlt.push('luecke');
+  return fehlt[rnd(0, RICHTUNG_BLOCK - 1 - abfragen(e) % RICHTUNG_BLOCK)] || 'pt';
 }
 function pickNext(){
   if(TON) TON.cancel(); // ein noch laufender Satz soll nicht in die nächste Frage hineinreden
   if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
   S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
-  if(S.item && S.item.gruppe){ S.richtung = 'pt'; S.form = waehleForm(S.item); }
-  else if(S.item) S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung(S.item.id);
+  if(S.item) S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung(S.item.id);
+  S.luecke = S.item && S.richtung === 'luecke' ? waehleLuecke(S.item) : null;
+  if(S.item && S.item.gruppe){
+    if(!S.luecke) S.richtung = 'pt'; // Endungen gibt es nur in dieser Richtung
+    S.form = waehleForm(S.item, S.luecke && S.luecke.verb);
+  }
   S.checked = false; S.msg=''; S.hinweis=''; S.wahl=''; render();
 }
 /* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „estar“ bei „sein“).
@@ -867,6 +947,7 @@ function evaluatePt(answer){
   return true;
 }
 function evaluate(answers){
+  if(S.luecke) return answers.map(evaluateLuecke);
   if(S.item.gruppe) return answers.map(a => endungStimmt(a, S.item));
   if(S.richtung === 'de') return answers.map(evaluatePt);
   /* „café“ zählt wie „cafe“, Umlaute bleiben Pflicht. Auf Englisch geht ein Verb auch ohne „to“, und das Apostroph der Handy-Tastatur zählt mit */
@@ -884,14 +965,16 @@ function evaluate(answers){
    Bei Deutsch → Portugiesisch muss die Box zum eingetippten Verb passen, denn dort sind beide Verben richtig. */
 const FRAGEN = [...new Set(VOCAB.map(v => v.frage).filter(Boolean))];
 const wahlZiel = v => (v.frage && S.richtung === 'de' && VOCAB.find(x => x.frage && norm(ptOf(x)) === norm((S.answers||[])[0] || ''))) || v;
-const wahlStimmt = v => !v.frage || S.wahl === wahlZiel(v).frage;
+const wahlStimmt = v => !v.frage || !!S.luecke || // im Lückensatz gibt es keine Box
+  S.wahl === wahlZiel(v).frage;
 const FRAGEN_EN = { 'Wer oder was?':'Who or what?', 'Wo oder wie?':'Where or how?' };
 const frageText = f => T(f, FRAGEN_EN[f] || f);
 const mitFrage = (text, v) => v.frage ? `${text} (${esc(frageText(v.frage))})` : text;
 function applyResult(correct){
   const d = data(), id = S.item.id;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
-  if(S.mode !== 'test') e[S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
+  if(S.luecke && S.mode !== 'test') e.lueckeBlock = blockNr(e);
+  if(S.mode !== 'test') e[S.luecke ? 'ausLuecke' : S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
   if(learn){
     d.frage++; // nur beim normalen Lernen läuft der Fragen-Zähler weiter
     if(e.status === 'neu') d.letzteNeu = d.frage;
@@ -1553,23 +1636,28 @@ function viewQuiz(){
   const wahl = v.frage ? `<select class="wahl${S.checked ? (wahlStimmt(v) ? ' ok' : ' bad') : ''}" id="wahl" aria-label="${FRAGEN.map(f => esc(frageText(f))).join(T(' oder ', ' or '))}" ${S.checked?'disabled':''}><option value="">${T('Wähle …', 'Choose …')}</option>${FRAGEN.map(f => `<option value="${esc(f)}" ${S.wahl === f ? 'selected' : ''}>${esc(frageText(f))}</option>`).join('')}</select>` : '';
   const f = v.gruppe ? S.form : null;
   const luecke = f && `<div class="luecke"><span lang="pt">${esc(f.pron)} <b>${esc(f.stamm)}</b></span><input class="bar" id="a0" data-i="0" lang="pt" placeholder="${T('Endung', 'Ending')}" aria-label="${T('Endung', 'Ending')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[0]||'')}"></div>`;
+  const s = S.luecke, auswahl = s && wahlWoerter(v, s), antwort = (S.answers||[])[0] || '', fehlt = T('Fehlendes Wort', 'Missing word');
+  const lueckenFeld = auswahl
+    ? `<select class="bar" id="a0" data-i="0" lang="pt" aria-label="${fehlt}" ${S.checked?'disabled':''}><option value="">${T('Wähle …', 'Choose …')}</option>${auswahl.map(w => `<option ${w === antwort ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`
+    : `<input class="bar" id="a0" data-i="0" lang="pt" aria-label="${fehlt}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc(antwort)}">`;
+  const lueckenText = s && `<p class="lueckensatz" lang="pt">${satzPt({ pt:s.vor })}${lueckenFeld}${s.verb ? ` <span class="muted">(${esc(s.verb.pt)}${s.unregelmaessig ? T(', unregelmäßig', ', irregular') : ''})</span>` : ''}${satzPt({ pt:s.nach })}</p>`;
   let result = '';
   if(S.checked){
     result = S.correct
       ? `<div class="result ok">${T('Richtig!', 'Correct!')}${f ? `<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : ''}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
-      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : mitFrage(ausDe ? esc(anzeigePt(wahlZiel(v))) + gen(v) : esc(anzeigeDe(v)), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
+      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(s ? f.form : v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : s ? esc(ptOf(v)) : mitFrage(ausDe ? esc(anzeigePt(wahlZiel(v))) + gen(v) : esc(anzeigeDe(v)), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
   }
   // Aus dem Deutschen gibt es den Lautsprecher erst nach dem Prüfen, vorher würde er die Lösung verraten
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
-    ${f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
-    <div class="bars" id="bars">${f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
-    ${ausDe && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
+    ${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
+    <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
+    ${(ausDe || (s && !auswahl && !f)) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
     ${S.checked ? neuePasteisFeld(S.neuePasteis) : ''}
-    ${!S.checked ? '' : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
+    ${!S.checked || (s && S.mode === 'test') ? '' : s ? `<div class="satz"><div class="mitlaut"><p class="satzpt" lang="pt">${lueckeGanz(s, v)}</p>${lautKnopf(lueckeGanz(s))}</div><p class="muted">${esc(T(s.de, s.en))}</p></div>` : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}
     <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? neuText(left) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
   </div>`;
@@ -1608,7 +1696,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>${T('Nicht bestanden', 'Not passed')}</h2><p class="muted">${T(`Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.`, `You made two mistakes, so the ${t.gold ? 'gold test' : 'test'} for ${name} is over.`)}</p></div>
-    <div class="result bad mitlaut"><div>${v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${laut(wahlZiel(v))}</div>
+    <div class="result bad mitlaut"><div>${S.luecke ? lueckeGanz(S.luecke, v) : v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${S.luecke ? lautKnopf(lueckeGanz(S.luecke)) : laut(wahlZiel(v))}</div>
     ${neuePasteisFeld(S.neuePasteis)}
     <p class="muted">${t.gold ? T(`${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.`, `${name} stays silver. It is best to practise the words in the mistake list first and then try again.`) : testReady(data()) ? T('Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.', 'It is best to practise the words in the mistake list first and then restart the test.') : T(`Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`, `Practise the words in the mistake list. Once the ring around ${name} is full again, you can restart the test.`)}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">${T('Fehler jetzt üben', 'Practise mistakes now')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
@@ -1784,7 +1872,7 @@ function doCheck(){
   S.flags = evaluate(S.answers);
   S.correct = S.flags.every(Boolean) && wahlStimmt(v);
   if(S.flags.every(Boolean) && !S.correct) S.hinweis = S.wahl ? T('Die Übersetzung stimmt, nur die Auswahl rechts nicht.', 'The translation is right, only the choice on the right is not.') : T('Die Übersetzung stimmt, aber du hast rechts nichts ausgewählt.', 'The translation is right, but you did not choose anything on the right.');
-  S.satz = S.mode === 'test' ? null : waehleSatz(wahlZiel(v)); // im Test keine Sätze, sie würden Lösungen für andere Fragen verraten
+  S.satz = S.mode === 'test' || S.luecke ? null : waehleSatz(wahlZiel(v)); // im Test keine Sätze, sie würden Lösungen für andere Fragen verraten
   applyResult(S.correct);
   if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
   S.checked = true; render();
@@ -1858,7 +1946,8 @@ $app.addEventListener('click', e => {
 /* Sonderzeichen-Tasten und Lautsprecher nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
 $app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut]')) e.preventDefault(); });
 $app.addEventListener('keydown', e => {
-  if(e.target.id === 'wahl' && e.key === 'Enter' && e.target.value && !S.checked){ // Enter in der geschlossenen Box prüft
+  if(e.target.tagName === 'SELECT' && e.key === 'Enter' && S.view === 'quiz'){ // Enter in der geschlossenen Box prüft
+    if(!e.target.value || S.checked) return;
     let offen = false; try{ offen = e.target.matches(':open'); }catch(err){ /* älterer Browser */ }
     if(!offen){ e.preventDefault(); doCheck(); }
     return;
