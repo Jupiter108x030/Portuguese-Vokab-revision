@@ -167,6 +167,64 @@ function waehleForm(v, festes){ // ohne festes Verb möglichst nicht zweimal hin
     (LUECKEN[v.id] = LUECKEN[v.id] || []).push({ verb, unregelmaessig, vor, wort:form, nach, de:setze(s.de, de), en:setze(s.en, en) });
   });
 });
+/* ---------- WÖRTERHILFE (Liste „woerterhilfe“ in vokabeln.js) ----------
+   In Lückensätzen bis Stufe HILFE_BIS sind Wörter, die noch nicht dran waren, gepunktet unterstrichen. Antippen zeigt die Übersetzung.
+   Dran waren: alle Vokabeln bis zur Stufe des Satzes oder bis zur eigenen Stufe, wenn man schon weiter ist, auch in der Mehrzahl,
+   dazu die Präsensformen der regelmäßigen Verben ab Stufe 12 und 13. */
+const HILFE_BIS = 14;
+const HILFE = new Map(); // Wort oder Ausdruck → Einträge, die mit „nur“ zuerst
+((typeof VOCAB_DATA !== 'undefined' && VOCAB_DATA.woerterhilfe) || []).forEach(h => {
+  const liste = HILFE.get(h.pt) || []; HILFE.set(h.pt, h.nur ? [h, ...liste] : [...liste, h]);
+});
+const HILFE_RE = new RegExp('(?:' + [...HILFE.keys(), ...VOCAB.filter(v => !v.gruppe).map(v => v.pt)].sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}-])|[\\p{L}-]+', 'giu');
+const stufeVon = v => STUFEN.findIndex(st => st.vokabeln.some(x => x.id === v.id)); // ab 0 gezählt
+function bekannteWoerter(stufe){
+  const w = new Set();
+  STUFEN.slice(0, stufe + 1).flatMap(st => st.vokabeln).forEach(v => {
+    if(v.gruppe) VERBEN.filter(x => x.pt.endsWith(v.gruppe)).forEach(x => w.add(beuge(v, x).form));
+    else [v.pt, ...(v.g && !v.p ? [v.pt + 's', v.pt + 'es'] : [])].forEach(x => w.add(x.toLowerCase()));
+  });
+  return w;
+}
+/* Übersetzung eines Wortes aus dem Satz oder '' (schon dran gewesen oder ein Name) */
+function hilfeZu(wort, satz, bekannt, v){
+  const w = wort.toLowerCase(), liste = HILFE.get(w) || [], genau = liste.find(h => h.nur && satz.includes(h.nur));
+  const text = h => h.form && v.p ? T(`Form von „${h.form[0]}“`, `form of “${h.form[1]}”`) : T(h.de, h.en);
+  if(genau) return text(genau);
+  if(bekannt.has(w)) return '';
+  const h = liste.find(x => !x.nur), x = !h && VOCAB.find(y => !y.gruppe && y.pt.toLowerCase() === w);
+  return h ? text(h) : x ? anzeigeDe(x) : '';
+}
+/* Text vor und nach der Lücke, neue Wörter zum Antippen */
+function lueckenTeile(s, v){
+  const stufe = stufeVon(v);
+  if(stufe >= HILFE_BIS) return [s.vor, s.nach].map(pt => satzPt({ pt }));
+  const bekannt = bekannteWoerter(Math.max(stufe, data().level)), satz = `${s.vor}[${s.wort}]${s.nach}`;
+  return [s.vor, s.nach].map(text => {
+    let html = '', ab = 0;
+    for(const m of text.matchAll(HILFE_RE)){
+      const hilfe = hilfeZu(m[0], satz, bekannt, v);
+      html += esc(text.slice(ab, m.index)) + (hilfe ? `<span class="hilfe" role="button" tabindex="0" data-act="hilfe" data-text="${esc(hilfe)}">${esc(m[0])}</span>` : satzPt({ pt:m[0] }));
+      ab = m.index + m[0].length;
+    }
+    return html + esc(text.slice(ab));
+  });
+}
+/* Kleine Blase mit der Übersetzung über dem Wort. Ohne render(), damit die angefangene Antwort stehen bleibt */
+function hilfeWeg(){
+  document.querySelectorAll('.hilfeblase').forEach(b => b.remove());
+  document.querySelectorAll('.hilfe[aria-expanded]').forEach(w => w.removeAttribute('aria-expanded'));
+}
+function zeigeHilfe(wort){
+  const offen = wort.hasAttribute('aria-expanded');
+  hilfeWeg(); if(offen) return;
+  const satz = wort.closest('.lueckensatz'), blase = document.createElement('span');
+  blase.className = 'hilfeblase'; blase.lang = SPRACHE; blase.setAttribute('role', 'status'); blase.textContent = wort.dataset.text;
+  satz.append(blase); wort.setAttribute('aria-expanded', 'true');
+  const w = wort.getClientRects()[0], r = satz.getBoundingClientRect();
+  blase.style.left = Math.max(0, Math.min(r.width - blase.offsetWidth, w.left - r.left + w.width / 2 - blase.offsetWidth / 2)) + 'px';
+  blase.style.top = w.top - r.top - blase.offsetHeight - 4 + 'px';
+}
 /* Richtig ist die Endung allein, auch mit Strich, oder die ganze Form */
 function endungStimmt(answer, v){
   const n = norm(answer).replace(/^[-–…]\s*/, ''), f = S.form;
@@ -1174,7 +1232,7 @@ document.addEventListener('pointerover', e => {
   $info.style.top = (unten ? r.bottom + 9 : r.top - h - 9) + scrollY + 'px';
 });
 document.documentElement.addEventListener('mouseleave', infoWeg);
-document.addEventListener('keydown', e => { if(e.key === 'Escape') infoWeg(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ infoWeg(); hilfeWeg(); } });
 /* ---------- Seiten der Übersicht ----------
    Seite 0 = Stufe 1–10, Seite 1 = Stufe 11–20, Seite 2 = Stufe 21–30. Die nächste Seite ist offen, sobald die letzte Stufe der Seite davor erreicht ist (Stufe 10, Stufe 20)
    und ihre erste Stufe bezahlt ist (STUFEN_PREIS). Fehlt nur das Bezahlen, steht dort ein Pfeil mit Schloss und Preis (kaufSeite). */
@@ -1640,7 +1698,8 @@ function viewQuiz(){
   const lueckenFeld = auswahl
     ? `<select class="bar" id="a0" data-i="0" lang="pt" aria-label="${fehlt}" ${S.checked?'disabled':''}><option value="">${T('Wähle …', 'Choose …')}</option>${auswahl.map(w => `<option ${w === antwort ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`
     : `<input class="bar" id="a0" data-i="0" lang="pt" aria-label="${fehlt}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc(antwort)}">`;
-  const lueckenText = s && `<p class="lueckensatz" lang="pt">${satzPt({ pt:s.vor })}${lueckenFeld}${s.verb ? ` <span class="muted">(${esc(s.verb.pt)}${s.unregelmaessig ? T(', unregelmäßig', ', irregular') : ''})</span>` : ''}${satzPt({ pt:s.nach })}</p>`;
+  const [vor, nach] = s ? lueckenTeile(s, v) : [], mitHilfe = s && (vor + nach).includes('class="hilfe"');
+  const lueckenText = s && `<p class="lueckensatz" lang="pt">${vor}${lueckenFeld}${s.verb ? ` <span class="muted">(${esc(s.verb.pt)}${s.unregelmaessig ? T(', unregelmäßig', ', irregular') : ''})</span>` : ''}${nach}</p>`;
   let result = '';
   if(S.checked){
     result = S.correct
@@ -1652,7 +1711,7 @@ function viewQuiz(){
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
-    ${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
+    ${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}${mitHilfe && !S.checked ? ' ' + T('Tippe auf gepunktete Wörter, um die Übersetzung zu sehen.', 'Tap a dotted word to see its translation.') : ''}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${(ausDe || (s && !auswahl && !f)) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
@@ -1938,14 +1997,17 @@ $app.addEventListener('click', e => {
   else if(act==='test') startTest();
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
   else if(act==='progress'){ S.view='progress'; render(); }
+  else if(act==='hilfe') zeigeHilfe(t);
   else if(act==='zeichen'){ const f = document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
   else if(act==='laut') vorlesen(t.dataset.text, t);
   else if(act==='check') doCheck();
   else if(act==='next'){ S.answers=[]; pickNext(); }
 });
-/* Sonderzeichen-Tasten und Lautsprecher nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
-$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut]')) e.preventDefault(); });
+/* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
+$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut],[data-act=hilfe]')) e.preventDefault(); });
+document.addEventListener('click', e => { if(!e.target.closest('.hilfe')) hilfeWeg(); });
 $app.addEventListener('keydown', e => {
+  if(e.target.classList.contains('hilfe') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); zeigeHilfe(e.target); return; }
   if(e.target.tagName === 'SELECT' && e.key === 'Enter' && S.view === 'quiz'){ // Enter in der geschlossenen Box prüft
     if(!e.target.value || S.checked) return;
     let offen = false; try{ offen = e.target.matches(':open'); }catch(err){ /* älterer Browser */ }
