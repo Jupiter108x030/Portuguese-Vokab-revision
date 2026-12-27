@@ -196,10 +196,10 @@ function hilfeZu(wort, satz, bekannt, v){
   return h ? text(h) : x ? anzeigeDe(x) : '';
 }
 /* Text vor und nach der Lücke, neue Wörter zum Antippen */
-function lueckenTeile(s, v){
+function lueckenTeile(s, v, level = data().level){
   const stufe = stufeVon(v);
   if(stufe >= HILFE_BIS) return [s.vor, s.nach].map(pt => satzPt({ pt }));
-  const bekannt = bekannteWoerter(Math.max(stufe, data().level)), satz = `${s.vor}[${s.wort}]${s.nach}`;
+  const bekannt = bekannteWoerter(Math.max(stufe, level)), satz = `${s.vor}[${s.wort}]${s.nach}`;
   return [s.vor, s.nach].map(text => {
     let html = '', ab = 0;
     for(const m of text.matchAll(HILFE_RE)){
@@ -1808,19 +1808,26 @@ function render(){
    ansicht = Seite, auf der der Schritt spielt; ziel = die hellen Elemente (keine Angabe = alles grau, Kasten in der Mitte).
    tippen = es gibt kein „Weiter“, man muss selbst auf den hellen Knopf tippen. Schritte, deren Ziel es gerade nicht gibt, fallen weg.
    „Überspringen“ beendet das ganze Tutorial (Jupiters Wunsch).
-   stufenbild = kleine Stufe neben der Überschrift, silber oder gold. */
+   stufenbild = kleine Stufe neben der Überschrift, silber oder gold.
+   luecke = Lückensatz als Beispiel im Kasten, seine gepunkteten Wörter kann man antippen. */
 const feldMit = wahl => { const el = $app.querySelector(wahl); return el ? [el.closest('.field')] : []; };
 const alle = wahl => [...$app.querySelectorAll(wahl)];
 /* Die Stufe, bei der man gerade ist. Wartet die nächste noch auf ihren Kauf, die letzte geschaffte */
 const eigeneStufe = () => { const da = alle('.node.aktuell'); return da.length ? da.slice(0, 1) : alle('.node[data-act=learnlevel]').sort((a, b) => a.dataset.level - b.dataset.level).slice(-1); };
+/* Beispiel für den Lückensatz: ein echter Satz zu „casa“ aus Stufe 1, immer so wie am Anfang (Level 0), damit auch beim zweiten Ansehen neue Wörter darin sind */
+function tutLuecke(){
+  const v = STUFEN[0].vokabeln.find(x => x.pt === 'casa'), s = LUECKEN[v.id].find(x => x.vor === 'Vocês compram uma ') || LUECKEN[v.id][0], [vor, nach] = lueckenTeile(s, v, 0);
+  return `<p class="lueckensatz tutsatz" lang="pt">${vor}<span class="tutfeld" role="img" aria-label="${T('Lücke', 'Gap')}"></span>${nach}</p><p class="small muted">${T(`In die Lücke gehört hier „${s.wort}“ (${anzeigeDe(v)}).`, `The missing word here is “${s.wort}” (${anzeigeDe(v)}).`)}</p>`;
+}
 const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
   { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
   { ansicht:'home', titel:['Hilfen beim Lernen', 'Help while you learn'], text:['Der Lautsprecher liest dir die portugiesischen Wörter vor. Nach jeder Antwort siehst du außerdem einen Beispielsatz mit Übersetzung.', 'The speaker button reads the Portuguese words out loud. After each answer you also see an example sentence with its translation.'] },
+  { ansicht:'home', luecke:true, titel:['Lückensätze', 'Gap sentences'], text:[`Kannst du eine Vokabel schon gut, fehlt sie manchmal in einem portugiesischen Satz und du setzt sie ein. Bis Stufe ${HILFE_BIS} sind Wörter, die du noch nicht hattest, gepunktet unterstrichen. Probier es aus: Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.`, `Once you know a word well, it is sometimes missing from a Portuguese sentence and you fill it in. Up to level ${HILFE_BIS}, words you have not had yet have a dotted underline. Try it: tap a dotted word to see its translation.`] },
   { ansicht:'home', ziel:() => alle('[data-act=progress]'), titel:['Alle Vokabeln ansehen', 'See all words'], text:['Tippst du später hier drauf, siehst du alle Vokabeln: welche du schon gelernt hast und welche noch fehlen.', 'Tap here later to see all words: which ones you have learned and which are still missing.'] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, titel:['Deine Stufe', 'Your level'], text:['Der Ring füllt sich mit jeder Vokabel, die du kannst. Ist er voll, erscheint auf der Übersicht ein Knopf für den Silber-Test.', 'The ring fills up with every word you know. Once it is full, a button for the silver test appears on the overview.'] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Der Silber-Test', 'The silver test'], text:[`Jede Vokabel der Stufe kommt ${TEST_RUNDEN}× dran. Ein Fehler ist erlaubt, beim ${TEST_MAX_FEHLER}. ist der Test vorbei, du kannst ihn aber wiederholen. Bestehst du, wird die Stufe silber, du bekommst ${pastelText(PASTEL_SILBER)} und kannst zur nächsten Stufe.`, `Each word of the level comes up ${TEST_RUNDEN}×. One mistake is allowed, a second one ends the test, but you can try again. If you pass, the level turns silver, you get ${pastelText(PASTEL_SILBER)} and can move on to the next level.`] },
-  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Der Gold-Test', 'The gold test'], text:[`Er geht erst ${GOLD_WARTEZEIT / 3600000} Stunden nach dem Silber-Test. So zeigst du, dass du dir die Vokabeln wirklich gemerkt hast. Jede kommt ${GOLD_RUNDEN}× dran, und wieder ist nur ein Fehler erlaubt. Zum Starten tippst du auf die silberne Stufe.`, `It opens ${GOLD_WARTEZEIT / 3600000} hours after the silver test. This way you show that you really remember the words. Each one comes up ${GOLD_RUNDEN}×, and again only one mistake is allowed. Tap the silver level to start it.`] },
+  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Der Gold-Test', 'The gold test'], text:[`Er geht erst ${GOLD_WARTEZEIT / 3600000} Stunden nach dem Silber-Test. So zeigst du, dass du dir die Vokabeln wirklich gemerkt hast. Jede kommt ${GOLD_RUNDEN}× dran, einmal davon in einem Lückensatz, und wieder ist nur ein Fehler erlaubt. Zum Starten tippst du auf die silberne Stufe.`, `It opens ${GOLD_WARTEZEIT / 3600000} hours after the silver test. This way you show that you really remember the words. Each one comes up ${GOLD_RUNDEN}×, one of them in a gap sentence, and again only one mistake is allowed. Tap the silver level to start it.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Das Besondere an Gold', 'What makes gold special'], text:[`Bei Gold-Stufen siehst du in der Vokabelliste und im Fehler-Speicher auch die Übersetzungen. Du bekommst ${pastelText(PASTEL_GOLD)}, und für höhere Ränge brauchst du Gold-Stufen.`, `For gold levels, the word list and the mistake list also show the translations. You get ${pastelText(PASTEL_GOLD)}, and you need gold levels to reach higher ranks.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
@@ -1864,7 +1871,7 @@ function zeigeSchritt(nr, richtung){
   const letzter = nr === TUTORIAL.length - 1;
   const kasten = $tut.querySelector('.tutkasten'), loch = $tut.querySelector('.tutloch');
   kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="ende">${T('Überspringen', 'Skip')}</button>`}</div>
-    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>
+    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>${s.luecke ? tutLuecke() : ''}
     <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
   loch.disabled = !s.tippen; // nur bei „Konto“ reagiert der helle Teil, sonst passiert nur bei den Knöpfen im Kasten etwas (Jupiters Wunsch)
   loch.setAttribute('aria-label', T('Konto öffnen', 'Open account')); loch.ariaHidden = String(!s.tippen);
@@ -1911,7 +1918,11 @@ function richteTutorial(scrollen){
     scrollTo({ top:frei >= 0 ? von - frei / 2 : drueber ? von - 12 : bis + 12 - sicht, behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   }
 }
+$tut.addEventListener('keydown', e => {
+  if(e.target.classList.contains('hilfe') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); zeigeHilfe(e.target); }
+});
 $tut.addEventListener('click', e => {
+  const wort = e.target.closest('.hilfe'); if(wort) return zeigeHilfe(wort);
   const b = e.target.closest('[data-tut]'); if(!b || !tut) return;
   const was = b.dataset.tut, letzter = tut.nr === TUTORIAL.length - 1;
   if(was === 'ende') beendeTutorial(false);
