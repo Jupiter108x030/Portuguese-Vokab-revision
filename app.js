@@ -460,7 +460,7 @@ const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5;
 const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { seide:20, saturn:25, lissabon:75, azulejo:150 };
 /* Diese Stufen kosten einmal Pastéis, zusätzlich zum Test der Stufe davor. index zählt ab 0 (10 = Stufe 11).
    Ist es die erste Stufe einer Seite der Übersicht, kommt man ohne Bezahlen auch nicht auf diese Seite */
-const STUFEN_PREIS = { stufe11:{ index:10, preis:15 }, stufe15:{ index:14, preis:20 }, stufe21:{ index:20, preis:15 } };
+const STUFEN_PREIS = { stufe11:{ index:10, preis:15 }, stufe15:{ index:14, preis:20 }, stufe21:{ index:20, preis:25 } };
 /* Dieser Rang kostet zum Schluss einmal Pastéis. Bezahlen kann man unter „Konto“, wenn alle anderen Bedingungen geschafft sind (siehe RÄNGE) */
 const RANG_PREIS = { lisboeta:250 };
 const stufenWare = i => Object.keys(STUFEN_PREIS).find(w => STUFEN_PREIS[w].index === i);
