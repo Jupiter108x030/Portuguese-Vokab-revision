@@ -48,7 +48,7 @@ const woerter = v => uebersetzungen(v).map(w => w[0]);
 /* In Frage und Lösung stehen Nomen groß („Pente“, „Kamm“), alles andere bleibt klein. Nomen = hat ein Geschlecht (g), ist aber kein Pronomen (p) und nicht keinNomen.
    In GROSS stehen Übersetzungen, bei denen nicht einfach der erste Buchstabe groß wird. */
 const GROSS = { 'guten morgen':'guten Morgen', 'guten tag':'guten Tag', 'guten nachmittag':'guten Nachmittag', 'gute nacht':'gute Nacht', 'guten abend':'guten Abend',
-  'auf wiedersehen':'auf Wiedersehen', 'entschuldigung':'Entschuldigung', 'bemaltes bild':'bemaltes Bild', 'hno-arzt':'HNO-Arzt', 'ent doctor':'ENT doctor' };
+  'auf wiedersehen':'auf Wiedersehen', 'entschuldigung':'Entschuldigung', 'bemaltes bild':'bemaltes Bild', 'hno-arzt':'HNO-Arzt', 'u-bahn':'U-Bahn', 'ent doctor':'ENT doctor' };
 const istNomen = v => !!v.g && !v.p && !v.keinNomen;
 const gross = (wort, v) => istNomen(v) ? wort[0].toUpperCase() + wort.slice(1) : wort;
 const anzeigeDe = v => woerter(v).map(w => GROSS[w] || gross(w, v)).join(', ');
