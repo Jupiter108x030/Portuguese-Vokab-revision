@@ -1,5 +1,7 @@
 // Nur Vokabeln und Beispielsätze (ganz unten): 30 Stufen mit je genau 15 Vokabeln, alle sind gefüllt. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
+// w = weibliche Form, nur bei Eigenschaftswörtern mit zwei Formen (z. B. vermelho, vermelha). Angezeigt werden beide mit „m/f“, beim Tippen reicht eine.
+//     In Beispiel- und Lückensätzen steht die männliche Form (pt).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // keinNomen = hat zwar ein Geschlecht, ist aber hier ein Gruß und kein Nomen (nur „adeus“). Nomen stehen in Frage und Lösung groß, auch wenn sie hier klein geschrieben sind.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -425,19 +427,19 @@ const VOCAB_DATA = {
     ] },
     { name: "Stufe 25", vokabeln: [
       { id: 2501, pt: "cor",                de: ["farbe"], en: ["colour|color"], g: "f" },
-      { id: 2502, pt: "vermelho",           de: ["rot"], en: ["red"] },
+      { id: 2502, pt: "vermelho",           de: ["rot"], en: ["red"], w: "vermelha" },
       { id: 2503, pt: "azul",               de: ["blau"], en: ["blue"] },
       { id: 2504, pt: "verde",              de: ["grün"], en: ["green"] },
-      { id: 2505, pt: "amarelo",            de: ["gelb"], en: ["yellow"] },
-      { id: 2506, pt: "preto",              de: ["schwarz"], en: ["black"] },
-      { id: 2507, pt: "branco",             de: ["weiß"], en: ["white"] },
-      { id: 2508, pt: "cinzento",           de: ["grau"], en: ["grey|gray"] },
-      { id: 2509, pt: "castanho",           de: ["braun"], en: ["brown"] },
+      { id: 2505, pt: "amarelo",            de: ["gelb"], en: ["yellow"], w: "amarela" },
+      { id: 2506, pt: "preto",              de: ["schwarz"], en: ["black"], w: "preta" },
+      { id: 2507, pt: "branco",             de: ["weiß"], en: ["white"], w: "branca" },
+      { id: 2508, pt: "cinzento",           de: ["grau"], en: ["grey|gray"], w: "cinzenta" },
+      { id: 2509, pt: "castanho",           de: ["braun"], en: ["brown"], w: "castanha" },
       { id: 2510, pt: "laranja",            de: ["orange|orangefarben"], en: ["orange"] },
       { id: 2511, pt: "cor-de-rosa",        de: ["rosa|pink"], en: ["pink"] },
-      { id: 2512, pt: "roxo",               de: ["lila|violett"], en: ["purple|violet"] },
-      { id: 2513, pt: "redondo",            de: ["rund"], en: ["round"] },
-      { id: 2514, pt: "quadrado",           de: ["quadratisch|eckig|viereckig|quadrat"], en: ["square"] },
+      { id: 2512, pt: "roxo",               de: ["lila|violett"], en: ["purple|violet"], w: "roxa" },
+      { id: 2513, pt: "redondo",            de: ["rund"], en: ["round"], w: "redonda" },
+      { id: 2514, pt: "quadrado",           de: ["quadratisch|eckig|viereckig|quadrat"], en: ["square"], w: "quadrada" },
       { id: 2515, pt: "triângulo",          de: ["dreieck"], en: ["triangle"], g: "m" }
     ] },
     { name: "Stufe 26", vokabeln: [
@@ -493,31 +495,31 @@ const VOCAB_DATA = {
     ] },
     { name: "Stufe 29", vokabeln: [
       { id: 2901, pt: "grande",             de: ["groß"], en: ["big|large"] },
-      { id: 2902, pt: "pequeno",            de: ["klein"], en: ["small|little"] },
-      { id: 2903, pt: "novo",               de: ["neu|jung"], en: ["new|young"] },
-      { id: 2904, pt: "velho",              de: ["alt"], en: ["old"] },
-      { id: 2905, pt: "caro",               de: ["teuer"], en: ["expensive"] },
-      { id: 2906, pt: "barato",             de: ["billig|günstig"], en: ["cheap|inexpensive"] },
-      { id: 2907, pt: "bonito",             de: ["schön|hübsch"], en: ["beautiful|pretty|handsome|nice"] },
-      { id: 2908, pt: "feio",               de: ["hässlich"], en: ["ugly"] },
-      { id: 2909, pt: "rápido",             de: ["schnell"], en: ["fast|quick"] },
-      { id: 2910, pt: "lento",              de: ["langsam"], en: ["slow"] },
+      { id: 2902, pt: "pequeno",            de: ["klein"], en: ["small|little"], w: "pequena" },
+      { id: 2903, pt: "novo",               de: ["neu|jung"], en: ["new|young"], w: "nova" },
+      { id: 2904, pt: "velho",              de: ["alt"], en: ["old"], w: "velha" },
+      { id: 2905, pt: "caro",               de: ["teuer"], en: ["expensive"], w: "cara" },
+      { id: 2906, pt: "barato",             de: ["billig|günstig"], en: ["cheap|inexpensive"], w: "barata" },
+      { id: 2907, pt: "bonito",             de: ["schön|hübsch"], en: ["beautiful|pretty|handsome|nice"], w: "bonita" },
+      { id: 2908, pt: "feio",               de: ["hässlich"], en: ["ugly"], w: "feia" },
+      { id: 2909, pt: "rápido",             de: ["schnell"], en: ["fast|quick"], w: "rápida" },
+      { id: 2910, pt: "lento",              de: ["langsam"], en: ["slow"], w: "lenta" },
       { id: 2911, pt: "quente",             de: ["heiß|warm"], en: ["hot|warm"] },
-      { id: 2912, pt: "frio",               de: ["kalt"], en: ["cold"] },
+      { id: 2912, pt: "frio",               de: ["kalt"], en: ["cold"], w: "fria" },
       { id: 2913, pt: "fácil",              de: ["einfach|leicht"], en: ["easy|simple"] },
       { id: 2914, pt: "difícil",            de: ["schwierig|schwer"], en: ["difficult|hard"] },
-      { id: 2915, pt: "bom",                de: ["gut"], en: ["good"] }
+      { id: 2915, pt: "bom",                de: ["gut"], en: ["good"], w: "boa" }
     ] },
     { name: "Stufe 30", vokabeln: [
       { id: 3001, pt: "feliz",              de: ["glücklich|froh"], en: ["happy"] },
       { id: 3002, pt: "triste",             de: ["traurig"], en: ["sad"] },
-      { id: 3003, pt: "cansado",            de: ["müde"], en: ["tired"] },
-      { id: 3004, pt: "zangado",            de: ["wütend|böse|verärgert|sauer"], en: ["angry|mad"] },
-      { id: 3005, pt: "nervoso",            de: ["nervös|aufgeregt"], en: ["nervous"] },
-      { id: 3006, pt: "preocupado",         de: ["besorgt|beunruhigt"], en: ["worried|concerned"] },
-      { id: 3007, pt: "orgulhoso",          de: ["stolz"], en: ["proud"] },
-      { id: 3008, pt: "surpreendido",       de: ["überrascht"], en: ["surprised"] },
-      { id: 3009, pt: "apaixonado",         de: ["verliebt"], en: ["in love"] },
+      { id: 3003, pt: "cansado",            de: ["müde"], en: ["tired"], w: "cansada" },
+      { id: 3004, pt: "zangado",            de: ["wütend|böse|verärgert|sauer"], en: ["angry|mad"], w: "zangada" },
+      { id: 3005, pt: "nervoso",            de: ["nervös|aufgeregt"], en: ["nervous"], w: "nervosa" },
+      { id: 3006, pt: "preocupado",         de: ["besorgt|beunruhigt"], en: ["worried|concerned"], w: "preocupada" },
+      { id: 3007, pt: "orgulhoso",          de: ["stolz"], en: ["proud"], w: "orgulhosa" },
+      { id: 3008, pt: "surpreendido",       de: ["überrascht"], en: ["surprised"], w: "surpreendida" },
+      { id: 3009, pt: "apaixonado",         de: ["verliebt"], en: ["in love"], w: "apaixonada" },
       { id: 3010, pt: "medo",               de: ["angst"], en: ["fear"], g: "m" },
       { id: 3011, pt: "alegria",            de: ["freude"], en: ["joy|happiness"], g: "f" },
       { id: 3012, pt: "amor",               de: ["liebe"], en: ["love"], g: "m" },
