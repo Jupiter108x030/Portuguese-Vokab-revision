@@ -2,6 +2,7 @@
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // w = weibliche Form, nur bei Eigenschaftswörtern mit zwei Formen (z. B. vermelho, vermelha). Angezeigt werden beide mit „m/f“, beim Tippen reicht eine.
 //     In Beispiel- und Lückensätzen steht die männliche Form (pt).
+// auchPt = anderes portugiesisches Wort (männliche, weibliche Form), das beim Tippen auch zählt, aber nicht abgefragt wird (nur „encarnado“ bei „vermelho“).
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // keinNomen = hat zwar ein Geschlecht, ist aber hier ein Gruß und kein Nomen (nur „adeus“). Nomen stehen in Frage und Lösung groß, auch wenn sie hier klein geschrieben sind.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
@@ -427,7 +428,7 @@ const VOCAB_DATA = {
     ] },
     { name: "Stufe 25", vokabeln: [
       { id: 2501, pt: "cor",                de: ["farbe"], en: ["colour|color"], g: "f" },
-      { id: 2502, pt: "vermelho",           de: ["rot"], en: ["red"], w: "vermelha" },
+      { id: 2502, pt: "vermelho",           de: ["rot"], en: ["red"], w: "vermelha", auchPt: ["encarnado", "encarnada"] },
       { id: 2503, pt: "azul",               de: ["blau"], en: ["blue"] },
       { id: 2504, pt: "verde",              de: ["grün"], en: ["green"] },
       { id: 2505, pt: "amarelo",            de: ["gelb"], en: ["yellow"], w: "amarela" },

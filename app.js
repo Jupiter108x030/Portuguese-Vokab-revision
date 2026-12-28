@@ -116,9 +116,10 @@ function evaluateLuecke(answer){
   const v = S.item, n = norm(answer), auch = (S.luecke.auch || []).map(w => VOCAB.find(x => x.pt === w)).filter(Boolean);
   if(!n) return false;
   if(v.gruppe) return [S.form.form, `${S.form.pron} ${S.form.form}`].includes(n); // Verb in der passenden Form, auch mit Pronomen davor
+  if(v.auchPt && n === v.auchPt[0]){ S.hinweis = auchPtHinweis(v, n); return true; }
   const moeglich = [v, ...auch], treffer = moeglich.find(x => norm(ptOf(x)) === n);
   if(!treffer){
-    if(v.w && norm(v.w) === n){ S.hinweis = T(`„${v.w}“ ist die weibliche Form. In diesen Satz passt die männliche.`, `“${v.w}” is the feminine form. This sentence needs the masculine one.`); return false; }
+    if(v.w && [v.w, (v.auchPt || [])[1]].includes(n)){ S.hinweis = T(`„${n}“ ist die weibliche Form. In diesen Satz passt die männliche.`, `“${n}” is the feminine form. This sentence needs the masculine one.`); return false; }
     const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
     if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`, `Only the accents are wrong: it is spelled “${ptOf(fast)}”.`);
     return false;
@@ -302,7 +303,10 @@ const person = v => [v.p && personText(v.p), v.hoeflich && T('Höflichkeitsform'
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const ptBeide = v => v.w ? `${v.pt}, ${v.w}` : ptOf(v); // Eigenschaftswörter mit beiden Formen, z. B. „vermelho, vermelha“
 /* Beim Tippen zählt eine der beiden Formen oder beide zusammen, egal in welcher Reihenfolge und ob mit Komma, Schrägstrich oder Leerzeichen */
-const ptFormen = v => v.w ? [v.pt, v.w, `${v.pt} ${v.w}`, `${v.w} ${v.pt}`] : [ptOf(v)];
+const paare = ([m, w]) => [m, w, `${m} ${w}`, `${w} ${m}`];
+const ptFormen = v => v.w ? [...paare([v.pt, v.w]), ...(v.auchPt ? paare(v.auchPt) : [])] : [ptOf(v)];
+/* Hinweis, wenn ein anderes Wort getippt wurde, das auch zählt (auchPt), z. B. „encarnado“ statt „vermelho“ */
+const auchPtHinweis = (v, n) => v.auchPt && v.auchPt.some(w => n.includes(w)) ? T(`Gesucht war „${v.pt}“, „${v.auchPt[0]}“ bedeutet aber dasselbe.`, `We were looking for “${v.pt}”, but “${v.auchPt[0]}” means the same.`) : '';
 const passtPt = (x, n, form = s => s) => { const t = x.w ? n.replace(/\s*[,/]\s*/g, ' ') : n; return ptFormen(x).some(w => form(norm(w)) === form(t)); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Vorlesen ----------
@@ -1054,6 +1058,7 @@ function evaluatePt(answer){
     if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${anzeigePt(fast)}“.`, `Only the accents are wrong: it is spelled “${anzeigePt(fast)}”.`);
     return false;
   }
+  S.hinweis = auchPtHinweis(treffer, n);
   if(treffer !== v) S.hinweis = T(`Gesucht war „${anzeigePt(v)}“, „${anzeigePt(treffer)}“ passt hier aber auch.`, `We were looking for “${anzeigePt(v)}”, but “${anzeigePt(treffer)}” fits here too.`);
   return true;
 }
