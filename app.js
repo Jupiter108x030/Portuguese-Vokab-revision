@@ -250,6 +250,11 @@ const REGELN = {
   richtig4: [22,30],
   richtig5: [40,Infinity] // 5-mal oder öfter richtig: frühestens nach 40 Fragen, nach oben kein Limit
 };
+/* WIEDERHOLEN NACH TAGEN: Wörter, die sitzen, kommen zusätzlich spätestens so viele Tage nach ihrer letzten Abfrage wieder, auch wenn ihr Abstand in Fragen noch nicht erreicht ist.
+   Gezählt werden Kalendertage ab der letzten Abfrage, egal ob beim Lernen, beim Fehlerüben oder im Test.
+   Damit die Frist eingehalten wird, sind sie schon TAGE_VORHER Tage vor deren Ende dran. Überfällige bleiben dran, bis sie abgefragt wurden. */
+const TAGE_FRIST = { richtig3:3, richtig4:5, richtig5:7 };
+const TAGE_VORHER = 1;
 const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
 const STATUS_TEXT_EN = { neu:'not learned yet', falsch:'wrong', falsch1:'wrong, then 1× right', richtig1:'1× right', richtig2:'2× right', richtig3:'3× right', richtig4:'4× right', richtig5:'5× or more right' };
 const statusText = s => T(STATUS_TEXT, STATUS_TEXT_EN)[s];
@@ -356,6 +361,7 @@ function fixData(d){
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
      status        neu | falsch | falsch1 | richtig1 | richtig2 | richtig3 | richtig4 | richtig5
      zuletzt       Nummer der Frage, bei der sie zuletzt dran war
+     tag           Datum, an dem sie zuletzt dran war, z. B. 2026-12-29 ('' = noch nie), siehe TAGE_FRIST
      ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
      richtig, falsch   wie oft insgesamt richtig und falsch
      ausPt, ausDe, ausLuecke  wie oft aus dem Portugiesischen, aus dem Deutschen und als Lückensatz abgefragt (ohne Tests)
@@ -368,11 +374,11 @@ function baueOrdner(d){
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
-    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0 };
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0 };
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
       e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
@@ -380,8 +386,22 @@ function baueOrdner(d){
     }
     return e;
   }); });
+  verteileTage(Object.values(ordner).flat());
   return ordner;
 }
+/* Gespeichertes Datum prüfen. Liegt es in der Zukunft (Uhr war verstellt), gilt heute, sonst käme die Vokabel zu lange nicht dran */
+function tagOk(tag){ const heute = heutigerTag(); return /^\d{4}-\d\d-\d\d$/.test(tag || '') && !isNaN(Date.parse(tag)) ? (tag > heute ? heute : tag) : ''; }
+/* Fortschritt von früher hat noch kein Datum. Damit nicht alle Vokabeln am selben Tag fällig werden, verteilen sie sich einmalig auf die Tage ihrer Frist:
+   Die am längsten nicht abgefragten sind sofort dran, die zuletzt abgefragten am spätesten */
+function verteileTage(liste){
+  Object.keys(TAGE_FRIST).forEach(status => {
+    const tage = TAGE_FRIST[status], ohne = liste.filter(e => e.status === status && !e.tag).sort((a,b) => a.zuletzt - b.zuletzt);
+    ohne.forEach((e, i) => { e.tag = heutigerTag(tage - TAGE_VORHER - Math.floor(i * tage / ohne.length)); });
+  });
+}
+/* Tage bis zum Ende der Frist: 0 = heute ist der letzte Tag, negativ = überfällig, Infinity = keine Frist */
+const tageRest = e => e.status in TAGE_FRIST && e.tag ? TAGE_FRIST[e.status] - Math.round((Date.parse(heutigerTag()) - Date.parse(e.tag)) / 86400000) : Infinity;
+const tagFaellig = e => tageRest(e) <= TAGE_VORHER;
 /* ---------- ZEITEN-ORDNER (pro Nutzer, wird mit dem Vokabel-Ordner gespeichert) ----------
    d.zeiten hat einen Ordner für jede Stufe:
      d.zeiten["Stufe 1"].silber = genauer Zeitpunkt (UTC, ISO-Format), zu dem der Silber-Test bestanden wurde, sonst null
@@ -910,7 +930,10 @@ const neuAbstand = fehler => Math.min(NEU_BIS, NEU_AB + NEU_PRO_FEHLER*fehler);
       Davon kommt die mit dem wichtigsten Status, bei gleich wichtigem Status die aus der höchsten Stufe, bei Gleichstand zufällig.
    3. Klappt das ab einer Priorität nicht mehr, kommt sofort deren dringendste Vokabel (Frist und Stufe zusammen, siehe STUFEN_VORRANG), die niedrigeren warten.
    Ausnahme: Nach 10 Fragen ohne neue Vokabel kommt garantiert eine neue, noch vor allen anderen.
-   5-mal richtige haben keine Frist: Sie kommen frühestens nach 40 Fragen und nur, wenn gerade nichts Wichtigeres erlaubt ist.
+   5-mal richtige haben keine Frist in Fragen: Sie kommen frühestens nach 40 Fragen und nur, wenn gerade nichts Wichtigeres erlaubt ist.
+   Nach Tagen fällige (TAGE_FRIST) sind immer erlaubt. 3- und 4-mal richtige gelten dann auch nach Fragen als fällig.
+      5-mal richtige kommen, sobald alle anderen Fristen trotzdem zu schaffen sind, also vor neuen (außer der garantierten) und vor allen, die noch Zeit haben.
+      Zuerst die, deren Frist am frühesten endet oder am längsten vorbei ist.
    4. Ist gar keine erlaubt, kommt als Ausnahme eine neue, auch vor ihrem Abstand. Nur wenn es keine neue mehr gibt,
       kommt die, deren Abstand am weitesten ist. */
 function nextLearn(){
@@ -922,7 +945,7 @@ function nextLearn(){
   const wort = e => VOCAB.find(v => v.id === e.id);
   if(!bekannt.length) return frisch ? wort(frisch) : null;
   if(frisch && n >= d.letzteNeu + NEU_BIS) return wort(frisch); // Garantie: spätestens die 10. Frage nach der letzten neuen ist wieder eine neue
-  const jobs = bekannt.map(e => ({ e, ab:e.ab, bis:e.bis, prio:PRIO[e.status] }));
+  const jobs = bekannt.map(e => ({ e, ab:tagFaellig(e) ? 0 : e.ab, bis:tagFaellig(e) && e.bis !== Infinity ? Math.min(e.bis, n) : e.bis, prio:PRIO[e.status] }));
   if(frisch) jobs.push({ e:frisch, ab:d.letzteNeu + neuAbstand(bekannt.filter(istFehler).length), bis:d.letzteNeu + NEU_BIS, prio:PRIO.neu });
   const erlaubt = jobs.filter(j => j.ab <= n);
   if(!erlaubt.length){
@@ -951,6 +974,8 @@ function nextLearn(){
     }
     gut = weiter;
   }
+  const faellig = mischen(gut.filter(j => tagFaellig(j.e))); // alles mit einer Frist in Fragen schafft es noch: Jetzt sind die nach Tagen fälligen dran, bei gleicher Frist zufällig
+  if(faellig.length) return wort(faellig.reduce((a,b) => tageRest(b.e) < tageRest(a.e) ? b : a).e);
   const besterStatus = Math.min(...gut.map(j => j.prio)); // Priorität 1: Status
   gut = gut.filter(j => j.prio === besterStatus);
   /* Ohne Frist (5-mal richtig): am längsten wartende zuerst, höhere Stufen mit Vorsprung. So bleibt keine niedrige Stufe für immer liegen */
@@ -1132,7 +1157,7 @@ function applyResult(correct){
     d.heute.falsch++; d.miss++; e.falsch++; e.status = 'falsch';
     S.msg = T(`Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`, `It is in the mistake list. You need to get it right ${NEEDED}× in a row.`);
   }
-  planen(e, d.frage);
+  planen(e, d.frage); e.tag = heutigerTag();
   S.neuePasteis = zaehlePasteis(d, correct);
   if(S.mode === 'test') applyTest(correct);
   S.lastId = id; checkAufstieg(d); persist();
