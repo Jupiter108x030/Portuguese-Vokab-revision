@@ -355,7 +355,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -717,16 +717,17 @@ function persist(){
   if(!S.profile) return;
   pruefeRang();
   pruefeAbzeichen();
+  pruefeRekorde(S.data);
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
 function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); abzeichenAnfang(); S.seite = seiteVon(S.data.level); const erstesMal = S.data.tutorialOffen; S.data.tutorialOffen = false; persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(erstesMal) starteTutorial(); frischeErinnerungAuf(); }
 
-/* ---------- POP-UP: NEUES ABZEICHEN, NEUER RANG ----------
-   Wer ein Abzeichen bekommt oder im Rang aufsteigt, sieht es kurz oben in der Mitte, egal auf welcher Seite der App. Geprüft wird bei jedem Speichern (persist).
+/* ---------- POP-UP: NEUES ABZEICHEN, NEUER RANG, NEUER REKORD ----------
+   Wer ein Abzeichen bekommt, im Rang aufsteigt oder einen Rekord bricht (siehe REKORDE), sieht es kurz oben in der Mitte, egal auf welcher Seite der App. Geprüft wird bei jedem Speichern (persist).
    Abzeichen, die man beim Anmelden schon hat, werden nicht gemeldet. Ein Rang wird gemeldet, sobald er höher ist als der gespeicherte (d.rang).
-   Mehrere auf einmal kommen nacheinander, der Rang zuerst, Antippen schließt.
+   Mehrere auf einmal kommen nacheinander, der Rang zuerst, Rekorde zuletzt, Antippen schließt.
    Das Pop-up liegt außerhalb von #app, damit es ein render() übersteht, und nimmt dem Eingabefeld nicht den Fokus. */
-const POPUP_ZEIT = 5000, POPUP_ZEIT_RANG = 7000, POPUP_WEG = 300; // Millisekunden: so lange sichtbar (Abzeichen, Rang), so lange dauert das Ausblenden (wie in index.html)
+const POPUP_ZEIT = 5000, POPUP_ZEIT_RANG = 7000, POPUP_ZEIT_REKORD = 3000, POPUP_WEG = 300; // Millisekunden: so lange sichtbar (Abzeichen, Rang, Rekord), so lange dauert das Ausblenden (wie in index.html)
 const $popup = document.getElementById('abzeichenPopup');
 let abzeichenDa = new Set(), popupListe = [], popupTimer = 0;
 const meineAbzeichen = () => ABZEICHEN.filter(a => a.da(S.data));
@@ -741,7 +742,7 @@ function pruefeRang(){
   S.data.rang = n;
   if(neu) zeigePopups([RAENGE[n]]);
 }
-function zeigePopups(neu){ // Einträge aus ABZEICHEN oder RAENGE
+function zeigePopups(neu){ // Einträge aus ABZEICHEN oder RAENGE, für Rekorde { rekord:Eintrag aus REKORDE, neu, alt }
   popupListe.push(...neu);
   if(neu.length && !popupTimer) naechstesPopup();
 }
@@ -749,10 +750,12 @@ function naechstesPopup(){
   const a = popupListe.shift(), rang = RAENGE.includes(a);
   popupTimer = 0; $popup.innerHTML = '';
   if(!a) return;
-  $popup.innerHTML = `<div class="popupkarte">${rang
+  $popup.innerHTML = `<div class="popupkarte">${a.rekord
+    ? `${rekordZeichen(a.rekord)}<div><small>${T('Neuer Rekord', 'New record')}</small><b>${T(...a.rekord.name)}</b><span>${T(`${a.rekord.text(a.neu)} an einem Tag, bisher ${a.rekord.text(a.alt)}`, `${a.rekord.text(a.neu)} in one day, previously ${a.rekord.text(a.alt)}`)}</span></div>`
+    : rang
     ? `${rangZeichen(a)}<div><small>${T('Neuer Rang', 'New rank')}</small><b lang="pt">${a.name}</b><span>${T('Glückwunsch, du bist aufgestiegen!', 'Congratulations, you have moved up!')}</span></div>`
     : `${medaille(a)}<div><small>${T('Neues Abzeichen', 'New badge')}</small><b>${T(...a.name)}</b><span>${T(...a.info)}</span></div>`}</div>`;
-  popupTimer = setTimeout(popupWeg, rang ? POPUP_ZEIT_RANG : POPUP_ZEIT);
+  popupTimer = setTimeout(popupWeg, a.rekord ? POPUP_ZEIT_REKORD : rang ? POPUP_ZEIT_RANG : POPUP_ZEIT);
 }
 function popupWeg(){
   clearTimeout(popupTimer);
@@ -897,12 +900,51 @@ function baueLernzeiten(d){
   if(d.heute) dazu(d.heute.tag, d.heute.ms);
   return zeiten;
 }
+/* ---------- REKORDE (pro Konto, zu sehen unter „Konto“) ----------
+   Die besten Werte an einem einzelnen Tag. Jeder Rekord zählt für sich, sie können also von verschiedenen Tagen stammen.
+     d.rekorde.zeit = { wert:100, tag:"2026-12-29" }   ebenso fragen, richtig, falsch. Kein Eintrag = noch kein Rekord.
+   zeit (ganze Minuten), fragen und richtig: der höchste Wert, er wächst am selben Tag laufend mit.
+   falsch: der niedrigste Wert. Er steht erst fest, wenn der Tag vorbei ist, und es gelten nur Tage, die als Lerntag zählen (d.lerntage),
+   sonst wäre ein Tag mit einer einzigen Frage und 0 Fehlern für immer der Rekord.
+   tag wird nicht angezeigt. Damit meldet das Pop-up jeden Rekord nur einmal am Tag, beim allerersten Wert kommt keins. */
+const REKORDE = [
+  { id:'zeit', name:['Längste Lernzeit', 'Longest learning time'], text:n => T(`${n} Min.`, `${n} min`), wert:h => Math.floor(h.ms / 60000), bild:'<circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2M9.5 2.5h5"/>' },
+  { id:'fragen', name:['Meiste Fragen beantwortet', 'Most questions answered'], text:String, wert:h => h.richtig + h.falsch, bild:'<path d="M4 4.5h16v12h-9l-4.5 4v-4H4zM8 9h8M8 12.5h5"/>' },
+  { id:'richtig', name:['Meiste richtige Antworten', 'Most right answers'], text:String, wert:h => h.richtig, bild:'<path d="M5 12.5l4.5 4.5L19 7.5"/>' },
+  { id:'falsch', name:['Wenigste falsche Antworten', 'Fewest wrong answers'], text:String, wert:h => h.falsch, wenig:true, bild:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>' }
+];
+function baueRekorde(d){
+  const rekorde = {};
+  REKORDE.forEach(({ id }) => {
+    const r = (d.rekorde || {})[id];
+    if(r && TAG_RE.test(r.tag) && Number.isInteger(r.wert) && r.wert >= 0) rekorde[id] = { wert:r.wert, tag:r.tag };
+  });
+  Object.entries(baueLernzeiten(d)).forEach(([tag, ms]) => { // Tage, die schon im Kalender stehen
+    const min = Math.floor(ms / 60000);
+    if(min > (rekorde.zeit ? rekorde.zeit.wert : 0)) rekorde.zeit = { wert:min, tag };
+  });
+  return rekorde;
+}
+/* Vergleicht den zuletzt gelernten Tag (d.heute) mit den Rekorden. Muss laufen, bevor d.heute um Mitternacht neu beginnt. Gibt true zurück, wenn ein Pop-up kommt */
+function pruefeRekorde(d){
+  const { tag } = d.heute, neu = [];
+  if(!tag) return false;
+  REKORDE.forEach(x => {
+    const alt = d.rekorde[x.id], wert = x.wert(d.heute);
+    if(x.wenig ? !(tag < heutigerTag() && d.lerntage[tag]) || (alt && wert >= alt.wert) : wert <= (alt ? alt.wert : 0)) return;
+    d.rekorde[x.id] = { wert, tag };
+    if(alt && alt.tag !== tag) neu.push({ rekord:x, neu:wert, alt:alt.wert });
+  });
+  zeigePopups(neu);
+  return neu.length > 0;
+}
 const heuteStand = d => d.heute.tag === heutigerTag() ? d.heute : { tag:heutigerTag(), ms:0, richtig:0, falsch:0 };
 const heuteMs = d => heuteStand(d).ms;
 const heuteRichtig = d => heuteStand(d).richtig;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
   const lernt = S.data && S.view === 'quiz' && S.item && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
+  if(S.data && !document.hidden && pruefeRekorde(S.data)) persist(); // vor dem Weiterzählen, damit um Mitternacht erst der alte Tag gewertet wird
   if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; S.data.lernzeiten[S.data.heute.tag] = S.data.heute.ms; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
 }
@@ -1159,6 +1201,7 @@ function applyResult(correct){
     eintraege(d).forEach(x => { if(x.status !== 'neu' && !inScope.has(x.id)){ x.zuletzt++; x.ab++; x.bis++; } });
     if(S.level !== null && S.level < d.level) d.letzteNeu++;
   }
+  pruefeRekorde(d); // der Tag davor, falls gerade ein neuer beginnt
   d.heute = { ...heuteStand(d) };
   if(correct){
     d.heute.richtig++; pruefeLerntag(d);
@@ -1698,6 +1741,15 @@ function abzeichenFeld(){
         <b>${T(...a.name)}</b><small>${T(...a.info)}</small>${a.hat ? '' : `<span class="nurvorlesen">${T('Noch nicht geschafft', 'Not earned yet')}</span>`}</li>`).join('')}</ul>
     </div>`;
 }
+const rekordZeichen = x => `<span class="rangbild" aria-hidden="true"><svg viewBox="0 0 24 24">${x.bild}</svg></span>`;
+function rekordFeld(){
+  return `<div class="field" id="rekordFeld">
+      <h3>${T('Deine Rekorde', 'Your records')}</h3>
+      <p class="small muted">${T('Deine besten Werte an einem Tag.', 'Your best results in one day.')}</p>
+      <ul class="rekorde">${REKORDE.map(x => { const r = S.data.rekorde[x.id]; return `<li>${rekordZeichen(x)}<b>${r ? x.text(r.wert) : `<span aria-hidden="true">–</span><span class="nurvorlesen">${T('Noch kein Rekord', 'No record yet')}</span>`}</b><small>${T(...x.name)}</small></li>`; }).join('')}</ul>
+      <p class="small muted">${T(`Bei den falschen Antworten gelten nur Tage mit mindestens ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten, und erst, wenn der Tag vorbei ist.`, `For wrong answers, only days with at least ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers count, and only once the day is over.`)}</p>
+    </div>`;
+}
 function viewAccount(){
   return `${topbar()}
   <div class="card">
@@ -1706,6 +1758,7 @@ function viewAccount(){
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Fragen beantwortet', 'Questions answered')}</dt><dd>${S.data.right + S.data.miss}</dd><dt>${T('Davon richtig', 'Of these right')}</dt><dd>${S.data.right}</dd><dt>${T('Davon falsch', 'Of these wrong')}</dt><dd>${S.data.miss}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
     <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)} ${T(`Ab ${FLAMME_MS / 60000} Minuten und ${FLAMME_RICHTIG} richtigen Antworten an einem Tag bekommst du zusätzlich eine Rettungsflamme. Sie rettet deine Serie automatisch, wenn du einen Tag auslässt. Du kannst höchstens ${FLAMMEN_MAX} sammeln.`, `With at least ${FLAMME_MS / 60000} minutes and ${FLAMME_RICHTIG} right answers in one day you also get a rescue flame. It saves your streak automatically if you miss a day. You can collect up to ${FLAMMEN_MAX}.`)}</p>
     <button class="btn ghost kalenderknopf" type="button" data-act="kalender">${KALENDERBILD}${T('Kalender ansehen', 'Open calendar')}</button>
+    ${rekordFeld()}
     ${abzeichenFeld()}
     ${erinnerungFeld()}
     ${sprachFeld()}
@@ -2033,6 +2086,7 @@ const TUTORIAL = [
   { ansicht:'account', ziel:() => alle('#rangFeld'), titel:['Dein Rang', 'Your rank'], text:['Du fängst als Turista an und kannst bis zum Lisboeta aufsteigen. Hier steht, was dir für den nächsten Rang noch fehlt.', 'You start as a Turista and can climb all the way to Lisboeta. This shows what you still need for the next rank.'] },
   { ansicht:'account', ziel:() => alle('.kv'), titel:['Deine Zahlen', 'Your numbers'], text:['Wie lange du insgesamt gelernt hast, wie viele Fragen richtig waren und an wie vielen Tagen du gelernt hast.', 'How long you have learned in total, how many questions you got right and on how many days you learned.'] },
   { ansicht:'account', ziel:() => alle('.kalenderknopf'), titel:['Dein Kalender', 'Your calendar'], text:['Hier siehst du für jeden Tag, wie lange du gelernt hast. Je länger, desto kräftiger ist das Blau.', 'See how long you learned on each day. The longer you learned, the stronger the blue.'] },
+  { ansicht:'account', ziel:() => alle('#rekordFeld'), titel:['Deine Rekorde', 'Your records'], text:['Hier stehen deine besten Werte an einem Tag. Brichst du einen Rekord, siehst du das kurz oben auf der Seite.', 'These are your best results in one day. When you break a record, you briefly see it at the top of the page.'] },
   { ansicht:'account', ziel:() => alle('#abzeichenFeld'), titel:['Abzeichen', 'Badges'], text:['Für besondere Erfolge bekommst du Abzeichen. Was du noch nicht geschafft hast, ist blass und hat ein Schloss.', 'You earn badges for special achievements. The ones you do not have yet are pale and have a lock.'] },
   { ansicht:'account', ziel:() => alle('#erinnerungFeld'), titel:['Erinnerung am Abend', 'Evening reminder'], text:['Schalte sie ein, dann bekommst du abends eine Nachricht, wenn der Tag noch nicht zählt.', 'Turn it on and you get a notification in the evening if the day does not count yet.'] },
   { ansicht:'account', ziel:() => feldMit('[data-sprache]'), titel:['Sprache', 'Language'], text:['Hier stellst du die ganze Seite auf Deutsch oder Englisch.', 'Switch the whole site between German and English here.'] },
