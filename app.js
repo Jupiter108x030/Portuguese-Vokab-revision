@@ -2056,7 +2056,8 @@ function render(){
    tippen = es gibt kein „Weiter“, man muss selbst auf den hellen Knopf tippen. Schritte, deren Ziel es gerade nicht gibt, fallen weg.
    „Überspringen“ beendet das ganze Tutorial (Jupiters Wunsch).
    stufenbild = kleine Stufe neben der Überschrift, silber oder gold.
-   luecke = Lückensatz als Beispiel im Kasten, seine gepunkteten Wörter kann man antippen. */
+   luecke = Lückensatz als Beispiel im Kasten, seine gepunkteten Wörter kann man antippen.
+   karte = Steckbrief einer Vokabel als Beispiel im Kasten. */
 const feldMit = wahl => { const el = $app.querySelector(wahl); return el ? [el.closest('.field')] : []; };
 const alle = wahl => [...$app.querySelectorAll(wahl)];
 /* Die Stufe, bei der man gerade ist. Wartet die nächste noch auf ihren Kauf, die letzte geschaffte */
@@ -2066,9 +2067,17 @@ function tutLuecke(){
   const v = STUFEN[0].vokabeln.find(x => x.pt === 'casa'), s = LUECKEN[v.id].find(x => x.vor === 'Vocês compram uma ') || LUECKEN[v.id][0], [vor, nach] = lueckenTeile(s, v, 0);
   return `<p class="lueckensatz tutsatz" lang="pt">${vor}<span class="tutfeld" role="img" aria-label="${T('Lücke', 'Gap')}"></span>${nach}</p><p class="small muted">${T(`In die Lücke gehört hier „${s.wort}“ (${anzeigeDe(v)}).`, `The missing word here is “${s.wort}” (${anzeigeDe(v)}).`)}</p>`;
 }
+/* Beispiel für den Steckbrief, den man vor der ersten Frage zu einer neuen Vokabel sieht (viewKarte). Der Lautsprecher ist hier nur ein Bild */
+function tutKarte(){
+  const v = STUFEN[0].vokabeln.find(x => x.pt === 'casa'), s = SAETZE.find(x => x.pt === 'A casa é bonita.');
+  const ton = lautKnopf('').replace(/^<button[^>]*>/, '<span class="laut" aria-hidden="true">').replace('</button>', '</span>');
+  return `<div class="tutkarte"><p class="eyebrow">${T('Neue Vokabel', 'New word')}</p><div class="mitlaut"><div class="word" lang="pt">${esc(anzeigePt(v)) + gen(v)}</div>${ton}</div><p class="bedeutung">${esc(anzeigeDe(v))}</p>
+    <div class="satz"><p class="satzpt" lang="pt">${satzPt(s, v)}</p><p class="muted">${esc(T(s.de, s.en))}</p></div></div>`;
+}
 const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
-  { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Neue Wörter zeige ich dir zuerst mit Übersetzung und Beispielsatz. Danach siehst du das Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'New words are first shown with their translation and an example sentence. Then you see the word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
+  { ansicht:'home', karte:true, titel:['Steckbrief für neue Vokabeln', 'A profile for each new word'], text:['Kommt eine Vokabel zum ersten Mal, siehst du zuerst ihren Steckbrief: das Wort zum Anhören, die Übersetzung und einen Beispielsatz. Erst danach kommt die Frage dazu.', 'When a word comes up for the first time, you see its profile first: the word with audio, its translation and an example sentence. The question comes after that.'] },
   { ansicht:'home', titel:['Hilfen beim Lernen', 'Help while you learn'], text:['Der Lautsprecher liest dir die portugiesischen Wörter vor. Nach jeder Antwort siehst du außerdem einen Beispielsatz mit Übersetzung.', 'The speaker button reads the Portuguese words out loud. After each answer you also see an example sentence with its translation.'] },
   { ansicht:'home', luecke:true, titel:['Lückensätze', 'Gap sentences'], text:[`Kannst du eine Vokabel schon gut, fehlt sie manchmal in einem portugiesischen Satz und du setzt sie ein. Bis Stufe ${HILFE_BIS} sind Wörter, die du noch nicht hattest, gepunktet unterstrichen. Probier es aus: Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.`, `Once you know a word well, it is sometimes missing from a Portuguese sentence and you fill it in. Up to level ${HILFE_BIS}, words you have not had yet have a dotted underline. Try it: tap a dotted word to see its translation.`] },
   { ansicht:'home', ziel:() => alle('[data-act=progress]'), titel:['Alle Vokabeln ansehen', 'See all words'], text:['Tippst du später hier drauf, siehst du alle Vokabeln: welche du schon gelernt hast und welche noch fehlen.', 'Tap here later to see all words: which ones you have learned and which are still missing.'] },
@@ -2120,7 +2129,7 @@ function zeigeSchritt(nr, richtung){
   const letzter = nr === TUTORIAL.length - 1;
   const kasten = $tut.querySelector('.tutkasten'), loch = $tut.querySelector('.tutloch');
   kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="ende">${T('Überspringen', 'Skip')}</button>`}</div>
-    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>${s.luecke ? tutLuecke() : ''}
+    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>${s.luecke ? tutLuecke() : ''}${s.karte ? tutKarte() : ''}
     <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
   loch.disabled = !s.tippen; // nur bei „Konto“ reagiert der helle Teil, sonst passiert nur bei den Knöpfen im Kasten etwas (Jupiters Wunsch)
   loch.setAttribute('aria-label', T('Konto öffnen', 'Open account')); loch.ariaHidden = String(!s.tippen);
