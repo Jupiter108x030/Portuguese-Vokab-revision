@@ -452,12 +452,13 @@ function tagFehlt(d){
   return [min ? T(`${min} ${min === 1 ? 'Minute' : 'Minuten'} lernen`, `${min} ${min === 1 ? 'minute' : 'minutes'} of learning`) : '', n ? T(`${n} richtige ${n === 1 ? 'Antwort' : 'Antworten'}`, `${n} right ${n === 1 ? 'answer' : 'answers'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
 }
 const heuteGelernt = d => !!d.lerntage[heutigerTag()];
-/* Geht alle Tage vom ersten Lerntag (oder Flammenkauf) bis heute durch und gibt { tage, flammen, rekord } zurück: Länge der Serie, Rettungsflammen auf Lager und die längste Serie bisher.
+/* Geht alle Tage vom ersten Lerntag (oder Flammenkauf) bis heute durch und gibt { tage, flammen, rekord, gerettet } zurück: Länge der Serie, Rettungsflammen auf Lager, die längste Serie bisher und die Tage, an denen eine Flamme verbraucht wurde.
    Zählt heute noch nicht, passiert für heute nichts: Eine Flamme wird erst um Mitternacht verbraucht, und erst dann reißt die Serie */
 function tagesserie(d){
   const heute = heutigerTag(), erster = [...Object.keys(d.lerntage), ...Object.keys(d.flammenkauf)].sort()[0];
+  const gerettet = new Set();
   let tage = 0, flammen = 0, rekord = 0, vor = 0;
-  if(!erster) return { tage, flammen, rekord };
+  if(!erster) return { tage, flammen, rekord, gerettet };
   while(heutigerTag(vor) > erster) vor++;
   for(; vor >= 0; vor--){
     const tag = heutigerTag(vor);
@@ -465,10 +466,10 @@ function tagesserie(d){
     if(d.lerntage[tag]){ tage++; rekord = Math.max(rekord, tage); if(d.doppeltage[tag]) flammen = Math.min(FLAMMEN_MAX, flammen + 1); }
     else if(tag === heute) break;
     else if(!tage) continue; // keine Serie, die gerettet werden müsste: Gekaufte Flammen bleiben auf Lager
-    else if(flammen) flammen--; // gerettet: Die Serie wächst nicht und schrumpft nicht
+    else if(flammen){ flammen--; gerettet.add(tag); } // gerettet: Die Serie wächst nicht und schrumpft nicht
     else tage = 0;
   }
-  return { tage, flammen, rekord };
+  return { tage, flammen, rekord, gerettet };
 }
 /* ---------- PASTÉIS-KASSE (pro Nutzer) ----------
    Pastéis de Nata sind die Währung der App. Man bekommt sie so (Lernen, Fehler üben und Tests zählen alle):
@@ -1735,7 +1736,8 @@ function viewAccount(){
    Zeigt immer einen Monat und an jedem Tag die Lernzeit in Minuten (d.lernzeiten). Je länger, desto kräftiger das Blau, ab KALENDER_VOLL so stark wie möglich.
    Der erste Monat ist der, in dem das Konto erstellt wurde, der letzte der aktuelle. In die Zukunft kann man nicht blättern.
    S.monat = angezeigter Monat, z. B. "2026-12".
-   Vor dem Kalender wurde nur gespeichert, ob ein Tag zählt (d.lerntage) und ob es eine Rettungsflamme gab (d.doppeltage). Solche Tage zeigen „5+“ oder „10+“. */
+   Vor dem Kalender wurde nur gespeichert, ob ein Tag zählt (d.lerntage) und ob es eine Rettungsflamme gab (d.doppeltage). Solche Tage zeigen „5+“ oder „10+“.
+   Tage, an denen eine Rettungsflamme die Serie gerettet hat, zeigen die Flamme. Wurde an so einem Tag etwas gelernt, aber zu wenig, stehen auch die Minuten da. */
 const KALENDERBILD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 2.5V7M16 2.5V7"/></svg>';
 const KALENDER_VOLL = 200 * 60000, KALENDER_HELL = [226, 238, 252], KALENDER_STARK = [0, 58, 214];
 /* Hintergrund und Schrift eines Tages. Der Exponent unter 1 macht auch kurze Zeiten (20 oder 40 Minuten) gut unterscheidbar */
@@ -1757,15 +1759,17 @@ function viewKalender(){
   const monat = S.monat = !S.monat || S.monat > letzter ? letzter : S.monat < erster ? erster : S.monat;
   const [j, m] = monat.split('-').map(Number), ort = T('de-DE', 'en-GB');
   const leer = (new Date(j, m - 1, 1, 12).getDay() + 6) % 7, anzahl = new Date(j, m, 0, 12).getDate(); // leer = freie Plätze vor dem 1., die Woche beginnt am Montag
-  let ungenau = false;
+  const { gerettet } = tagesserie(d), flamme = `<i class="rettflamme">${FLAMME}</i>`;
+  let ungenau = false, mitFlamme = false;
   const tage = Array.from({ length:anzahl }, (_, i) => {
     const tag = `${monat}-${String(i + 1).padStart(2, '0')}`, platz = i ? '' : `grid-column-start:${leer + 1};`;
     if(tag < start || tag > heute) return `<li class="aus" style="${platz}" aria-hidden="true"><b>${i + 1}</b></li>`;
     const { ms, genau } = kalenderTag(d, tag), min = Math.floor(ms / 60000);
     if(ms && !genau) ungenau = true;
+    const flammenTag = gerettet.has(tag); if(flammenTag) mitFlamme = true;
     const name = new Date(j, m - 1, i + 1, 12).toLocaleDateString(ort, { weekday:'long', day:'numeric', month:'long' });
-    const text = `${name}: ${!ms ? T('nichts gelernt', 'no learning') : genau ? lernzeitText(ms) : T(`mindestens ${min} Min.`, `at least ${min} min`)}`;
-    return `<li class="${tag === heute ? 'heutetag' : ''}" style="${platz}${ms ? kalenderFarbe(ms) : ''}" title="${text}"${tag === heute ? ' aria-current="date"' : ''}><span class="nurvorlesen">${text}</span><b aria-hidden="true">${i + 1}</b>${ms ? `<span aria-hidden="true">${genau ? min || '&lt;1' : min + '+'}<small>${T('Min.', 'min')}</small></span>` : ''}</li>`;
+    const text = `${name}: ${!ms ? T('nichts gelernt', 'no learning') : genau ? lernzeitText(ms) : T(`mindestens ${min} Min.`, `at least ${min} min`)}${flammenTag ? T(', Rettungsflamme eingesetzt', ', rescue flame used') : ''}`;
+    return `<li class="${tag === heute ? 'heutetag' : ''}" style="${platz}${ms ? kalenderFarbe(ms) : ''}" title="${text}"${tag === heute ? ' aria-current="date"' : ''}><span class="nurvorlesen">${text}</span><b aria-hidden="true">${i + 1}</b>${ms ? `<span${flammenTag ? ' class="mitmin"' : ''} aria-hidden="true">${genau ? min || '&lt;1' : min + '+'}${flammenTag ? flamme : `<small>${T('Min.', 'min')}</small>`}</span>` : flammenTag ? `<span aria-hidden="true">${flamme}</span>` : ''}</li>`;
   }).join('');
   const knopf = (n, text, weg) => `<button class="pfeil" type="button" data-act="monat" data-plus="${n}" aria-label="${text}"${weg ? ' disabled' : ''}><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${n > 0 ? 'M6 2.5 11.5 8 6 13.5' : 'M10 2.5 4.5 8l5.5 5.5'}"/></svg></i></button>`;
   return `${topbar()}
@@ -1777,6 +1781,7 @@ function viewKalender(){
       <ol>${tage}</ol>
     </div>
     <div class="farbskala small muted"><span>${T('Minuten', 'Minutes')}</span>${[5, 20, 60, 120, 200].map(x => `<i style="${kalenderFarbe(x * 60000)}">${x}${x === 200 ? '+' : ''}</i>`).join('')}</div>
+    ${mitFlamme ? `<p class="small muted flammentext">${flamme}<span>${T('An diesem Tag hat eine Rettungsflamme deine Serie gerettet.', 'A rescue flame saved your streak on this day.')}</span></p>` : ''}
     ${ungenau ? `<p class="small muted">${T('Früher wurden die Minuten pro Tag noch nicht gespeichert. „5+“ und „10+“ heißen: An diesem Tag waren es mindestens so viele Minuten.', 'Minutes per day were not saved at first. “5+” and “10+” mean you learned for at least that many minutes on that day.')}</p>` : ''}
     <button class="btn ghost" data-act="account">${T('Zurück', 'Back')}</button>
   </div>`;
