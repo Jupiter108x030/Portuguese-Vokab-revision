@@ -2,7 +2,8 @@
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // w = weibliche Form, nur bei Eigenschaftswörtern mit zwei Formen (z. B. vermelho, vermelha). Angezeigt werden beide mit „m/f“, beim Tippen reicht eine.
 //     In Beispiel- und Lückensätzen steht die männliche Form (pt).
-// auchPt = anderes portugiesisches Wort (männliche, weibliche Form), das beim Tippen auch zählt, aber nicht abgefragt wird (nur „encarnado“ bei „vermelho“).
+// auchPt = anderes portugiesisches Wort (männliche, weibliche Form), das dasselbe bedeutet (nur „encarnado“ bei „vermelho“). Aus dem Deutschen gibt es dann zwei Felder,
+//     und beide Wörter müssen hinein, egal in welches. Im Lückensatz zählt eines von beiden.
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
 // keinNomen = hat zwar ein Geschlecht, ist aber hier ein Gruß und kein Nomen (nur „adeus“). Nomen stehen in Frage und Lösung groß, auch wenn sie hier klein geschrieben sind.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).

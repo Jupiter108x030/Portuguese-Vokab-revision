@@ -298,14 +298,15 @@ async function hashPw(pw, salt){
 }
 function newSalt(){ const a = new Uint8Array(16); (crypto.getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256)); return hex(a); }
 const gen = v => v.w ? ` <span class="gen" title="${T('maskulin/feminin', 'masculine/feminine')}">m/f</span>` : v.g ? ` <span class="gen" title="${v.g==='m'?T('maskulin', 'masculine'):T('feminin', 'feminine')}">${v.g}</span>` : '';
+const ptLoesung = v => esc(anzeigePt(v)) + gen(v) + (v.auchPt ? ` ${T('und', 'and')} ${esc(v.auchPt.join(', '))}${gen(v)}` : ''); // bei „rot“ beide Wörter
 const personText = p => T(p, p.replace(/^(\d)\. P\. /, (_, n) => ['1st', '2nd', '3rd'][n - 1] + ' p. ').replace('Sg.', 'sg.').replace('Pl.', 'pl.'));
 const person = v => [v.p && personText(v.p), v.hoeflich && T('Höflichkeitsform', 'polite form')].filter(Boolean).map(t => ` <span class="gen person">${esc(t)}</span>`).join(''); // nur Personalpronomen, z. B. 1. P. Sg., bei „você“ und „vocês“ auch Höflichkeitsform
 const ptOf = v => (v.pt_f && S.data && S.data.sex === 'f') ? v.pt_f : v.pt;
 const ptBeide = v => v.w ? `${v.pt}, ${v.w}` : ptOf(v); // Eigenschaftswörter mit beiden Formen, z. B. „vermelho, vermelha“
 /* Beim Tippen zählt eine der beiden Formen oder beide zusammen, egal in welcher Reihenfolge und ob mit Komma, Schrägstrich oder Leerzeichen */
 const paare = ([m, w]) => [m, w, `${m} ${w}`, `${w} ${m}`];
-const ptFormen = v => v.w ? [...paare([v.pt, v.w]), ...(v.auchPt ? paare(v.auchPt) : [])] : [ptOf(v)];
-/* Hinweis, wenn ein anderes Wort getippt wurde, das auch zählt (auchPt), z. B. „encarnado“ statt „vermelho“ */
+const ptFormen = v => v.w ? paare([v.pt, v.w]) : [ptOf(v)];
+/* Hinweis im Lückensatz, wenn ein anderes Wort getippt wurde, das auch zählt (auchPt), z. B. „encarnado“ statt „vermelho“ */
 const auchPtHinweis = (v, n) => v.auchPt && v.auchPt.some(w => n.includes(w)) ? T(`Gesucht war „${v.pt}“, „${v.auchPt[0]}“ bedeutet aber dasselbe.`, `We were looking for “${v.pt}”, but “${v.auchPt[0]}” means the same.`) : '';
 const passtPt = (x, n, form = s => s) => { const t = x.w ? n.replace(/\s*[,/]\s*/g, ' ') : n; return ptFormen(x).some(w => form(norm(w)) === form(t)); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -684,7 +685,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
+const S = { karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -1044,10 +1045,34 @@ function pickNext(){
     if(!S.luecke) S.richtung = 'pt'; // Endungen gibt es nur in dieser Richtung
     S.form = waehleForm(S.item, S.luecke && S.luecke.verb);
   }
+  /* NEUE WÖRTER: Beim Lernen kommt vor der allerersten Abfrage eine Karte mit Übersetzung und Beispielsatz, danach sofort die Frage.
+     Die Karte zählt nicht als Frage. Erst die Antwort ändert Status und Abstände, wer vorher beendet, sieht die Karte beim nächsten Mal wieder. */
+  S.karte = !!S.item && S.mode === 'learn' && istNeu(data(), S.item.id);
+  S.satz = S.karte && !S.item.gruppe ? waehleSatz(S.item) : null;
   S.checked = false; S.msg=''; S.hinweis=''; S.wahl=''; render();
+}
+/* Von der Karte zur Frage. Bei Endungen möglichst mit einem anderen Verb als auf der Karte, damit man die Regel anwendet und nicht abschreibt */
+function karteFertig(){
+  if(TON) TON.cancel();
+  S.karte = false;
+  if(S.item.gruppe) S.form = waehleForm(S.item);
+  render();
 }
 /* Deutsch → Portugiesisch: Richtig ist die gesuchte Vokabel und jede andere, auf die alles Angezeigte auch zutrifft (z. B. „estar“ bei „sein“).
    Alle Akzente müssen stimmen, sonst ist die Antwort falsch. Lag es nur daran, sagt das der Hinweis. */
+/* „rot“ hat zwei Felder: „vermelho“ und „encarnado“ (auchPt) müssen beide genannt werden, die Reihenfolge ist egal. Zweimal dasselbe Wort zählt nur einmal */
+let letztesFeld = 'a0'; // Sonderzeichen kommen in das Feld, in dem man zuletzt war
+document.addEventListener('focusin', e => { if(e.target.matches('#bars .bar')) letztesFeld = e.target.id; });
+function evaluateBeidePt(v, answers){
+  const wort = ([m, w]) => ({ pt:m, w }), offen = [wort([v.pt, v.w]), wort(v.auchPt)];
+  return answers.map(a => {
+    const n = norm(a), i = n ? offen.findIndex(x => passtPt(x, n)) : -1;
+    if(i >= 0){ offen.splice(i, 1); return true; }
+    const fast = n && offen.find(x => passtPt(x, n, ohneAkzent));
+    if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${ptBeide(fast)}“.`, `Only the accents are wrong: it is spelled “${ptBeide(fast)}”.`);
+    return false;
+  });
+}
 function evaluatePt(answer){
   const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer);
   if(!n) return false;
@@ -1058,14 +1083,13 @@ function evaluatePt(answer){
     if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${anzeigePt(fast)}“.`, `Only the accents are wrong: it is spelled “${anzeigePt(fast)}”.`);
     return false;
   }
-  S.hinweis = auchPtHinweis(treffer, n);
   if(treffer !== v) S.hinweis = T(`Gesucht war „${anzeigePt(v)}“, „${anzeigePt(treffer)}“ passt hier aber auch.`, `We were looking for “${anzeigePt(v)}”, but “${anzeigePt(treffer)}” fits here too.`);
   return true;
 }
 function evaluate(answers){
   if(S.luecke) return answers.map(evaluateLuecke);
   if(S.item.gruppe) return answers.map(a => endungStimmt(a, S.item));
-  if(S.richtung === 'de') return answers.map(evaluatePt);
+  if(S.richtung === 'de') return S.item.auchPt ? evaluateBeidePt(S.item, answers) : answers.map(evaluatePt);
   /* „café“ zählt wie „cafe“, Umlaute bleiben Pflicht. Auf Englisch geht ein Verb auch ohne „to“, und das Apostroph der Handy-Tastatur zählt mit */
   const ohneE = s => { const w = norm(s).replace(/é/g, 'e'); return T(w, w.replace(/[’‘`´]/g, "'").replace(/^to /, '')); };
   const targets = uebersetzungen(VOCAB.find(v => v.id === S.item.id)).map(l => l.map(ohneE));
@@ -1757,6 +1781,13 @@ async function sendFeedback(nachricht, kontakt){
 const neuText = n => scopeVocab().some(v => v.gruppe && istNeu(data(), v.id))
   ? T(`Noch ${n} neue ${n === 1 ? 'Aufgabe' : 'Aufgaben'}.`, `${n} new ${n === 1 ? 'question' : 'questions'} left.`)
   : T(`Noch ${n} neue ${n === 1 ? 'Vokabel' : 'Vokabeln'}.`, `${n} new ${n === 1 ? 'word' : 'words'} left.`);
+function viewKarte(v){
+  const f = v.gruppe ? S.form : null, auch = v.auchPt && v.auchPt.join(', ');
+  return `<div><p class="eyebrow">${f ? T('Neue Endung', 'New ending') : T('Neue Vokabel', 'New word')}</p><div class="mitlaut"><div class="word" lang="pt">${f ? `${esc(f.pron)} …${esc(endungVon(v))}` : esc(anzeigePt(v)) + gen(v) + person(v)}</div>${laut(v)}</div>
+      ${f ? `<p class="muted">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p>` : `<p class="bedeutung">${mitFrage(esc(anzeigeDe(v)), v)}${zeigtG(v) ? gen(v) : ''}</p>${auch ? `<p class="muted">${T('Dasselbe bedeutet auch:', 'This means the same:')} <b lang="pt">${esc(auch)}</b></p>` : ''}`}</div>
+    ${f ? `<p>${esc(f.verb.pt)}: <b lang="pt">${esc(hoerText(v))}</b> = ${esc(f.sinn)}</p>${formSatz(f)}` : satzFeld(S.satz, v)}
+    <button class="btn" id="nextBtn" data-act="karteweg">${T('Weiter zur Frage', 'On to the question')}</button>`;
+}
 function viewQuiz(){
   const modeName = S.mode === 'test' ? (S.test.gold ? T('Gold-Test', 'Gold test') : 'Test') : S.mode === 'learn' ? T('Lernen', 'Learn') : T('Fehler üben', 'Practise mistakes');
   if(!S.item){
@@ -1764,7 +1795,7 @@ function viewQuiz(){
     return `${topbar()}<div class="card"><h2>${modeName}</h2><p class="empty">${text}</p><button class="btn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>`;
   }
   const v = VOCAB.find(x => x.id === S.item.id), n = woerter(v).length, ausDe = S.richtung === 'de';
-  const bars = ausDe ? `<input class="bar" id="a0" data-i="0" lang="pt" placeholder="${v.frage ? T('Portugiesisch', 'Portuguese') : T('Auf Portugiesisch', 'In Portuguese')}" aria-label="${T('Auf Portugiesisch', 'In Portuguese')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[0]||'')}">` : woerter(v).map((_,i) => `<input class="bar" id="a${i}" data-i="${i}" placeholder="${T('Übersetzung', 'Translation')}${v.frage ? '' : ' ' + (i+1)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[i]||'')}">`).join('');
+  const bars = ausDe ? (v.auchPt ? [0, 1] : [0]).map(i => `<input class="bar" id="a${i}" data-i="${i}" lang="pt" placeholder="${v.frage ? T('Portugiesisch', 'Portuguese') : T('Auf Portugiesisch', 'In Portuguese')}${v.auchPt ? ` ${i+1}` : ''}" aria-label="${T('Auf Portugiesisch', 'In Portuguese')}${v.auchPt ? ` ${i+1}` : ''}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[i]||'')}">`).join('') : woerter(v).map((_,i) => `<input class="bar" id="a${i}" data-i="${i}" placeholder="${T('Übersetzung', 'Translation')}${v.frage ? '' : ' ' + (i+1)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[i]||'')}">`).join('');
   const wahl = v.frage ? `<select class="wahl${S.checked ? (wahlStimmt(v) ? ' ok' : ' bad') : ''}" id="wahl" aria-label="${FRAGEN.map(f => esc(frageText(f))).join(T(' oder ', ' or '))}" ${S.checked?'disabled':''}><option value="">${T('Wähle …', 'Choose …')}</option>${FRAGEN.map(f => `<option value="${esc(f)}" ${S.wahl === f ? 'selected' : ''}>${esc(frageText(f))}</option>`).join('')}</select>` : '';
   const f = v.gruppe ? S.form : null;
   const luecke = f && `<div class="luecke"><span lang="pt">${esc(f.pron)} <b>${esc(f.stamm)}</b></span><input class="bar" id="a0" data-i="0" lang="pt" placeholder="${T('Endung', 'Ending')}" aria-label="${T('Endung', 'Ending')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${S.checked?'disabled':''} value="${esc((S.answers||[])[0]||'')}"></div>`;
@@ -1778,20 +1809,20 @@ function viewQuiz(){
   if(S.checked){
     result = S.correct
       ? `<div class="result ok">${T('Richtig!', 'Correct!')}${f ? `<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : ''}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
-      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(s ? f.form : v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : s ? esc(ptOf(v)) : mitFrage(ausDe ? esc(anzeigePt(wahlZiel(v))) + gen(v) : esc(anzeigeDe(v)), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
+      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(s ? f.form : v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : s ? esc(ptOf(v)) : mitFrage(ausDe ? ptLoesung(wahlZiel(v)) : esc(anzeigeDe(v)), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
   }
   // Aus dem Deutschen gibt es den Lautsprecher erst nach dem Prüfen, vorher würde er die Lösung verraten
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
-    ${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}${mitHilfe && !S.checked ? ' ' + T('Tippe auf gepunktete Wörter, um die Übersetzung zu sehen.', 'Tap a dotted word to see its translation.') : ''}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
+    ${S.karte ? viewKarte(v) : `${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}${mitHilfe && !S.checked ? ' ' + T('Tippe auf gepunktete Wörter, um die Übersetzung zu sehen.', 'Tap a dotted word to see its translation.') : ''}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe && v.auchPt ? T('Dafür gibt es zwei Wörter. Schreibe in jedes Feld eins.', 'There are two words for this. Write one in each field.') : ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${(ausDe || (s && !auswahl && !f)) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
     ${S.checked ? neuePasteisFeld(S.neuePasteis) : ''}
     ${!S.checked || (s && S.mode === 'test') ? '' : s ? `<div class="satz"><div class="mitlaut"><p class="satzpt" lang="pt">${lueckeGanz(s, v)}</p>${lautKnopf(lueckeGanz(s))}</div><p class="muted">${esc(T(s.de, s.en))}</p></div>` : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
-    ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}
+    ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}`}
     <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? neuText(left) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
   </div>`;
 }
@@ -1829,7 +1860,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>${T('Nicht bestanden', 'Not passed')}</h2><p class="muted">${T(`Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.`, `You made two mistakes, so the ${t.gold ? 'gold test' : 'test'} for ${name} is over.`)}</p></div>
-    <div class="result bad mitlaut"><div>${S.luecke ? lueckeGanz(S.luecke, v) : v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigePt(wahlZiel(v))) + (v.w ? gen(v) : ''), wahlZiel(v))}` : `${esc(anzeigePt(v))}${v.w ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${S.luecke ? lautKnopf(lueckeGanz(S.luecke)) : laut(wahlZiel(v))}</div>
+    <div class="result bad mitlaut"><div>${S.luecke ? lueckeGanz(S.luecke, v) : v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(v.w ? ptLoesung(v) : esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${v.w ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${S.luecke ? lautKnopf(lueckeGanz(S.luecke)) : laut(wahlZiel(v))}</div>
     ${neuePasteisFeld(S.neuePasteis)}
     <p class="muted">${t.gold ? T(`${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.`, `${name} stays silver. It is best to practise the words in the mistake list first and then try again.`) : testReady(data()) ? T('Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.', 'It is best to practise the words in the mistake list first and then restart the test.') : T(`Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`, `Practise the words in the mistake list. Once the ring around ${name} is full again, you can restart the test.`)}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">${T('Fehler jetzt üben', 'Practise mistakes now')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
@@ -1867,7 +1898,8 @@ function render(){
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
   if(S.view === 'testend' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
-    if(S.checked){
+    if(S.karte) document.getElementById('nextBtn').focus({ preventScroll:true });
+    else if(S.checked){
       document.querySelectorAll('#bars .bar').forEach((el,i)=> el.classList.add(S.flags[i] ? 'ok':'bad'));
       const b = document.getElementById('nextBtn'); if(b) b.focus();
     }else{ const f = document.getElementById('a0'); if(f) f.focus(); }
@@ -1895,7 +1927,7 @@ function tutLuecke(){
 }
 const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
-  { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Neue Wörter zeige ich dir zuerst mit Übersetzung und Beispielsatz. Danach siehst du das Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'New words are first shown with their translation and an example sentence. Then you see the word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
   { ansicht:'home', titel:['Hilfen beim Lernen', 'Help while you learn'], text:['Der Lautsprecher liest dir die portugiesischen Wörter vor. Nach jeder Antwort siehst du außerdem einen Beispielsatz mit Übersetzung.', 'The speaker button reads the Portuguese words out loud. After each answer you also see an example sentence with its translation.'] },
   { ansicht:'home', luecke:true, titel:['Lückensätze', 'Gap sentences'], text:[`Kannst du eine Vokabel schon gut, fehlt sie manchmal in einem portugiesischen Satz und du setzt sie ein. Bis Stufe ${HILFE_BIS} sind Wörter, die du noch nicht hattest, gepunktet unterstrichen. Probier es aus: Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.`, `Once you know a word well, it is sometimes missing from a Portuguese sentence and you fill it in. Up to level ${HILFE_BIS}, words you have not had yet have a dotted underline. Try it: tap a dotted word to see its translation.`] },
   { ansicht:'home', ziel:() => alle('[data-act=progress]'), titel:['Alle Vokabeln ansehen', 'See all words'], text:['Tippst du später hier drauf, siehst du alle Vokabeln: welche du schon gelernt hast und welche noch fehlen.', 'Tap here later to see all words: which ones you have learned and which are still missing.'] },
@@ -2084,9 +2116,10 @@ $app.addEventListener('click', e => {
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
   else if(act==='progress'){ S.view='progress'; render(); }
   else if(act==='hilfe') zeigeHilfe(t);
-  else if(act==='zeichen'){ const f = document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
+  else if(act==='zeichen'){ const f = document.getElementById(letztesFeld) || document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
   else if(act==='laut') vorlesen(t.dataset.text, t);
   else if(act==='check') doCheck();
+  else if(act==='karteweg') karteFertig();
   else if(act==='next'){ S.answers=[]; pickNext(); }
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
