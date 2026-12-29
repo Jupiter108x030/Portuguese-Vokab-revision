@@ -442,7 +442,12 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .zu .medaille i{background:linear-gradient(90deg,#d3d8de 50%,#c3c9d1 50%)}
 .zu>b{color:var(--muted)}
 .medaille .schloss{position:absolute;right:-2px;top:46px;width:28px;height:28px;padding:5px;border-radius:50%;background:#fff;border:1.5px solid var(--line);color:var(--muted)}
-/* Pop-up für ein neues Abzeichen oder einen neuen Rang: oben in der Mitte über allem, auch über dem Tutorial. Nur die Karte selbst fängt Tippen ab */
+/* Rekorde unter „Konto“: vier Felder, zwei nebeneinander */
+.rekorde{list-style:none;margin:4px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(7rem,34%)),1fr));gap:10px}
+.rekorde li{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:14px 8px 12px;border-radius:14px;background:var(--blue-soft);text-align:center}
+.rekorde b{font:700 1.5rem/1.2 var(--font-head);color:var(--blue-dark)}
+.rekorde small{color:var(--muted);font-size:.85rem;line-height:1.3;overflow-wrap:break-word;max-width:100%}
+/* Pop-up für ein neues Abzeichen, einen neuen Rang oder einen neuen Rekord: oben in der Mitte über allem, auch über dem Tutorial. Nur die Karte selbst fängt Tippen ab */
 .popup{position:fixed;z-index:50;top:max(12px,env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;justify-content:center;pointer-events:none}
 .popupkarte{display:flex;align-items:center;gap:14px;max-width:min(400px,100%);padding:12px 20px 10px 14px;border:2px solid var(--blue);border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.3);pointer-events:auto;cursor:pointer;animation:popuprein .35s ease-out}
 .popupkarte .medaille{flex:none;margin:0}
@@ -473,6 +478,10 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .tutkopf .linkbtn{min-height:44px;margin:-6px 0}
 .tutkasten .row{margin-top:4px}
 .tutsatz{margin:0}
+.tutkarte{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.tutkarte p{margin:0}
+.tutkarte .word{font-size:1.8rem}
+.tutkarte .laut{cursor:default}
 .tutfeld{display:inline-block;width:5rem;height:1.5em;margin:0 4px;border:2px solid var(--blue);border-radius:8px;vertical-align:middle}
 .tuttitel{display:flex;align-items:center;gap:12px}
 .tuttitel .node{--n:44px;--r:0px;cursor:default}
@@ -493,6 +502,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="vokabeln.js?v=48"></script>
+<script src="app.js?v=48"></script>
 </body></html>
