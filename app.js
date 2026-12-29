@@ -355,7 +355,7 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -603,13 +603,13 @@ const istFehler = e => e.status === 'falsch' || e.status === 'falsch1';
 let users = load('pv_users') || {};
 const saveUsers = () => save('pv_users', users);
 const Local = {
-  profile(key){ const u = users[key]; u.data = fixData(u.data); return { id:key, name:u.name, email:u.email || key, data:u.data, erinnerung:u.erinnerung || {} }; },
+  profile(key){ const u = users[key]; u.data = fixData(u.data); return { id:key, name:u.name, email:u.email || key, seit:u.seit || '', data:u.data, erinnerung:u.erinnerung || {} }; },
   async init(){ const key = load('pv_session'); return (key && users[key]) ? this.profile(key) : null; },
   async register(name, email, pw){
     const key = email.toLowerCase();
     if(users[key]) throw {code:'exists'};
     const salt = newSalt();
-    users[key] = { name, email, salt, hash: await hashPw(pw, salt), data: blankData() };
+    users[key] = { name, email, salt, hash: await hashPw(pw, salt), seit:tagVon(new Date()), data: blankData() };
     saveUsers(); save('pv_session', key); return this.profile(key);
   },
   async login(email, pw){
@@ -647,20 +647,21 @@ const FB = {
     const user = await new Promise(res => { const off = this.auth.onAuthStateChanged(u => { off(); res(u); }); });
     return user ? this.load(user) : null;
   },
+  seit(user){ const t = new Date((user.metadata || {}).creationTime); return isNaN(t) ? '' : tagVon(t); }, // Tag, an dem das Konto erstellt wurde
   ref(id){ return this.db.collection('users').doc(id); },
   async load(user){
     const snap = await this.ref(user.uid).get();
     const data = fixData(snap.exists ? snap.data().data : null);
     const name = user.displayName || (snap.exists && snap.data().name) || user.email.split('@')[0];
     if(!snap.exists) await this.ref(user.uid).set({ name, email:user.email, data });
-    return { id:user.uid, name, email:user.email, data, erinnerung:(snap.exists && snap.data().erinnerung) || {} };
+    return { id:user.uid, name, email:user.email, seit:this.seit(user), data, erinnerung:(snap.exists && snap.data().erinnerung) || {} };
   },
   async register(name, email, pw){
     const c = await this.auth.createUserWithEmailAndPassword(email, pw);
     try{ await c.user.updateProfile({ displayName:name }); }catch(e){}
     const data = blankData();
     await this.ref(c.user.uid).set({ name, email, data });
-    return { id:c.user.uid, name, email, data, erinnerung:{} };
+    return { id:c.user.uid, name, email, seit:this.seit(c.user), data, erinnerung:{} };
   },
   async login(email, pw){ const c = await this.auth.signInWithEmailAndPassword(email.trim(), pw); return this.load(c.user); },
   async logout(){ await this.auth.signOut(); },
@@ -705,7 +706,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
+const S = { karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -880,19 +881,28 @@ async function nimmBild(datei){
 /* ---------- LERNZEIT (pro Konto) ----------
    d.lernzeit = gesamte Lernzeit in Millisekunden (Anzeige unter "Konto").
    d.heute = { tag, ms, richtig, falsch } = Lernzeit und Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
+   d.lernzeiten["2026-12-29"] = Lernzeit dieses Tages in Millisekunden (Anzeige im Kalender), ein Eintrag pro Tag, an dem gelernt wurde.
    Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
    (Lernen, Fehler üben, Tests), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
 const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
 let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
+const tagVon = t => { const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; };
 /* Datum nach der Uhr des Geräts, auf Wunsch einige Tage vorher (12 Uhr mittags, damit die Zeitumstellung keinen Tag verschluckt) */
-function heutigerTag(tageVorher = 0){ const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() - tageVorher); const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; }
+function heutigerTag(tageVorher = 0){ const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() - tageVorher); return tagVon(t); }
+/* Lernzeit pro Tag prüfen. d.heute kommt dazu, damit der letzte Lerntag aus der Zeit vor dem Kalender nicht fehlt */
+function baueLernzeiten(d){
+  const zeiten = {}, dazu = (tag, ms) => { if(TAG_RE.test(tag) && !isNaN(Date.parse(tag)) && Number(ms) > 0) zeiten[tag] = Math.max(zeiten[tag] || 0, Number(ms)); };
+  Object.entries(d.lernzeiten || {}).forEach(([tag, ms]) => dazu(tag, ms));
+  if(d.heute) dazu(d.heute.tag, d.heute.ms);
+  return zeiten;
+}
 const heuteStand = d => d.heute.tag === heutigerTag() ? d.heute : { tag:heutigerTag(), ms:0, richtig:0, falsch:0 };
 const heuteMs = d => heuteStand(d).ms;
 const heuteRichtig = d => heuteStand(d).richtig;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
   const lernt = S.data && S.view === 'quiz' && S.item && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
-  if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; zeitOffen += dauer; pruefeLerntag(S.data); }
+  if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; S.data.lernzeiten[S.data.heute.tag] = S.data.heute.ms; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
 }
 function zeitSpeichern(){ if(zeitOffen && S.data){ zeitOffen = 0; persist(); } }
@@ -1694,6 +1704,7 @@ function viewAccount(){
     ${rangFeld()}
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Fragen beantwortet', 'Questions answered')}</dt><dd>${S.data.right + S.data.miss}</dd><dt>${T('Davon richtig', 'Of these right')}</dt><dd>${S.data.right}</dd><dt>${T('Davon falsch', 'Of these wrong')}</dt><dd>${S.data.miss}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
     <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)} ${T(`Ab ${FLAMME_MS / 60000} Minuten und ${FLAMME_RICHTIG} richtigen Antworten an einem Tag bekommst du zusätzlich eine Rettungsflamme. Sie rettet deine Serie automatisch, wenn du einen Tag auslässt. Du kannst höchstens ${FLAMMEN_MAX} sammeln.`, `With at least ${FLAMME_MS / 60000} minutes and ${FLAMME_RICHTIG} right answers in one day you also get a rescue flame. It saves your streak automatically if you miss a day. You can collect up to ${FLAMMEN_MAX}.`)}</p>
+    <button class="btn ghost kalenderknopf" type="button" data-act="kalender">${KALENDERBILD}${T('Kalender ansehen', 'Open calendar')}</button>
     ${abzeichenFeld()}
     ${erinnerungFeld()}
     ${sprachFeld()}
@@ -1717,6 +1728,57 @@ function viewAccount(){
       </form>` : `<button class="btn danger" data-act="askdelete">${T('Konto löschen …', 'Delete account …')}</button>`}
     </div>
     <button class="btn ghost" data-act="home">${T('Zurück', 'Back')}</button>
+  </div>`;
+}
+
+/* ---------- KALENDER ----------
+   Zeigt immer einen Monat und an jedem Tag die Lernzeit in Minuten (d.lernzeiten). Je länger, desto kräftiger das Blau, ab KALENDER_VOLL so stark wie möglich.
+   Der erste Monat ist der, in dem das Konto erstellt wurde, der letzte der aktuelle. In die Zukunft kann man nicht blättern.
+   S.monat = angezeigter Monat, z. B. "2026-12".
+   Vor dem Kalender wurde nur gespeichert, ob ein Tag zählt (d.lerntage) und ob es eine Rettungsflamme gab (d.doppeltage). Solche Tage zeigen „5+“ oder „10+“. */
+const KALENDERBILD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 2.5V7M16 2.5V7"/></svg>';
+const KALENDER_VOLL = 200 * 60000, KALENDER_HELL = [226, 238, 252], KALENDER_STARK = [0, 58, 214];
+/* Hintergrund und Schrift eines Tages. Der Exponent unter 1 macht auch kurze Zeiten (20 oder 40 Minuten) gut unterscheidbar */
+function kalenderFarbe(ms){
+  const t = Math.pow(Math.min(1, ms / KALENDER_VOLL), .65), farbe = KALENDER_HELL.map((h, i) => Math.round(h + (KALENDER_STARK[i] - h) * t));
+  const [r, g, b] = farbe.map(x => { x /= 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); });
+  return `background:rgb(${farbe.join(',')});color:${.2126 * r + .7152 * g + .0722 * b < .183 ? '#fff' : '#000'}`; // die Schrift, die besser zu lesen ist
+}
+/* { ms, genau } für einen Tag, genau = false bei Tagen aus der Zeit vor dem Kalender */
+function kalenderTag(d, tag){
+  if(d.lernzeiten[tag]) return { ms:d.lernzeiten[tag], genau:true };
+  return { ms:d.doppeltage[tag] ? FLAMME_MS : d.lerntage[tag] ? TAG_MS : 0, genau:false };
+}
+/* Erster Tag im Kalender: Tag der Kontoerstellung. Ist der unbekannt, der erste Tag mit Lernzeit */
+const kalenderStart = d => [S.profile.seit, ...Object.keys(d.lernzeiten), ...Object.keys(d.lerntage), heutigerTag()].filter(Boolean).sort()[0];
+const monatPlus = (monat, n) => { const [j, m] = monat.split('-').map(Number); return tagVon(new Date(j, m - 1 + n, 1, 12)).slice(0, 7); };
+function viewKalender(){
+  const d = data(), heute = heutigerTag(), start = kalenderStart(d), erster = start.slice(0, 7), letzter = heute.slice(0, 7);
+  const monat = S.monat = !S.monat || S.monat > letzter ? letzter : S.monat < erster ? erster : S.monat;
+  const [j, m] = monat.split('-').map(Number), ort = T('de-DE', 'en-GB');
+  const leer = (new Date(j, m - 1, 1, 12).getDay() + 6) % 7, anzahl = new Date(j, m, 0, 12).getDate(); // leer = freie Plätze vor dem 1., die Woche beginnt am Montag
+  let ungenau = false;
+  const tage = Array.from({ length:anzahl }, (_, i) => {
+    const tag = `${monat}-${String(i + 1).padStart(2, '0')}`, platz = i ? '' : `grid-column-start:${leer + 1};`;
+    if(tag < start || tag > heute) return `<li class="aus" style="${platz}" aria-hidden="true"><b>${i + 1}</b></li>`;
+    const { ms, genau } = kalenderTag(d, tag), min = Math.floor(ms / 60000);
+    if(ms && !genau) ungenau = true;
+    const name = new Date(j, m - 1, i + 1, 12).toLocaleDateString(ort, { weekday:'long', day:'numeric', month:'long' });
+    const text = `${name}: ${!ms ? T('nichts gelernt', 'no learning') : genau ? lernzeitText(ms) : T(`mindestens ${min} Min.`, `at least ${min} min`)}`;
+    return `<li class="${tag === heute ? 'heutetag' : ''}" style="${platz}${ms ? kalenderFarbe(ms) : ''}" title="${text}"${tag === heute ? ' aria-current="date"' : ''}><span class="nurvorlesen">${text}</span><b aria-hidden="true">${i + 1}</b>${ms ? `<span aria-hidden="true">${genau ? min || '&lt;1' : min + '+'}<small>${T('Min.', 'min')}</small></span>` : ''}</li>`;
+  }).join('');
+  const knopf = (n, text, weg) => `<button class="pfeil" type="button" data-act="monat" data-plus="${n}" aria-label="${text}"${weg ? ' disabled' : ''}><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${n > 0 ? 'M6 2.5 11.5 8 6 13.5' : 'M10 2.5 4.5 8l5.5 5.5'}"/></svg></i></button>`;
+  return `${topbar()}
+  <div class="card">
+    <h2>${T('Kalender', 'Calendar')}</h2>
+    <div class="monatswahl">${knopf(-1, T('Vorheriger Monat', 'Previous month'), monat === erster)}<h3 aria-live="polite">${new Date(j, m - 1, 1, 12).toLocaleDateString(ort, { month:'long', year:'numeric' })}</h3>${knopf(1, T('Nächster Monat', 'Next month'), monat === letzter)}</div>
+    <div class="kalender">
+      <div class="wochentage" aria-hidden="true">${T('Mo Di Mi Do Fr Sa So', 'Mon Tue Wed Thu Fri Sat Sun').split(' ').map(x => `<span>${x}</span>`).join('')}</div>
+      <ol>${tage}</ol>
+    </div>
+    <div class="farbskala small muted"><span>${T('Minuten', 'Minutes')}</span>${[5, 20, 60, 120, 200].map(x => `<i style="${kalenderFarbe(x * 60000)}">${x}${x === 200 ? '+' : ''}</i>`).join('')}</div>
+    ${ungenau ? `<p class="small muted">${T('Früher wurden die Minuten pro Tag noch nicht gespeichert. „5+“ und „10+“ heißen: An diesem Tag waren es mindestens so viele Minuten.', 'Minutes per day were not saved at first. “5+” and “10+” mean you learned for at least that many minutes on that day.')}</p>` : ''}
+    <button class="btn ghost" data-act="account">${T('Zurück', 'Back')}</button>
   </div>`;
 }
 
@@ -1911,7 +1973,7 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   $app.innerHTML = views[S.view]();
@@ -1965,6 +2027,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:() => alle('[data-act=account]'), tippen:true, titel:['Jetzt zu deinem Konto', 'Now to your account'], text:['Dort gibt es noch mehr zu entdecken. Tippe oben auf „Konto“.', 'There is more to discover there. Tap “Account” at the top.'] },
   { ansicht:'account', ziel:() => alle('#rangFeld'), titel:['Dein Rang', 'Your rank'], text:['Du fängst als Turista an und kannst bis zum Lisboeta aufsteigen. Hier steht, was dir für den nächsten Rang noch fehlt.', 'You start as a Turista and can climb all the way to Lisboeta. This shows what you still need for the next rank.'] },
   { ansicht:'account', ziel:() => alle('.kv'), titel:['Deine Zahlen', 'Your numbers'], text:['Wie lange du insgesamt gelernt hast, wie viele Fragen richtig waren und an wie vielen Tagen du gelernt hast.', 'How long you have learned in total, how many questions you got right and on how many days you learned.'] },
+  { ansicht:'account', ziel:() => alle('.kalenderknopf'), titel:['Dein Kalender', 'Your calendar'], text:['Hier siehst du für jeden Tag, wie lange du gelernt hast. Je länger, desto kräftiger ist das Blau.', 'See how long you learned on each day. The longer you learned, the stronger the blue.'] },
   { ansicht:'account', ziel:() => alle('#abzeichenFeld'), titel:['Abzeichen', 'Badges'], text:['Für besondere Erfolge bekommst du Abzeichen. Was du noch nicht geschafft hast, ist blass und hat ein Schloss.', 'You earn badges for special achievements. The ones you do not have yet are pale and have a lock.'] },
   { ansicht:'account', ziel:() => alle('#erinnerungFeld'), titel:['Erinnerung am Abend', 'Evening reminder'], text:['Schalte sie ein, dann bekommst du abends eine Nachricht, wenn der Tag noch nicht zählt.', 'Turn it on and you get a notification in the evening if the day does not count yet.'] },
   { ansicht:'account', ziel:() => feldMit('[data-sprache]'), titel:['Sprache', 'Language'], text:['Hier stellst du die ganze Seite auf Deutsch oder Englisch.', 'Switch the whole site between German and English here.'] },
@@ -2105,6 +2168,11 @@ $app.addEventListener('click', e => {
   else if(act==='backlogin'){ S.view='auth'; S.tab='login'; S.err=''; S.info=''; render(); }
   else if(act==='logout') logout();
   else if(act==='account'){ S.view='account'; S.kauf=''; S.bildMenue=''; S.confirmDelete=false; S.err=''; render(); }
+  else if(act==='kalender'){ S.view = 'kalender'; S.monat = ''; render(); scrollTo(0, 0); }
+  else if(act==='monat'){
+    const n = Number(t.dataset.plus); S.monat = monatPlus(S.monat, n); render();
+    ($app.querySelector(`[data-plus="${n}"]:enabled`) || $app.querySelector('[data-act=monat]:enabled') || $app).focus({ preventScroll:true });
+  }
   else if(act==='tutorial'){ S.seite = seiteVon(S.data.level); starteTutorial(); }
   else if(act==='sprache') waehleSprache(t.dataset.sprache);
   else if(act==='bildwahl') document.getElementById('bildDatei').click();

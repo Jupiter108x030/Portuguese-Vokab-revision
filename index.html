@@ -395,6 +395,28 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .raenge b,.raenge small{display:block}
 .raenge small{color:var(--muted);font-size:.8rem;line-height:1.35}
 .raenge .zu .rangbild{background:#f6f7f9;color:#a3abb6}
+/* Kalender (Konto): sieben Spalten, jeder Tag ein Feld mit runden Ecken. Die Schrift richtet sich nach der Breite des Kalenders (cqw), damit sie am Handy immer ins Feld passt.
+   Tage vor dem Konto und in der Zukunft (.aus) haben kein Feld */
+.kalenderknopf{display:flex;align-items:center;justify-content:center;gap:10px}
+.kalenderknopf svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.monatswahl{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.monatswahl h3{text-align:center;min-width:0;font-size:min(1.05rem,24px)}
+.monatswahl .pfeil{flex:none;min-width:44px;justify-content:center}
+.monatswahl .pfeil:disabled{opacity:.3;cursor:not-allowed}
+.kalender{container-type:inline-size}
+.wochentage,.kalender ol{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:min(6px,1.4cqw)}
+.kalender ol{grid-auto-rows:1fr}
+.wochentage{margin-bottom:6px;color:var(--muted);font-size:clamp(11px,2.8cqw,14px);font-weight:600;text-align:center}
+.kalender ol{list-style:none;margin:0;padding:0}
+.kalender li{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:15cqw;min-width:0;padding:1cqw 0 1.2cqw;border-radius:min(12px,2.6cqw);background:#f4f6f9;line-height:1.1}
+.kalender li b{font-size:clamp(11px,2.9cqw,15px);font-weight:500}
+.kalender li>span:not(.nurvorlesen){display:flex;flex-direction:column;align-items:center;font:700 clamp(13px,4.2cqw,22px)/1 var(--font-head)}
+.kalender li small{font:500 clamp(9px,2.3cqw,12px)/1.2 var(--font-body)}
+.kalender .aus{background:none;color:#a3abb6}
+.kalender .heutetag{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ink)}
+.farbskala{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.farbskala i{min-width:32px;padding:3px 5px;border-radius:6px;font-style:normal;font-weight:600;font-size:.75rem;text-align:center}
+.farbskala span{margin-right:4px}
 /* Abzeichen (Konto): Medaille mit Band, darunter Name und klein, wofür es das gibt. Noch nicht geschaffte (.zu) sind blass mit Schloss */
 .abzeichen{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr));gap:18px 10px}
 .abzeichen li{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;text-align:center;overflow-wrap:break-word}
@@ -467,6 +489,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=46"></script>
-<script src="app.js?v=46"></script>
+<script src="vokabeln.js?v=47"></script>
+<script src="app.js?v=47"></script>
 </body></html>
