@@ -341,7 +341,27 @@ body.wischt{overflow-x:hidden}
 .chip .st.bad{color:var(--bad)}
 .chip.miss{background:#fff;color:var(--muted)}
 /* Gold-Stufe: portugiesische Wörter golden */
-.goldlvl .chip b{color:#a87800}
+.goldlvl .chip b,.goldlvl .fundkopf b{color:#a87800}
+#alleVokabeln{display:flex;flex-direction:column;gap:16px}
+#alleVokabeln[hidden],#sucheTreffer:empty{display:none}
+/* Wörtersuche: Lupe im Feld, rechts daneben die Sprache. Am Handy stehen die beiden Sprachen übereinander */
+.suche{display:flex;align-items:center;gap:10px}
+.suchfeld{position:relative;flex:1;min-width:0}
+.suchfeld .bar{height:48px;padding:0 38px 0 42px;text-overflow:ellipsis}
+.suchfeld label{position:absolute;left:0;top:0;width:42px;height:48px;display:grid;place-items:center;color:var(--blue-dark);cursor:pointer}
+.suchfeld svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.sucheweg{appearance:none;border:0;background:none;position:absolute;right:0;top:0;width:40px;height:48px;color:var(--muted);font:500 1.5rem/1 var(--font-body);cursor:pointer}
+.sucheweg[hidden]{display:none}
+.suchsprache{flex:none;display:flex;gap:8px}
+.suchsprache .tab{height:48px;padding:0 14px;font-size:.9rem}
+.suchsprache .tab[aria-pressed=true]{background:var(--blue);color:#fff}
+.treffer{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.fund{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.fundkopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fundkopf b{color:var(--blue-dark);font-family:var(--font-head);font-size:1.1rem}
+.fund .st{color:var(--blue-dark);font-weight:600}
+.fund .st.bad{color:var(--bad)}
+@media (max-width:560px){.suche{gap:8px}.suchsprache{flex-direction:column;gap:6px}.suchsprache .tab{height:44px;padding:0 8px;font-size:.8rem}.suchfeld label{width:34px}.suchfeld .bar{padding:0 4px 0 34px}.suchfeld .bar:not(:placeholder-shown){padding-right:38px}.suchfeld .bar::placeholder{font-size:.8rem}}
 /* Eigenes Hintergrundbild (Konto): liegt fest hinter der Seite und ist leicht abgedunkelt, --dunkel ist die Stärke (0 = gar nicht, 1 = schwarz).
    Was sonst direkt auf dem weißen Hintergrund steht, bekommt dann eine weiße Fläche, damit es auf jedem Bild lesbar bleibt */
 .hintergrund{--dunkel:.3;position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:var(--schwarz) center/cover no-repeat;pointer-events:none}
@@ -482,6 +502,10 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .tutkarte p{margin:0}
 .tutkarte .word{font-size:1.8rem}
 .tutkarte .laut{cursor:default}
+.tutsuche{display:flex;flex-direction:column;gap:10px}
+.tutsuche .bar,.tutsuche .tab{display:flex;align-items:center;cursor:default}
+.tutsuche .tab{justify-content:center}
+.tutsuche label{cursor:default}
 .tutfeld{display:inline-block;width:5rem;height:1.5em;margin:0 4px;border:2px solid var(--blue);border-radius:8px;vertical-align:middle}
 .tuttitel{display:flex;align-items:center;gap:12px}
 .tuttitel .node{--n:44px;--r:0px;cursor:default}
@@ -502,6 +526,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=48"></script>
-<script src="app.js?v=48"></script>
+<script src="vokabeln.js?v=49"></script>
+<script src="app.js?v=49"></script>
 </body></html>

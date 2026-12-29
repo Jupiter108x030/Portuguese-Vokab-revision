@@ -707,7 +707,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', saveErr:false };
+const S = { karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', sucheAus:'de', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -1568,6 +1568,55 @@ $app.addEventListener('wheel', e => {
   if(wischStart(S.seite + (rad.summe > 0 ? 1 : -1))) wischEnde(true);
 }, { passive:false });
 
+/* ---------- WÖRTERSUCHE (oben bei „Deine Vokabeln“) ----------
+   Sucht über alle Stufen, außer den Verb-Endungen (Stufe 12 und 13). S.sucheAus ist die Sprache, in der man tippt:
+   'de' (auf Englisch: Englisch) zeigt die portugiesischen Wörter, immer. Weitere Übersetzungen desselben Worts stehen nur bei Gold-Stufen dabei.
+   'pt' zeigt das Wort mit Stufe und Stand, die Übersetzung aber nur bei Gold-Stufen.
+   Akzente, Umlaute und groß/klein sind beim Suchen egal. */
+const suchform = s => norm(s).replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`´]/g, "'");
+/* Umlaute gehen auch als ae, oe, ue */
+const suchformen = s => [suchform(s), suchform(norm(s).replace(/[äöü]/g, c => ({ 'ä':'ae', 'ö':'oe', 'ü':'ue' })[c]))];
+/* Wie gut passt das Wort? 0 = genau, 1 = Anfang, 2 = Anfang eines späteren Worts („casa de banho“), 3 = mittendrin (erst ab 2 Buchstaben), 9 = gar nicht */
+const passtSuche = (wort, n) => Math.min(...suchformen(wort).map(w => w === n ? 0 : w.startsWith(n) ? 1 : w.includes(' ' + n) ? 2 : n.length > 1 && w.includes(n) ? 3 : 9));
+function sucheWoerter(text, aus){
+  const n = suchform(text); if(!n) return [];
+  return STUFEN.flatMap((st, stufe) => st.vokabeln.filter(v => !v.gruppe).map(v => {
+    const de = aus === 'de' ? uebersetzungen(v).map(l => ({ wort:l[0], rang:Math.min(...l.map(w => passtSuche(w, n))) })).filter(x => x.rang < 9) : [];
+    const rang = aus === 'de' ? Math.min(9, ...de.map(x => x.rang)) : Math.min(...[v.pt, v.pt_f, v.w, ...(v.auchPt || [])].filter(Boolean).map(w => passtSuche(w, n)));
+    return { v, stufe, rang, passend:de.map(x => x.wort) };
+  })).filter(x => x.rang < 9).sort((a, b) => a.rang - b.rang || a.stufe - b.stufe);
+}
+function sucheTreffer(){
+  const d = data(), liste = sucheWoerter(S.suche, S.sucheAus), ausDe = S.sucheAus === 'de';
+  if(!liste.length) return `<p class="empty">${ausDe
+    ? T('Kein Wort gefunden. Ist es ein portugiesisches Wort? Dann tippe auf „Portugiesisch“.', 'No word found. Is it a Portuguese word? Then tap “Portuguese”.')
+    : T('Kein Wort gefunden. Ist es ein deutsches Wort? Dann tippe auf „Deutsch“.', 'No word found. Is it an English word? Then tap “English”.')}</p>`;
+  return `<p class="small muted">${liste.length === 1 ? T('1 Wort gefunden', '1 word found') : T(`${liste.length} Wörter gefunden`, `${liste.length} words found`)}</p><div class="treffer">${liste.map(({ v, stufe, passend }) => {
+    const e = eintrag(d, v.id), gold = !!d.gold[stufe], de = gold ? woerter(v) : passend;
+    return `<div class="fund${gold ? ' goldlvl' : ''}">
+      <div class="fundkopf"><span><b lang="pt">${esc(ptBeide(v))}</b>${gen(v)}${person(v)}${v.auchPt ? ` <span class="small">${T('oder', 'or')} <b lang="pt">${esc(v.auchPt.join(', '))}</b></span>` : ''}</span>${laut(v, true)}</div>
+      ${de.length ? `<p>${esc(de.join(', '))}${gold && v.frage ? ` <span class="small muted">(${esc(frageText(v.frage))})</span>` : ''}</p>` : `<p class="small muted">${T(`Übersetzung ab Gold in ${stufenName(STUFEN[stufe])}`, `Translation once ${stufenName(STUFEN[stufe])} is gold`)}</p>`}
+      <p class="small muted">${esc(stufenName(STUFEN[stufe]))} · <span class="${istFehler(e) ? 'st bad' : 'st'}">${statusText(e.status)}</span></p>
+    </div>`;
+  }).join('')}</div>`;
+}
+const LUPE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
+function sucheLeiste(){
+  const knopf = (aus, text) => `<button class="tab" type="button" data-act="sucheaus" data-aus="${aus}" aria-pressed="${S.sucheAus === aus}">${text}</button>`;
+  return `<div class="suche" role="search">
+    <div class="suchfeld"><label for="suche" title="${T('Suchen', 'Search')}">${LUPE}</label><input class="bar" id="suche" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="${T('Suche nach Wörtern', 'Search for words')}" aria-label="${T('Suche nach Wörtern', 'Search for words')}" value="${esc(S.suche)}"><button class="sucheweg" type="button" data-act="sucheweg" aria-label="${T('Suche leeren', 'Clear search')}"${S.suche ? '' : ' hidden'}>×</button></div>
+    <div class="suchsprache" role="group" aria-label="${T('In welcher Sprache suchst du?', 'Which language are you searching in?')}">${knopf('de', T('Deutsch', 'English'))}${knopf('pt', T('Portugiesisch', 'Portuguese'))}</div>
+  </div>`;
+}
+/* Nur Treffer und Liste erneuern, nicht das Suchfeld: sonst ginge beim Tippen die Handy-Tastatur zu */
+function erneuereSuche(){
+  const sucht = !!S.suche.trim();
+  document.getElementById('sucheTreffer').innerHTML = sucht ? sucheTreffer() : '';
+  document.getElementById('alleVokabeln').hidden = sucht;
+  document.querySelector('.sucheweg').hidden = !S.suche;
+  document.querySelectorAll('[data-act=sucheaus]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.aus === S.sucheAus)));
+}
+
 /* Übersicht: pro Stufe (Stufe 1 oben) welche Vokabeln schon beantwortet wurden (gelernt) und welche noch fehlen.
    Übersetzungen stehen nur bei Stufen mit bestandenem Gold-Test, egal wie weit man insgesamt ist */
 function viewProgress(){
@@ -1591,7 +1640,9 @@ function viewProgress(){
   <div class="card">
     <button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
     <div><h2>${T('Deine Vokabeln', 'Your words')}</h2><p class="muted">${T('Gelernt ist jede Vokabel, die du schon einmal beantwortet hast. Stufe 1 steht oben.', 'A word counts as learned once you have answered it. Level 1 is at the top.')}</p></div>
-    ${sections || `<p class="empty">${T('Noch keine Vokabeln vorhanden.', 'No words yet.')}</p>`}
+    ${sucheLeiste()}
+    <div id="sucheTreffer" aria-live="polite">${S.suche.trim() ? sucheTreffer() : ''}</div>
+    <div id="alleVokabeln"${S.suche.trim() ? ' hidden' : ''}>${sections || `<p class="empty">${T('Noch keine Vokabeln vorhanden.', 'No words yet.')}</p>`}</div>
   </div>`;
 }
 
@@ -2057,7 +2108,8 @@ function render(){
    „Überspringen“ beendet das ganze Tutorial (Jupiters Wunsch).
    stufenbild = kleine Stufe neben der Überschrift, silber oder gold.
    luecke = Lückensatz als Beispiel im Kasten, seine gepunkteten Wörter kann man antippen.
-   karte = Steckbrief einer Vokabel als Beispiel im Kasten. */
+   karte = Steckbrief einer Vokabel als Beispiel im Kasten.
+   suche = Suchleiste mit einem Treffer als Beispiel im Kasten. */
 const feldMit = wahl => { const el = $app.querySelector(wahl); return el ? [el.closest('.field')] : []; };
 const alle = wahl => [...$app.querySelectorAll(wahl)];
 /* Die Stufe, bei der man gerade ist. Wartet die nächste noch auf ihren Kauf, die letzte geschaffte */
@@ -2074,6 +2126,12 @@ function tutKarte(){
   return `<div class="tutkarte"><p class="eyebrow">${T('Neue Vokabel', 'New word')}</p><div class="mitlaut"><div class="word" lang="pt">${esc(anzeigePt(v)) + gen(v)}</div>${ton}</div><p class="bedeutung">${esc(anzeigeDe(v))}</p>
     <div class="satz"><p class="satzpt" lang="pt">${satzPt(s, v)}</p><p class="muted">${esc(T(s.de, s.en))}</p></div></div>`;
 }
+/* Beispiel für die Wörtersuche (viewProgress), hier nur ein Bild: Suchleiste mit „Haus“ und dem Treffer „casa“ */
+function tutSuche(){
+  const v = STUFEN[0].vokabeln.find(x => x.pt === 'casa');
+  return `<div class="tutsuche" role="img" aria-label="${T('Beispiel: Die Suche nach „Haus“ findet „casa“', 'Example: searching for “house” finds “casa”')}"><div class="suche" aria-hidden="true"><div class="suchfeld"><label>${LUPE}</label><span class="bar">${T('Haus', 'House')}</span></div><div class="suchsprache"><span class="tab" aria-pressed="true">${T('Deutsch', 'English')}</span><span class="tab">${T('Portugiesisch', 'Portuguese')}</span></div></div>
+    <div class="fund" aria-hidden="true"><div class="fundkopf"><span><b lang="pt">${esc(v.pt)}</b>${gen(v)}</span></div><p>${esc(woerter(v)[0])}</p><p class="small muted">${esc(stufenName(STUFEN[0]))}</p></div></div>`;
+}
 const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
   { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
@@ -2081,10 +2139,11 @@ const TUTORIAL = [
   { ansicht:'home', titel:['Hilfen beim Lernen', 'Help while you learn'], text:['Der Lautsprecher liest dir die portugiesischen Wörter vor. Nach jeder Antwort siehst du außerdem einen Beispielsatz mit Übersetzung.', 'The speaker button reads the Portuguese words out loud. After each answer you also see an example sentence with its translation.'] },
   { ansicht:'home', luecke:true, titel:['Lückensätze', 'Gap sentences'], text:[`Kannst du eine Vokabel schon gut, fehlt sie manchmal in einem portugiesischen Satz und du setzt sie ein. Bis Stufe ${HILFE_BIS} sind Wörter, die du noch nicht hattest, gepunktet unterstrichen. Probier es aus: Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.`, `Once you know a word well, it is sometimes missing from a Portuguese sentence and you fill it in. Up to level ${HILFE_BIS}, words you have not had yet have a dotted underline. Try it: tap a dotted word to see its translation.`] },
   { ansicht:'home', ziel:() => alle('[data-act=progress]'), titel:['Alle Vokabeln ansehen', 'See all words'], text:['Tippst du später hier drauf, siehst du alle Vokabeln: welche du schon gelernt hast und welche noch fehlen.', 'Tap here later to see all words: which ones you have learned and which are still missing.'] },
+  { ansicht:'home', suche:true, titel:['Wörter suchen', 'Search for words'], text:['Über den Vokabeln ist eine Suchleiste. Tippe daneben auf „Deutsch“, dann findest du die portugiesischen Wörter. Mit „Portugiesisch“ siehst du alles zu einem portugiesischen Wort, die Übersetzung aber erst, wenn seine Stufe Gold ist.', 'Above the words there is a search bar. Tap “English” next to it to find the Portuguese words. With “Portuguese” you see everything about a Portuguese word, but its translation only once its level is gold.'] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, titel:['Deine Stufe', 'Your level'], text:['Der Ring füllt sich mit jeder Vokabel, die du kannst. Ist er voll, erscheint auf der Übersicht ein Knopf für den Silber-Test.', 'The ring fills up with every word you know. Once it is full, a button for the silver test appears on the overview.'] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Der Silber-Test', 'The silver test'], text:[`Jede Vokabel der Stufe kommt ${TEST_RUNDEN}× dran. Ein Fehler ist erlaubt, beim ${TEST_MAX_FEHLER}. ist der Test vorbei, du kannst ihn aber wiederholen. Bestehst du, wird die Stufe silber, du bekommst ${pastelText(PASTEL_SILBER)} und kannst zur nächsten Stufe.`, `Each word of the level comes up ${TEST_RUNDEN}×. One mistake is allowed, a second one ends the test, but you can try again. If you pass, the level turns silver, you get ${pastelText(PASTEL_SILBER)} and can move on to the next level.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Der Gold-Test', 'The gold test'], text:[`Er geht erst ${GOLD_WARTEZEIT / 3600000} Stunden nach dem Silber-Test. So zeigst du, dass du dir die Vokabeln wirklich gemerkt hast. Jede kommt ${GOLD_RUNDEN}× dran, einmal davon in einem Lückensatz, und wieder ist nur ein Fehler erlaubt. Zum Starten tippst du auf die silberne Stufe.`, `It opens ${GOLD_WARTEZEIT / 3600000} hours after the silver test. This way you show that you really remember the words. Each one comes up ${GOLD_RUNDEN}×, one of them in a gap sentence, and again only one mistake is allowed. Tap the silver level to start it.`] },
-  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Das Besondere an Gold', 'What makes gold special'], text:[`Bei Gold-Stufen siehst du in der Vokabelliste und im Fehler-Speicher auch die Übersetzungen. Du bekommst ${pastelText(PASTEL_GOLD)}, und für höhere Ränge brauchst du Gold-Stufen.`, `For gold levels, the word list and the mistake list also show the translations. You get ${pastelText(PASTEL_GOLD)}, and you need gold levels to reach higher ranks.`] },
+  { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Das Besondere an Gold', 'What makes gold special'], text:[`Bei Gold-Stufen siehst du in der Vokabelliste, in der Suche und im Fehler-Speicher auch die Übersetzungen. Du bekommst ${pastelText(PASTEL_GOLD)}, und für höhere Ränge brauchst du Gold-Stufen.`, `For gold levels, the word list, the search and the mistake list also show the translations. You get ${pastelText(PASTEL_GOLD)}, and you need gold levels to reach higher ranks.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
@@ -2129,7 +2188,7 @@ function zeigeSchritt(nr, richtung){
   const letzter = nr === TUTORIAL.length - 1;
   const kasten = $tut.querySelector('.tutkasten'), loch = $tut.querySelector('.tutloch');
   kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="ende">${T('Überspringen', 'Skip')}</button>`}</div>
-    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>${s.luecke ? tutLuecke() : ''}${s.karte ? tutKarte() : ''}
+    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>${s.luecke ? tutLuecke() : ''}${s.karte ? tutKarte() : ''}${s.suche ? tutSuche() : ''}
     <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
   loch.disabled = !s.tippen; // nur bei „Konto“ reagiert der helle Teil, sonst passiert nur bei den Knöpfen im Kasten etwas (Jupiters Wunsch)
   loch.setAttribute('aria-label', T('Konto öffnen', 'Open account')); loch.ariaHidden = String(!s.tippen);
@@ -2271,7 +2330,9 @@ $app.addEventListener('click', e => {
   else if(act==='wrongquiz'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('wrong'); }
   else if(act==='test') startTest();
   else if(act==='wronglist'){ S.view='wrongs'; render(); }
-  else if(act==='progress'){ S.view='progress'; render(); }
+  else if(act==='progress'){ S.view='progress'; S.suche=''; render(); }
+  else if(act==='sucheaus'){ S.sucheAus = t.dataset.aus; erneuereSuche(); }
+  else if(act==='sucheweg'){ const f = document.getElementById('suche'); S.suche = f.value = ''; erneuereSuche(); f.focus(); }
   else if(act==='hilfe') zeigeHilfe(t);
   else if(act==='zeichen'){ const f = document.getElementById(letztesFeld) || document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
   else if(act==='laut') vorlesen(t.dataset.text, t);
@@ -2280,9 +2341,11 @@ $app.addEventListener('click', e => {
   else if(act==='next'){ S.answers=[]; pickNext(); }
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
-$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut],[data-act=hilfe]')) e.preventDefault(); });
+$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg]')) e.preventDefault(); });
+$app.addEventListener('input', e => { if(e.target.id === 'suche'){ S.suche = e.target.value; erneuereSuche(); } });
 document.addEventListener('click', e => { if(!e.target.closest('.hilfe')) hilfeWeg(); });
 $app.addEventListener('keydown', e => {
+  if(e.target.id === 'suche' && e.key === 'Enter' && !e.isComposing){ e.target.blur(); return; } // Handy-Tastatur zu, damit man die Treffer sieht
   if(e.target.classList.contains('hilfe') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); zeigeHilfe(e.target); return; }
   if(e.target.tagName === 'SELECT' && e.key === 'Enter' && S.view === 'quiz'){ // Enter in der geschlossenen Box prüft
     if(!e.target.value || S.checked) return;
