@@ -2294,7 +2294,9 @@ function render(){
    stufenbild = kleine Stufe neben der Überschrift, silber oder gold.
    luecke = Lückensatz als Beispiel im Kasten, seine gepunkteten Wörter kann man antippen.
    karte = Steckbrief einer Vokabel als Beispiel im Kasten.
-   suche = Suchleiste mit einem Treffer als Beispiel im Kasten. */
+   suche = Suchleiste mit einem Treffer als Beispiel im Kasten.
+   paare = Runde „Paare finden“ als Beispiel im Kasten.
+   esel = Eselsbrücke zu einer Vokabel als Beispiel im Kasten. */
 const feldMit = wahl => { const el = $app.querySelector(wahl); return el ? [el.closest('.field')] : []; };
 const alle = wahl => [...$app.querySelectorAll(wahl)];
 /* Die Stufe, bei der man gerade ist. Wartet die nächste noch auf ihren Kauf, die letzte geschaffte */
@@ -2317,12 +2319,25 @@ function tutSuche(){
   return `<div class="tutsuche" role="img" aria-label="${T('Beispiel: Die Suche nach „Haus“ findet „casa“', 'Example: searching for “house” finds “casa”')}"><div class="suche" aria-hidden="true"><div class="suchfeld"><label>${LUPE}</label><span class="bar">${T('Haus', 'House')}</span></div><div class="suchsprache"><span class="tab" aria-pressed="true">${T('Deutsch', 'English')}</span><span class="tab">${T('Portugiesisch', 'Portuguese')}</span></div></div>
     <div class="fund" aria-hidden="true"><div class="fundkopf"><span><b lang="pt">${esc(v.pt)}</b>${gen(v)}</span></div><p>${esc(woerter(v)[0])}</p><p class="small muted">${esc(stufenName(STUFEN[0]))}</p></div></div>`;
 }
+/* Beispiel für „Paare finden“ (viewPaare), hier nur ein Bild: „casa“ ist schon zugeordnet, „obrigado/a“ gerade angetippt */
+function tutPaare(){
+  const [casa, danke, hallo] = ['casa', 'obrigado', 'olá'].map(pt => STUFEN[0].vokabeln.find(x => x.pt === pt));
+  const feld = (v, seite, art = '') => `<span class="paar${art === 'ok' ? ' ok' : ''}"${art === 'wahl' ? ' aria-pressed="true"' : ''}${seite === 'pt' ? ' lang="pt"' : ''}>${esc(seite === 'pt' ? anzeigePt(v) : anzeigeDe(v))}</span>`;
+  return `<div role="img" aria-label="${T('Beispiel: „casa“ und „Haus“ sind schon als Paar gefunden', 'Example: “casa” and “house” are already matched')}"><div class="paare tutpaare" aria-hidden="true"><div class="paarspalte">${feld(danke, 'pt', 'wahl') + feld(casa, 'pt', 'ok') + feld(hallo, 'pt')}</div><div class="paarspalte">${feld(casa, 'de', 'ok') + feld(hallo, 'de') + feld(danke, 'de')}</div></div></div>`;
+}
+/* Beispiel für eine eigene Eselsbrücke (eselFeld), ohne die Knöpfe */
+function tutEsel(){
+  const v = VOCAB.find(x => x.pt === 'cozinha');
+  return `<div class="esel tutesel"><p><b lang="pt">${esc(anzeigePt(v))}</b> = ${esc(anzeigeDe(v))}</p><p class="eyebrow">${T('Deine Eselsbrücke', 'Your memory aid')}</p><p class="eseltext">${T('In der COZINHA steht der Koch und kocht.', 'My COUSIN is cooking in the COZINHA.')}</p></div>`;
+}
 const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
   { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
   { ansicht:'home', karte:true, titel:['Steckbrief für neue Vokabeln', 'A profile for each new word'], text:['Kommt eine Vokabel zum ersten Mal, siehst du zuerst ihren Steckbrief: das Wort zum Anhören, die Übersetzung und einen Beispielsatz. Erst danach kommt die Frage dazu.', 'When a word comes up for the first time, you see its profile first: the word with audio, its translation and an example sentence. The question comes after that.'] },
   { ansicht:'home', titel:['Hilfen beim Lernen', 'Help while you learn'], text:['Der Lautsprecher liest dir die portugiesischen Wörter vor. Nach jeder Antwort siehst du außerdem einen Beispielsatz mit Übersetzung.', 'The speaker button reads the Portuguese words out loud. After each answer you also see an example sentence with its translation.'] },
   { ansicht:'home', luecke:true, titel:['Lückensätze', 'Gap sentences'], text:[`Kannst du eine Vokabel schon gut, fehlt sie manchmal in einem portugiesischen Satz und du setzt sie ein. Bis Stufe ${HILFE_BIS} sind Wörter, die du noch nicht hattest, gepunktet unterstrichen. Probier es aus: Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.`, `Once you know a word well, it is sometimes missing from a Portuguese sentence and you fill it in. Up to level ${HILFE_BIS}, words you have not had yet have a dotted underline. Try it: tap a dotted word to see its translation.`] },
+  { ansicht:'home', paare:true, titel:['Paare finden', 'Find the pairs'], text:[`Zur Abwechslung kommt beim Lernen nach je ${PAARE_NACH} Fragen eine kleine Runde, sobald du genug Vokabeln kennst: Du tippst auf ein portugiesisches Wort und dann auf seine Übersetzung. Das ist nur zum Üben und zählt nicht als Frage.`, `For a change, there is a short round after every ${PAARE_NACH} questions once you know enough words: tap a Portuguese word and then its translation. It is just for practice and does not count as a question.`] },
+  { ansicht:'home', esel:true, titel:['Eigene Eselsbrücken', 'Your own memory aids'], text:[`War eine Vokabel schon ${ESEL_NACH}-mal falsch, kannst du dir beim nächsten Fehler eine Eselsbrücke dazu aufschreiben. Danach siehst du sie nach jeder Antwort zu dieser Vokabel und kannst sie dort ändern oder löschen.`, `If you have got a word wrong ${ESEL_NACH} times, you can write down a memory aid for it at the next mistake. From then on you see it after every answer to that word, and you can change or delete it there.`] },
   { ansicht:'home', ziel:() => alle('[data-act=progress]'), titel:['Alle Vokabeln ansehen', 'See all words'], text:['Tippst du später hier drauf, siehst du alle Vokabeln: welche du schon gelernt hast und welche noch fehlen.', 'Tap here later to see all words: which ones you have learned and which are still missing.'] },
   { ansicht:'home', suche:true, titel:['Wörter suchen', 'Search for words'], text:['Über den Vokabeln ist eine Suchleiste. Tippe daneben auf „Deutsch“, dann findest du die portugiesischen Wörter. Mit „Portugiesisch“ siehst du alles zu einem portugiesischen Wort, die Übersetzung aber erst, wenn seine Stufe Gold ist.', 'Above the words there is a search bar. Tap “English” next to it to find the Portuguese words. With “Portuguese” you see everything about a Portuguese word, but its translation only once its level is gold.'] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, titel:['Deine Stufe', 'Your level'], text:['Der Ring füllt sich mit jeder Vokabel, die du kannst. Ist er voll, erscheint auf der Übersicht ein Knopf für den Silber-Test.', 'The ring fills up with every word you know. Once it is full, a button for the silver test appears on the overview.'] },
@@ -2373,7 +2388,7 @@ function zeigeSchritt(nr, richtung){
   const letzter = nr === TUTORIAL.length - 1;
   const kasten = $tut.querySelector('.tutkasten'), loch = $tut.querySelector('.tutloch');
   kasten.innerHTML = `<div class="tutkopf"><span class="small muted">${nr ? T(`${nr} von ${TUTORIAL.length - 1}`, `${nr} of ${TUTORIAL.length - 1}`) : ''}</span>${letzter ? '' : `<button class="linkbtn" type="button" data-tut="ende">${T('Überspringen', 'Skip')}</button>`}</div>
-    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>${s.luecke ? tutLuecke() : ''}${s.karte ? tutKarte() : ''}${s.suche ? tutSuche() : ''}
+    <div class="tuttitel">${s.stufenbild ? `<span class="node ${s.stufenbild}" aria-hidden="true"><span class="core">${S.data.level + 1}</span></span>` : ''}<h2 id="tutTitel">${T(...s.titel)}</h2></div><p id="tutText">${T(...s.text)}</p>${s.luecke ? tutLuecke() : ''}${s.karte ? tutKarte() : ''}${s.suche ? tutSuche() : ''}${s.paare ? tutPaare() : ''}${s.esel ? tutEsel() : ''}
     <div class="row">${nr ? `<button class="btn ghost" type="button" data-tut="zurueck">${T('Zurück', 'Back')}</button>` : ''}${s.tippen ? '' : `<button class="btn" type="button" data-tut="weiter">${letzter ? T('Fertig', 'Done') : nr ? T('Weiter', 'Next') : T('Los geht’s', 'Let’s go')}</button>`}</div>`;
   loch.disabled = !s.tippen; // nur bei „Konto“ reagiert der helle Teil, sonst passiert nur bei den Knöpfen im Kasten etwas (Jupiters Wunsch)
   loch.setAttribute('aria-label', T('Konto öffnen', 'Open account')); loch.ariaHidden = String(!s.tippen);
