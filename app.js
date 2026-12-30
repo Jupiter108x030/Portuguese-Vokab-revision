@@ -366,6 +366,7 @@ function fixData(d){
      richtig, falsch   wie oft insgesamt richtig und falsch
      ausPt, ausDe, ausLuecke  wie oft aus dem Portugiesischen, aus dem Deutschen und als Lückensatz abgefragt (ohne Tests)
      lueckeBlock   im wievielten Viererblock der letzte Lückensatz war (0 = noch keiner)
+     paare         wie oft sie beim Paare finden schon richtig zugeordnet wurde
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
 function baueOrdner(d){
@@ -374,11 +375,11 @@ function baueOrdner(d){
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0, paare:a.paare||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
-    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0 };
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 };
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
       e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
@@ -707,7 +708,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', sucheAus:'de', saveErr:false };
+const S = { paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', sucheAus:'de', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -1113,7 +1114,77 @@ function waehleRichtung(id){
   if(lueckeErlaubt(id) && e.lueckeBlock < blockNr(e)) fehlt.push('luecke');
   return fehlt[rnd(0, RICHTUNG_BLOCK - 1 - abfragen(e) % RICHTUNG_BLOCK)] || 'pt';
 }
+/* ---------- PAARE FINDEN ----------
+   Kleine Abwechslung beim normalen Lernen: nach je PAARE_NACH Fragen kommt eine Runde mit PAARE_ZAHL Paaren (links Portugiesisch, rechts die Übersetzung).
+   Erkennen ist leichter als Tippen, deshalb zählt die Runde nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter.
+   Es kommen nur Wörter, die schon abgefragt wurden und in den nächsten PAARE_RUHE Fragen nicht dran sind, sonst würde die Runde die Lösung verraten.
+   Zuerst kommen die, die noch nie zugeordnet wurden (paare im Vokabel-Ordner), so ist nach und nach jede gelernte Vokabel dabei. Danach am liebsten die, die gerade erst dran waren. Gibt es nicht genug davon, fällt die Runde aus. Nicht beim Fehlerüben und nicht in Tests, Verb-Endungen sind nicht dabei.
+   S.paare = { links:[ids], rechts:[ids], fertig:Set mit ids, wahl:{ seite, id } oder null, fehler } */
+const PAARE_NACH = 15, PAARE_ZAHL = 5, PAARE_RUHE = 3, PAARE_AUSWAHL = 12;
+const vokabel = id => VOCAB.find(v => v.id === id);
+/* Zwei Wörter dürfen nicht zusammen vorkommen, wenn eine Übersetzung zu beiden passt, z. B. „ser“ und „estar“ (beide „sein“) */
+function verwechselbar(a, b){
+  const de = v => uebersetzungen(v).flat().map(norm), pt = v => [v.pt, v.pt_f, v.w, ...(v.auchPt || [])].filter(Boolean).map(norm);
+  return de(a).some(w => de(b).includes(w)) || pt(a).some(w => pt(b).includes(w));
+}
+function neuePaare(){
+  const d = data(), inScope = new Set(scopeVocab().filter(v => !v.gruppe).map(v => v.id));
+  const ruhig = eintraege(d).filter(e => inScope.has(e.id) && e.status !== 'neu' && !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE).sort((a, b) => b.zuletzt - a.zuletzt);
+  const wahl = [];
+  const nie = ruhig.filter(e => !e.paare), schon = ruhig.filter(e => e.paare);
+  [...mischen(nie), ...mischen(schon.slice(0, PAARE_AUSWAHL)), ...schon.slice(PAARE_AUSWAHL)].forEach(e => {
+    const v = vokabel(e.id);
+    if(wahl.length < PAARE_ZAHL && !wahl.some(x => verwechselbar(x, v))) wahl.push(v);
+  });
+  if(wahl.length < PAARE_ZAHL) return null;
+  const ids = wahl.map(v => v.id);
+  return { links:mischen(ids), rechts:mischen(ids), fertig:new Set(), wahl:null, fehler:0 };
+}
+/* Nach „Weiter“: alle PAARE_NACH Fragen erst eine Runde Paare, sonst direkt die nächste Frage */
+function weiter(){
+  S.answers = [];
+  if(S.mode === 'learn' && data().frage % PAARE_NACH === 0 && (S.paare = neuePaare())){ if(TON) TON.cancel(); render(); return; }
+  pickNext();
+}
+const paarKnopf = (seite, id) => $app.querySelector(`.paar[data-seite="${seite}"][data-id="${id}"]`);
+/* Ein Tipp auf ein Wort. Die Knöpfe werden einzeln umgefärbt statt neu gezeichnet, damit der Fokus bleibt. Man darf links oder rechts anfangen */
+function tippePaar(knopf){
+  const p = S.paare, seite = knopf.dataset.seite, id = Number(knopf.dataset.id);
+  if(!p || p.fertig.has(id)) return;
+  $app.querySelectorAll('.paar.bad').forEach(b => b.classList.remove('bad'));
+  const melde = text => { document.getElementById('paarStand').textContent = text; };
+  const alt = p.wahl, altKnopf = alt && paarKnopf(alt.seite, alt.id);
+  if(altKnopf) altKnopf.setAttribute('aria-pressed', 'false');
+  p.wahl = null;
+  if(!alt || alt.seite === seite){ // erstes Wort, anderes Wort derselben Seite oder dasselbe noch einmal (hebt die Auswahl auf)
+    if(!alt || alt.id !== id){ p.wahl = { seite, id }; knopf.setAttribute('aria-pressed', 'true'); }
+    return;
+  }
+  if(alt.id !== id){
+    p.fehler++;
+    [knopf, altKnopf].forEach(b => { void b.offsetWidth; b.classList.add('bad'); }); // offsetWidth: das Wackeln beginnt auch beim zweiten Mal von vorn
+    melde(T('Das passt nicht zusammen. Versuch es noch einmal.', 'These do not match. Try again.'));
+    return;
+  }
+  p.fertig.add(id); eintrag(data(), id).paare++;
+  if(p.fertig.size === p.links.length){ persist(); render(); return; }
+  [knopf, altKnopf].forEach(b => { b.classList.add('ok'); b.setAttribute('aria-disabled', 'true'); });
+  melde(paarStand(p));
+}
+const paarStand = p => T(`${p.fertig.size} von ${p.links.length} Paaren gefunden.`, `${p.fertig.size} of ${p.links.length} pairs found.`);
+function viewPaare(){
+  const p = S.paare, alle = p.fertig.size === p.links.length;
+  const knopf = (seite, id) => { const v = vokabel(id), da = p.fertig.has(id); return `<button type="button" class="paar${da ? ' ok' : ''}" data-act="paar" data-seite="${seite}" data-id="${id}" aria-pressed="false"${da ? ' aria-disabled="true"' : ''}${seite === 'pt' ? ' lang="pt"' : ''}>${esc(seite === 'pt' ? anzeigePt(v) : anzeigeDe(v))}</button>`; };
+  const spalte = (seite, ids, name) => `<div class="paarspalte" role="group" aria-label="${name}">${ids.map(id => knopf(seite, id)).join('')}</div>`;
+  return `<div><p class="eyebrow">${T('Paare finden', 'Find the pairs')}</p><p class="muted">${T('Tippe auf ein portugiesisches Wort und dann auf seine Übersetzung.', 'Tap a Portuguese word and then its translation.')}</p></div>
+    <div class="paare">${spalte('pt', p.links, T('Portugiesisch', 'Portuguese'))}${spalte('de', p.rechts, T('Deutsch', 'English'))}</div>
+    ${alle ? `<div class="result ok">${T('Alle Paare gefunden!', 'All pairs found!')}<small>${p.fehler ? T(`${p.fehler}× danebengetippt.`, `${p.fehler} wrong ${p.fehler === 1 ? 'try' : 'tries'}.`) : T('Ohne einen Fehler.', 'Without a single mistake.')}</small></div>
+    <button class="btn" id="nextBtn" data-act="paareweg">${T('Weiter', 'Next')}</button>` : `<p class="small muted" id="paarStand" role="status">${paarStand(p)}</p>
+    <button class="btn ghost" data-act="paareweg">${T('Überspringen', 'Skip')}</button>`}
+    <p class="note">${T('Nur zum Üben: Diese Runde zählt nicht als Frage.', 'Just for practice: this round does not count as a question.')}</p>`;
+}
 function pickNext(){
+  S.paare = null;
   if(TON) TON.cancel(); // ein noch laufender Satz soll nicht in die nächste Frage hineinreden
   if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
   S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
@@ -2008,14 +2079,14 @@ function viewQuiz(){
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
-    ${S.karte ? viewKarte(v) : `${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}${mitHilfe && !S.checked ? ' ' + T('Tippe auf gepunktete Wörter, um die Übersetzung zu sehen.', 'Tap a dotted word to see its translation.') : ''}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe && v.auchPt ? T('Dafür gibt es zwei Wörter. Schreibe in jedes Feld eins.', 'There are two words for this. Write one in each field.') : ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
+    ${S.paare ? viewPaare() : S.karte ? viewKarte(v) : `${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}${mitHilfe && !S.checked ? ' ' + T('Tippe auf gepunktete Wörter, um die Übersetzung zu sehen.', 'Tap a dotted word to see its translation.') : ''}</p></div>` : f ? `<div><p class="eyebrow">${T('Präsens · Verben auf', 'Present tense · verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe && v.auchPt ? T('Dafür gibt es zwei Wörter. Schreibe in jedes Feld eins.', 'There are two words for this. Write one in each field.') : ausDe ? T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${(ausDe || (s && !auswahl && !f)) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
     ${S.checked ? neuePasteisFeld(S.neuePasteis) : ''}
     ${!S.checked || (s && S.mode === 'test') ? '' : s ? `<div class="satz"><div class="mitlaut"><p class="satzpt" lang="pt">${lueckeGanz(s, v)}</p>${lautKnopf(lueckeGanz(s))}</div><p class="muted">${esc(T(s.de, s.en))}</p></div>` : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}`}
-    <p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? neuText(left) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>
+    ${S.paare ? '' : `<p class="note">${S.mode==='test' ? (testLeft() === 1 ? T('Noch 1 Frage im Test.', '1 question left in the test.') : T(`Noch ${testLeft()} Fragen im Test.`, `${testLeft()} questions left in the test.`)) : S.mode==='learn' ? (testReady(d) ? T(`Der Test für ${esc(STUFEN[d.level].name)} ist frei. Du findest ihn auf der Übersicht.`, `The test for ${esc(stufenName(STUFEN[d.level]))} is open. You can find it on the overview.`) : left > 0 ? neuText(left) : T('Alle neuen Vokabeln gesehen. Jetzt kommen die Wiederholungen.', 'You have seen all the new words. Now it is time to review.')) : T(`Noch ${left} Vokabeln im Fehler-Speicher.`, `${left} ${left === 1 ? 'word' : 'words'} left in the mistake list.`)}</p>`}
   </div>`;
 }
 
@@ -2090,7 +2161,8 @@ function render(){
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
   if(S.view === 'testend' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
-    if(S.karte) document.getElementById('nextBtn').focus({ preventScroll:true });
+    if(S.paare){ const b = document.getElementById('nextBtn') || $app.querySelector('.paar'); b.focus({ preventScroll:!b.id }); }
+    else if(S.karte) document.getElementById('nextBtn').focus({ preventScroll:true });
     else if(S.checked){
       document.querySelectorAll('#bars .bar').forEach((el,i)=> el.classList.add(S.flags[i] ? 'ok':'bad'));
       const b = document.getElementById('nextBtn'); if(b) b.focus();
@@ -2338,7 +2410,9 @@ $app.addEventListener('click', e => {
   else if(act==='laut') vorlesen(t.dataset.text, t);
   else if(act==='check') doCheck();
   else if(act==='karteweg') karteFertig();
-  else if(act==='next'){ S.answers=[]; pickNext(); }
+  else if(act==='next') weiter();
+  else if(act==='paar') tippePaar(t);
+  else if(act==='paareweg') pickNext();
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
 $app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg]')) e.preventDefault(); });
