@@ -1,4 +1,4 @@
-// Nur Vokabeln und Beispielsätze (ganz unten): 30 Stufen mit je genau 15 Vokabeln, alle sind gefüllt. Ausnahme Stufe 12 und 13: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
+// Nur Vokabeln und Beispielsätze (ganz unten): 40 Stufen mit je genau 15 Vokabeln, gefüllt sind 1 bis 32. Ausnahme Stufe 12, 13, 31 und 32: Verb-Endungen statt Vokabeln. Kein Design, kein Programmcode.
 // pt_f = Form für weibliche Nutzerinnen (pt gilt für Männer).
 // w = weibliche Form, nur bei Eigenschaftswörtern mit zwei Formen (z. B. vermelho, vermelha). Angezeigt werden beide mit „m/f“, beim Tippen reicht eine.
 //     In Beispiel- und Lückensätzen steht die männliche Form (pt).
@@ -14,6 +14,7 @@
 // Aufbau: id (Stufe*100 + Nummer), pt = Portugiesisch, de = alle richtigen deutschen Übersetzungen (klein geschrieben).
 // Stufe 12 (Einzahl) und 13 (Mehrzahl): Jeder Eintrag ist die Endung im Präsens für genau ein Pronomen. gruppe = Verben auf -ar, -er oder -ir,
 //      pron = Pronomen, de = die Endung. Das Verb dazu kommt bei jeder Frage zufällig aus der Liste „verben“ (unter den Stufen).
+// Stufe 31 (Einzahl) und 32 (Mehrzahl): dasselbe in der Vergangenheit (Pretérito perfeito simples, z. B. eu falei), erkennbar an zeit: "perfeito".
 // nurAusPt = steht bei einer Stufe, deren Vokabeln nur vom Portugiesischen ins Deutsche abgefragt werden, beim Lernen und in Tests (nur Stufe 17, schwere Vokabeln).
 // eigeneSaetze = steht bei einer Stufe, deren Wörter in fast jedem Satz vorkommen (nur Stufe 21, Präpositionen). Als Beispiel gelten für sie nur Sätze,
 //      bei denen das Wort unter „fuer“ steht. In allen anderen Sätzen zählen sie nicht mit.
@@ -528,49 +529,137 @@ const VOCAB_DATA = {
       { id: 3013, pt: "saudade",            de: ["sehnsucht"], en: ["longing|yearning"], g: "f" },
       { id: 3014, pt: "rir",                de: ["lachen"], en: ["to laugh"] },
       { id: 3015, pt: "chorar",             de: ["weinen"], en: ["to cry"] }
-    ] }
+    ] },
+    { name: "Stufe 31", vokabeln: [
+      { id: 3101, pt: "eu (-ar)",     de: ["-ei"],     gruppe: "ar", zeit: "perfeito", pron: "eu" },
+      { id: 3102, pt: "tu (-ar)",     de: ["-aste"],   gruppe: "ar", zeit: "perfeito", pron: "tu" },
+      { id: 3103, pt: "ele (-ar)",    de: ["-ou"],     gruppe: "ar", zeit: "perfeito", pron: "ele" },
+      { id: 3104, pt: "ela (-ar)",    de: ["-ou"],     gruppe: "ar", zeit: "perfeito", pron: "ela" },
+      { id: 3105, pt: "você (-ar)",   de: ["-ou"],     gruppe: "ar", zeit: "perfeito", pron: "você" },
+      { id: 3106, pt: "eu (-er)",     de: ["-i"],      gruppe: "er", zeit: "perfeito", pron: "eu" },
+      { id: 3107, pt: "tu (-er)",     de: ["-este"],   gruppe: "er", zeit: "perfeito", pron: "tu" },
+      { id: 3108, pt: "ele (-er)",    de: ["-eu"],     gruppe: "er", zeit: "perfeito", pron: "ele" },
+      { id: 3109, pt: "ela (-er)",    de: ["-eu"],     gruppe: "er", zeit: "perfeito", pron: "ela" },
+      { id: 3110, pt: "você (-er)",   de: ["-eu"],     gruppe: "er", zeit: "perfeito", pron: "você" },
+      { id: 3111, pt: "eu (-ir)",     de: ["-i"],      gruppe: "ir", zeit: "perfeito", pron: "eu" },
+      { id: 3112, pt: "tu (-ir)",     de: ["-iste"],   gruppe: "ir", zeit: "perfeito", pron: "tu" },
+      { id: 3113, pt: "ele (-ir)",    de: ["-iu"],     gruppe: "ir", zeit: "perfeito", pron: "ele" },
+      { id: 3114, pt: "ela (-ir)",    de: ["-iu"],     gruppe: "ir", zeit: "perfeito", pron: "ela" },
+      { id: 3115, pt: "você (-ir)",   de: ["-iu"],     gruppe: "ir", zeit: "perfeito", pron: "você" }
+    ] },
+    { name: "Stufe 32", vokabeln: [
+      { id: 3201, pt: "nós (-ar)",    de: ["-ámos"],   gruppe: "ar", zeit: "perfeito", pron: "nós" },
+      { id: 3202, pt: "vós (-ar)",    de: ["-astes"],  gruppe: "ar", zeit: "perfeito", pron: "vós" },
+      { id: 3203, pt: "eles (-ar)",   de: ["-aram"],   gruppe: "ar", zeit: "perfeito", pron: "eles" },
+      { id: 3204, pt: "elas (-ar)",   de: ["-aram"],   gruppe: "ar", zeit: "perfeito", pron: "elas" },
+      { id: 3205, pt: "vocês (-ar)",  de: ["-aram"],   gruppe: "ar", zeit: "perfeito", pron: "vocês" },
+      { id: 3206, pt: "nós (-er)",    de: ["-emos"],   gruppe: "er", zeit: "perfeito", pron: "nós" },
+      { id: 3207, pt: "vós (-er)",    de: ["-estes"],  gruppe: "er", zeit: "perfeito", pron: "vós" },
+      { id: 3208, pt: "eles (-er)",   de: ["-eram"],   gruppe: "er", zeit: "perfeito", pron: "eles" },
+      { id: 3209, pt: "elas (-er)",   de: ["-eram"],   gruppe: "er", zeit: "perfeito", pron: "elas" },
+      { id: 3210, pt: "vocês (-er)",  de: ["-eram"],   gruppe: "er", zeit: "perfeito", pron: "vocês" },
+      { id: 3211, pt: "nós (-ir)",    de: ["-imos"],   gruppe: "ir", zeit: "perfeito", pron: "nós" },
+      { id: 3212, pt: "vós (-ir)",    de: ["-istes"],  gruppe: "ir", zeit: "perfeito", pron: "vós" },
+      { id: 3213, pt: "eles (-ir)",   de: ["-iram"],   gruppe: "ir", zeit: "perfeito", pron: "eles" },
+      { id: 3214, pt: "elas (-ir)",   de: ["-iram"],   gruppe: "ir", zeit: "perfeito", pron: "elas" },
+      { id: 3215, pt: "vocês (-ir)",  de: ["-iram"],   gruppe: "ir", zeit: "perfeito", pron: "vocês" }
+    ] },
+    { name: "Stufe 33", vokabeln: [] },
+    { name: "Stufe 34", vokabeln: [] },
+    { name: "Stufe 35", vokabeln: [] },
+    { name: "Stufe 36", vokabeln: [] },
+    { name: "Stufe 37", vokabeln: [] },
+    { name: "Stufe 38", vokabeln: [] },
+    { name: "Stufe 39", vokabeln: [] },
+    { name: "Stufe 40", vokabeln: [] }
   ],
-  // Verben für die Endungen der Stufen 12 und 13: nur Verben, die schon als Vokabel in einer früheren Stufe vorkommen und deren Präsens-Endungen regelmäßig sind.
+  // Verben für die Endungen der Stufen 12, 13, 31 und 32: nur Verben, die schon als Vokabel in einer früheren Stufe vorkommen und deren Präsens-Endungen regelmäßig sind.
   // formen = deutsche Formen für ich, du, er/sie, wir, ihr, sie. en = englische Form ohne und mit „he/she“.
   // teil = abgetrennter Teil im Deutschen und Englischen („ich wache … auf“). stammEu = anderer Stamm bei „eu“ (eu durmo).
-  // ergaenzungen = Satzenden [portugiesisch, deutsch, englisch]. Das Programm baut damit den Beispielsatz zur abgefragten Form, z. B. „Ela bebe água.“
+  // ergaenzungen = Satzenden [portugiesisch, deutsch, englisch]. Das Programm baut damit den Beispielsatz zur abgefragten Form, z. B. „Ela bebe água.“ oder „Ontem, ela bebeu água.“
+  // Für Stufe 31 und 32: vergangen, enVergangen = deutsche und englische Vergangenheit (Reihenfolge wie bei formen und en). stammEuPerfeito = andere Schreibung bei „eu“ (eu fiquei, eu dancei).
+  // nurVergangenheit = kommt erst in Stufe 31 und 32 vor, weil das Verb erst nach Stufe 12 dran war oder im Präsens nicht regelmäßig ist.
   verben: [
     { pt: "cozinhar", de: "kochen", en: ["cook", "cooks"], formen: ["koche", "kochst", "kocht", "kochen", "kocht", "kochen"],
+      vergangen: ["kochte", "kochtest", "kochte", "kochten", "kochtet", "kochten"], enVergangen: ["cooked"],
       ergaenzungen: [["o arroz", "den Reis", "the rice"], ["a sopa", "die Suppe", "the soup"], ["o peixe", "den Fisch", "the fish"]] },
     { pt: "lavar", de: "waschen", en: ["wash", "washes"], formen: ["wasche", "wäschst", "wäscht", "waschen", "wascht", "waschen"],
+      vergangen: ["wusch", "wuschst", "wusch", "wuschen", "wuscht", "wuschen"], enVergangen: ["washed"],
       ergaenzungen: [["a roupa", "die Kleidung", "the clothes"], ["a camisa", "das Hemd", "the shirt"], ["o carro", "das Auto", "the car"]] },
     { pt: "acordar", de: "aufwachen", en: ["wake", "wakes"], formen: ["wache", "wachst", "wacht", "wachen", "wacht", "wachen"], teil: ["auf", "up"],
+      vergangen: ["wachte", "wachtest", "wachte", "wachten", "wachtet", "wachten"], enVergangen: ["woke"],
       ergaenzungen: [["cedo", "früh", "early"], ["com o despertador", "mit dem Wecker", "with the alarm clock"], ["no sofá", "auf dem Sofa", "on the sofa"]] },
     { pt: "relaxar", de: "entspannen", en: ["relax", "relaxes"], formen: ["entspanne", "entspannst", "entspannt", "entspannen", "entspannt", "entspannen"],
+      vergangen: ["entspannte", "entspanntest", "entspannte", "entspannten", "entspanntet", "entspannten"], enVergangen: ["relaxed"],
       ergaenzungen: [["no sofá", "auf dem Sofa", "on the sofa"], ["na banheira", "in der Badewanne", "in the bathtub"], ["na sala de estar", "im Wohnzimmer", "in the living room"]] },
     { pt: "limpar", de: "putzen", en: ["clean", "cleans"], formen: ["putze", "putzt", "putzt", "putzen", "putzt", "putzen"],
+      vergangen: ["putzte", "putztest", "putzte", "putzten", "putztet", "putzten"], enVergangen: ["cleaned"],
       ergaenzungen: [["a cozinha", "die Küche", "the kitchen"], ["o chão", "den Boden", "the floor"], ["a casa de banho", "das Badezimmer", "the bathroom"]] },
     { pt: "falar", de: "sprechen", en: ["speak", "speaks"], formen: ["spreche", "sprichst", "spricht", "sprechen", "sprecht", "sprechen"],
+      vergangen: ["sprach", "sprachst", "sprach", "sprachen", "spracht", "sprachen"], enVergangen: ["spoke"],
       ergaenzungen: [["português", "Portugiesisch", "Portuguese"], ["com a família", "mit der Familie", "with the family"], ["com o menino", "mit dem Jungen", "with the boy"]] },
     { pt: "ficar", de: "bleiben", en: ["stay", "stays"], formen: ["bleibe", "bleibst", "bleibt", "bleiben", "bleibt", "bleiben"],
+      vergangen: ["blieb", "bliebst", "blieb", "blieben", "bliebt", "blieben"], enVergangen: ["stayed"], stammEuPerfeito: "fiqu",
       ergaenzungen: [["em casa", "zu Hause", "at home"], ["na cama", "im Bett", "in bed"], ["no quarto", "im Schlafzimmer", "in the bedroom"]] },
     { pt: "precisar", de: "brauchen", en: ["need", "needs"], formen: ["brauche", "brauchst", "braucht", "brauchen", "braucht", "brauchen"],
+      vergangen: ["brauchte", "brauchtest", "brauchte", "brauchten", "brauchtet", "brauchten"], enVergangen: ["needed"],
       ergaenzungen: [["de um guarda-chuva", "einen Regenschirm", "an umbrella"], ["de dinheiro", "Geld", "money"], ["da chave", "den Schlüssel", "the key"]] },
     { pt: "beber", de: "trinken", en: ["drink", "drinks"], formen: ["trinke", "trinkst", "trinkt", "trinken", "trinkt", "trinken"],
+      vergangen: ["trank", "trankst", "trank", "tranken", "trankt", "tranken"], enVergangen: ["drank"],
       ergaenzungen: [["água", "Wasser", "water"], ["leite", "Milch", "milk"], ["café", "Kaffee", "coffee"], ["café com leite", "Kaffee mit Milch", "coffee with milk"], ["um copo de água", "ein Glas Wasser", "a glass of water"]] },
     { pt: "dormir", de: "schlafen", en: ["sleep", "sleeps"], formen: ["schlafe", "schläfst", "schläft", "schlafen", "schlaft", "schlafen"], stammEu: "durm",
-      ergaenzungen: [["bem", "gut", "well"], ["na cama", "im Bett", "in bed"], ["no sofá", "auf dem Sofa", "on the sofa"], ["no quarto", "im Schlafzimmer", "in the bedroom"], ["no chão", "auf dem Boden", "on the floor"]] }
+      vergangen: ["schlief", "schliefst", "schlief", "schliefen", "schlieft", "schliefen"], enVergangen: ["slept"],
+      ergaenzungen: [["bem", "gut", "well"], ["na cama", "im Bett", "in bed"], ["no sofá", "auf dem Sofa", "on the sofa"], ["no quarto", "im Schlafzimmer", "in the bedroom"], ["no chão", "auf dem Boden", "on the floor"]] },
+    { pt: "estudar", de: "lernen", en: ["study", "studies"], nurVergangenheit: true, vergangen: ["lernte", "lerntest", "lernte", "lernten", "lerntet", "lernten"], enVergangen: ["studied"],
+      ergaenzungen: [["português", "Portugiesisch", "Portuguese"], ["matemática", "Mathematik", "maths"], ["na biblioteca", "in der Bibliothek", "in the library"]] },
+    { pt: "dançar", de: "tanzen", en: ["dance", "dances"], nurVergangenheit: true, vergangen: ["tanzte", "tanztest", "tanzte", "tanzten", "tanztet", "tanzten"], enVergangen: ["danced"], stammEuPerfeito: "danc",
+      ergaenzungen: [["na sala de estar", "im Wohnzimmer", "in the living room"], ["com a avó", "mit der Großmutter", "with grandmother"], ["na rua", "auf der Straße", "in the street"]] },
+    { pt: "cantar", de: "singen", en: ["sing", "sings"], nurVergangenheit: true, vergangen: ["sang", "sangst", "sang", "sangen", "sangt", "sangen"], enVergangen: ["sang"],
+      ergaenzungen: [["no duche", "in der Dusche", "in the shower"], ["na escola", "in der Schule", "at school"], ["com a turma", "mit der Klasse", "with the class"]] },
+    { pt: "pintar", de: "malen", en: ["paint", "paints"], nurVergangenheit: true, vergangen: ["malte", "maltest", "malte", "malten", "maltet", "malten"], enVergangen: ["painted"],
+      ergaenzungen: [["um quadro", "ein Bild", "a picture"], ["uma flor", "eine Blume", "a flower"], ["um arco-íris", "einen Regenbogen", "a rainbow"]] },
+    { pt: "desenhar", de: "zeichnen", en: ["draw", "draws"], nurVergangenheit: true, vergangen: ["zeichnete", "zeichnetest", "zeichnete", "zeichneten", "zeichnetet", "zeichneten"], enVergangen: ["drew"],
+      ergaenzungen: [["um cavalo", "ein Pferd", "a horse"], ["uma casa", "ein Haus", "a house"], ["o pôr do sol", "den Sonnenuntergang", "the sunset"]] },
+    { pt: "viajar", de: "reisen", en: ["travel", "travels"], nurVergangenheit: true, vergangen: ["reiste", "reistest", "reiste", "reisten", "reistet", "reisten"], enVergangen: ["travelled"],
+      ergaenzungen: [["de comboio", "mit dem Zug", "by train"], ["de autocarro", "mit dem Bus", "by bus"], ["para Lisboa", "nach Lissabon", "to Lisbon"]] },
+    { pt: "chorar", de: "weinen", en: ["cry", "cries"], nurVergangenheit: true, vergangen: ["weinte", "weintest", "weinte", "weinten", "weintet", "weinten"], enVergangen: ["cried"],
+      ergaenzungen: [["de alegria", "vor Freude", "with joy"], ["no quarto", "im Schlafzimmer", "in the bedroom"], ["no cinema", "im Kino", "at the cinema"]] },
+    { pt: "aprender", de: "lernen", en: ["learn", "learns"], nurVergangenheit: true, vergangen: ["lernte", "lerntest", "lernte", "lernten", "lerntet", "lernten"], enVergangen: ["learned"],
+      ergaenzungen: [["uma palavra nova", "ein neues Wort", "a new word"], ["muito na escola", "viel in der Schule", "a lot at school"], ["dez palavras", "zehn Wörter", "ten words"]] },
+    { pt: "escrever", de: "schreiben", en: ["write", "writes"], nurVergangenheit: true, vergangen: ["schrieb", "schriebst", "schrieb", "schrieben", "schriebt", "schrieben"], enVergangen: ["wrote"],
+      ergaenzungen: [["uma carta", "einen Brief", "a letter"], ["no caderno", "ins Heft", "in the notebook"], ["uma pergunta", "eine Frage", "a question"]] },
+    { pt: "ler", de: "lesen", en: ["read", "reads"], nurVergangenheit: true, vergangen: ["las", "last", "las", "lasen", "last", "lasen"], enVergangen: ["read"],
+      ergaenzungen: [["o jornal", "die Zeitung", "the newspaper"], ["um livro", "ein Buch", "a book"], ["a carta", "den Brief", "the letter"]] },
+    { pt: "adormecer", de: "einschlafen", en: ["fall", "falls"], nurVergangenheit: true, vergangen: ["schlief", "schliefst", "schlief", "schliefen", "schlieft", "schliefen"], enVergangen: ["fell"], teil: ["ein", "asleep"],
+      ergaenzungen: [["no sofá", "auf dem Sofa", "on the sofa"], ["na cama", "im Bett", "in bed"], ["no comboio", "im Zug", "on the train"]] }
   ],
-  // Unregelmäßige Verben aus Stufe 11, nur für die Lückensätze der Stufen 12 und 13. Nach ihrer Endung allein wird nie gefragt.
-  // praesens = portugiesische Formen für eu, tu, ele, nós, vós, eles. en = Form für you/we/they, für he/she und, wenn sie anders ist, für I.
+  // Unregelmäßige Verben aus Stufe 11, nur für die Lückensätze der Stufen 12, 13, 31 und 32. Nach ihrer Endung allein wird nie gefragt.
+  // praesens, perfeito = portugiesische Formen für eu, tu, ele, nós, vós, eles. en = Form für you/we/they, für he/she und, wenn sie anders ist, für I.
   verbenUnregelmaessig: [
-    { pt: "ser", de: "sein", en: ["are", "is", "am"], formen: ["bin", "bist", "ist", "sind", "seid", "sind"], praesens: ["sou", "és", "é", "somos", "sois", "são"] },
-    { pt: "estar", de: "sein", en: ["are", "is", "am"], formen: ["bin", "bist", "ist", "sind", "seid", "sind"], praesens: ["estou", "estás", "está", "estamos", "estais", "estão"] },
-    { pt: "ter", de: "haben", en: ["have", "has"], formen: ["habe", "hast", "hat", "haben", "habt", "haben"], praesens: ["tenho", "tens", "tem", "temos", "tendes", "têm"] },
-    { pt: "ir", de: "gehen", en: ["go", "goes"], formen: ["gehe", "gehst", "geht", "gehen", "geht", "gehen"], praesens: ["vou", "vais", "vai", "vamos", "ides", "vão"] },
-    { pt: "vir", de: "kommen", en: ["come", "comes"], formen: ["komme", "kommst", "kommt", "kommen", "kommt", "kommen"], praesens: ["venho", "vens", "vem", "vimos", "vindes", "vêm"] },
-    { pt: "fazer", de: "machen", en: ["make", "makes"], formen: ["mache", "machst", "macht", "machen", "macht", "machen"], praesens: ["faço", "fazes", "faz", "fazemos", "fazeis", "fazem"] },
-    { pt: "poder", de: "können", en: ["can", "can"], formen: ["kann", "kannst", "kann", "können", "könnt", "können"], praesens: ["posso", "podes", "pode", "podemos", "podeis", "podem"] },
-    { pt: "querer", de: "wollen", en: ["want", "wants"], formen: ["will", "willst", "will", "wollen", "wollt", "wollen"], praesens: ["quero", "queres", "quer", "queremos", "quereis", "querem"] },
-    { pt: "saber", de: "wissen", en: ["know", "knows"], formen: ["weiß", "weißt", "weiß", "wissen", "wisst", "wissen"], praesens: ["sei", "sabes", "sabe", "sabemos", "sabeis", "sabem"] },
-    { pt: "dizer", de: "sagen", en: ["say", "says"], formen: ["sage", "sagst", "sagt", "sagen", "sagt", "sagen"], praesens: ["digo", "dizes", "diz", "dizemos", "dizeis", "dizem"] },
-    { pt: "ver", de: "sehen", en: ["see", "sees"], formen: ["sehe", "siehst", "sieht", "sehen", "seht", "sehen"], praesens: ["vejo", "vês", "vê", "vemos", "vedes", "veem"] },
-    { pt: "dar", de: "geben", en: ["give", "gives"], formen: ["gebe", "gibst", "gibt", "geben", "gebt", "geben"], praesens: ["dou", "dás", "dá", "damos", "dais", "dão"] }
+    { pt: "ser", de: "sein", en: ["are", "is", "am"], formen: ["bin", "bist", "ist", "sind", "seid", "sind"], praesens: ["sou", "és", "é", "somos", "sois", "são"],
+      vergangen: ["war", "warst", "war", "waren", "wart", "waren"], enVergangen: ["were", "was", "was"], perfeito: ["fui", "foste", "foi", "fomos", "fostes", "foram"] },
+    { pt: "estar", de: "sein", en: ["are", "is", "am"], formen: ["bin", "bist", "ist", "sind", "seid", "sind"], praesens: ["estou", "estás", "está", "estamos", "estais", "estão"],
+      vergangen: ["war", "warst", "war", "waren", "wart", "waren"], enVergangen: ["were", "was", "was"], perfeito: ["estive", "estiveste", "esteve", "estivemos", "estivestes", "estiveram"] },
+    { pt: "ter", de: "haben", en: ["have", "has"], formen: ["habe", "hast", "hat", "haben", "habt", "haben"], praesens: ["tenho", "tens", "tem", "temos", "tendes", "têm"],
+      vergangen: ["hatte", "hattest", "hatte", "hatten", "hattet", "hatten"], enVergangen: ["had"], perfeito: ["tive", "tiveste", "teve", "tivemos", "tivestes", "tiveram"] },
+    { pt: "ir", de: "gehen", en: ["go", "goes"], formen: ["gehe", "gehst", "geht", "gehen", "geht", "gehen"], praesens: ["vou", "vais", "vai", "vamos", "ides", "vão"],
+      vergangen: ["ging", "gingst", "ging", "gingen", "gingt", "gingen"], enVergangen: ["went"], perfeito: ["fui", "foste", "foi", "fomos", "fostes", "foram"] },
+    { pt: "vir", de: "kommen", en: ["come", "comes"], formen: ["komme", "kommst", "kommt", "kommen", "kommt", "kommen"], praesens: ["venho", "vens", "vem", "vimos", "vindes", "vêm"],
+      vergangen: ["kam", "kamst", "kam", "kamen", "kamt", "kamen"], enVergangen: ["came"], perfeito: ["vim", "vieste", "veio", "viemos", "viestes", "vieram"] },
+    { pt: "fazer", de: "machen", en: ["make", "makes"], formen: ["mache", "machst", "macht", "machen", "macht", "machen"], praesens: ["faço", "fazes", "faz", "fazemos", "fazeis", "fazem"],
+      vergangen: ["machte", "machtest", "machte", "machten", "machtet", "machten"], enVergangen: ["made"], perfeito: ["fiz", "fizeste", "fez", "fizemos", "fizestes", "fizeram"] },
+    { pt: "poder", de: "können", en: ["can", "can"], formen: ["kann", "kannst", "kann", "können", "könnt", "können"], praesens: ["posso", "podes", "pode", "podemos", "podeis", "podem"],
+      vergangen: ["konnte", "konntest", "konnte", "konnten", "konntet", "konnten"], enVergangen: ["could"], perfeito: ["pude", "pudeste", "pôde", "pudemos", "pudestes", "puderam"] },
+    { pt: "querer", de: "wollen", en: ["want", "wants"], formen: ["will", "willst", "will", "wollen", "wollt", "wollen"], praesens: ["quero", "queres", "quer", "queremos", "quereis", "querem"],
+      vergangen: ["wollte", "wolltest", "wollte", "wollten", "wolltet", "wollten"], enVergangen: ["wanted"], perfeito: ["quis", "quiseste", "quis", "quisemos", "quisestes", "quiseram"] },
+    { pt: "saber", de: "wissen", en: ["know", "knows"], formen: ["weiß", "weißt", "weiß", "wissen", "wisst", "wissen"], praesens: ["sei", "sabes", "sabe", "sabemos", "sabeis", "sabem"],
+      vergangen: ["wusste", "wusstest", "wusste", "wussten", "wusstet", "wussten"], enVergangen: ["knew"], perfeito: ["soube", "soubeste", "soube", "soubemos", "soubestes", "souberam"] },
+    { pt: "dizer", de: "sagen", en: ["say", "says"], formen: ["sage", "sagst", "sagt", "sagen", "sagt", "sagen"], praesens: ["digo", "dizes", "diz", "dizemos", "dizeis", "dizem"],
+      vergangen: ["sagte", "sagtest", "sagte", "sagten", "sagtet", "sagten"], enVergangen: ["said"], perfeito: ["disse", "disseste", "disse", "dissemos", "dissestes", "disseram"] },
+    { pt: "ver", de: "sehen", en: ["see", "sees"], formen: ["sehe", "siehst", "sieht", "sehen", "seht", "sehen"], praesens: ["vejo", "vês", "vê", "vemos", "vedes", "veem"],
+      vergangen: ["sah", "sahst", "sah", "sahen", "saht", "sahen"], enVergangen: ["saw"], perfeito: ["vi", "viste", "viu", "vimos", "vistes", "viram"] },
+    { pt: "dar", de: "geben", en: ["give", "gives"], formen: ["gebe", "gibst", "gibt", "geben", "gebt", "geben"], praesens: ["dou", "dás", "dá", "damos", "dais", "dão"],
+      vergangen: ["gab", "gabst", "gab", "gaben", "gabt", "gaben"], enVergangen: ["gave"], perfeito: ["dei", "deste", "deu", "demos", "destes", "deram"] }
   ],
   // Beispielsätze: Nach dem Prüfen erscheint einer, in dem die Vokabel genau so vorkommt, wie sie oben steht (Verben also in der Grundform).
   // Das Programm sucht die Vokabeln selbst im Satz, ein Satz kann deshalb für mehrere gelten. Jede neue Vokabel braucht mindestens einen Satz.
@@ -977,7 +1066,7 @@ const VOCAB_DATA = {
   // In die Lücke soll möglichst nur diese Vokabel passen. auch = andere Vokabeln, die dort ebenfalls richtig sind (z. B. „bom dia“ statt „olá“).
   // Bei Stufe 17 wählt man das Wort aus den 15 Vokabeln der Stufe aus. Dort muss der Satz nur unter diesen 15 eindeutig sein.
   // Neue Wörter in Sätzen der Stufen 1 bis 14 unten in „woerterhilfe“ übersetzen.
-  // Stufe 12 und 13 haben eigene Sätze, siehe „lueckenVerben“ darunter.
+  // Stufe 12, 13, 31 und 32 haben eigene Sätze, siehe „lueckenVerben“ und „lueckenVerbenPerfeito“ darunter.
   lueckensaetze: [
     // Stufe 1
     // eu
@@ -4448,6 +4537,82 @@ const VOCAB_DATA = {
     { verb: "lavar", pt: "Todos os sábados, {p} {v} o carro com água e sabonete.", de: "Jeden Samstag {v} {p} das Auto mit Wasser und Seife.", en: "Every Saturday, {p} {v} the car with water and soap." },
     { verb: "acordar", pt: "Quando a porta faz barulho, {p} {v} sempre.", de: "Wenn die Tür Lärm macht, {v} {p} immer auf.", en: "When the door makes a noise, {p} always {v} up." },
     { verb: "relaxar", pt: "Todas as noites, {p} {v} meia hora na banheira.", de: "Jeden Abend {v} {p} eine halbe Stunde in der Badewanne.", en: "Every evening, {p} {v} in the bathtub for half an hour." }
+  ],
+  // Lückensätze für Stufe 31 und 32, aufgebaut wie „lueckenVerben“, aber jeder Satz spielt an einem festen Zeitpunkt in der Vergangenheit (ontem, na semana passada …).
+  // Im Englischen keine Verneinung mit {v}, sonst entsteht „did not went“.
+  lueckenVerbenPerfeito: [
+    { verb: "limpar", pt: "Depois da festa de sábado, {p} {v} a sala de estar até à meia-noite.", de: "Nach der Party am Samstag {v} {p} bis Mitternacht das Wohnzimmer.", en: "After Saturday's party, {p} {v} the living room until midnight." },
+    { verb: "limpar", pt: "Ontem à tarde, {p} {v} as janelas, e à noite choveu.", de: "Gestern Nachmittag {v} {p} die Fenster, und am Abend regnete es.", en: "Yesterday afternoon, {p} {v} the windows, and in the evening it rained." },
+    { verb: "cozinhar", pt: "No domingo passado, {p} {v} peixe com batatas para oito pessoas.", de: "Letzten Sonntag {v} {p} Fisch mit Kartoffeln für acht Personen.", en: "Last Sunday, {p} {v} fish with potatoes for eight people." },
+    { verb: "cozinhar", pt: "Ontem o fogão avariou, por isso {p} {v} o jantar em casa da avó.", de: "Gestern ging der Herd kaputt, deshalb {v} {p} das Abendessen bei der Großmutter.", en: "Yesterday the cooker broke down, so {p} {v} dinner at grandmother's house." },
+    { verb: "lavar", pt: "Antes da viagem de ontem, {p} {v} o carro por dentro e por fora.", de: "Vor der Reise gestern {v} {p} das Auto innen und außen.", en: "Before yesterday's trip, {p} {v} the car inside and out." },
+    { verb: "lavar", pt: "Quando o cão voltou da praia, {p} {v} logo as toalhas e o tapete.", de: "Als der Hund vom Strand zurückkam, {v} {p} sofort die Handtücher und den Teppich.", en: "When the dog came back from the beach, {p} {v} the towels and the rug straight away." },
+    { verb: "acordar", pt: "Na noite da tempestade, {p} {v} três vezes por causa dos trovões.", de: "In der Sturmnacht {v} {p} dreimal wegen des Donners auf.", en: "On the night of the storm, {p} {v} up three times because of the thunder." },
+    { verb: "acordar", pt: "Ontem o despertador não tocou, e {p} só {v} às dez.", de: "Gestern klingelte der Wecker nicht, und {p} {v} erst um zehn Uhr auf.", en: "Yesterday the alarm clock did not ring, and {p} only {v} up at ten." },
+    { verb: "relaxar", pt: "Depois do teste de matemática de ontem, {p} {v} uma hora na banheira.", de: "Nach dem Mathetest gestern {v} {p} eine Stunde in der Badewanne.", en: "After yesterday's maths test, {p} {v} in the bathtub for an hour." },
+    { verb: "relaxar", pt: "No último dia de férias, {p} {v} na praia até ao pôr do sol.", de: "Am letzten Urlaubstag {v} {p} bis zum Sonnenuntergang am Strand.", en: "On the last day of the holidays, {p} {v} on the beach until sunset." },
+    { verb: "falar", pt: "Na semana passada, {p} {v} com o professor sobre a nota do teste.", de: "Letzte Woche {v} {p} mit dem Lehrer über die Note im Test.", en: "Last week, {p} {v} to the teacher about the mark in the test." },
+    { verb: "falar", pt: "Ontem à noite, {p} {v} ao telemóvel durante duas horas.", de: "Gestern Abend {v} {p} zwei Stunden lang am Handy.", en: "Yesterday evening, {p} {v} on the mobile phone for two hours." },
+    { verb: "ficar", pt: "No sábado passado choveu muito, por isso {p} {v} em casa o dia todo.", de: "Letzten Samstag regnete es viel, deshalb {v} {p} den ganzen Tag zu Hause.", en: "It rained a lot last Saturday, so {p} {v} at home all day." },
+    { verb: "ficar", pt: "Ontem a turma saiu às três, mas {p} {v} na biblioteca até às seis.", de: "Gestern ging die Klasse um drei Uhr, aber {p} {v} bis sechs Uhr in der Bibliothek.", en: "Yesterday the class left at three, but {p} {v} in the library until six." },
+    { verb: "precisar", pt: "Ontem fez tanto frio na montanha que {p} {v} de dois casacos.", de: "Gestern war es in den Bergen so kalt, dass {p} zwei Jacken {v}.", en: "It was so cold in the mountains yesterday that {p} {v} two coats." },
+    { verb: "precisar", pt: "Para acabar o trabalho de casa, {p} {v} ontem de três horas.", de: "Um die Hausaufgabe fertig zu machen, {v} {p} gestern drei Stunden.", en: "To finish the homework, {p} {v} three hours yesterday." },
+    { verb: "estudar", pt: "Antes do teste de ontem, {p} {v} português durante quatro horas.", de: "Vor dem Test gestern {v} {p} vier Stunden lang Portugiesisch.", en: "Before yesterday's test, {p} {v} Portuguese for four hours." },
+    { verb: "estudar", pt: "Na quinta-feira passada, {p} {v} na biblioteca até às oito da noite.", de: "Letzten Donnerstag {v} {p} bis acht Uhr abends in der Bibliothek.", en: "Last Thursday, {p} {v} in the library until eight in the evening." },
+    { verb: "dançar", pt: "Na última festa de anos do avô, {p} {v} com a família toda.", de: "Auf der letzten Geburtstagsfeier des Großvaters {v} {p} mit der ganzen Familie.", en: "At grandfather's last birthday party, {p} {v} with the whole family." },
+    { verb: "dançar", pt: "No sábado passado, {p} {v} na praça até às três da manhã.", de: "Letzten Samstag {v} {p} bis drei Uhr morgens auf dem Platz.", en: "Last Saturday, {p} {v} in the square until three in the morning." },
+    { verb: "cantar", pt: "Ontem, no duche, {p} {v} tão alto que o vizinho bateu à porta.", de: "Gestern {v} {p} in der Dusche so laut, dass der Nachbar an die Tür klopfte.", en: "Yesterday, in the shower, {p} {v} so loudly that the neighbour knocked on the door." },
+    { verb: "cantar", pt: "Quando a avó fez oitenta anos, {p} {v} uma canção antiga.", de: "Als die Großmutter achtzig wurde, {v} {p} ein altes Lied.", en: "When grandmother turned eighty, {p} {v} an old song." },
+    { verb: "pintar", pt: "No verão passado, {p} {v} a porta da casa de azul.", de: "Letzten Sommer {v} {p} die Haustür blau.", en: "Last summer, {p} {v} the front door blue." },
+    { verb: "pintar", pt: "Na aula de ontem, {p} {v} um arco-íris por cima da cidade.", de: "Im Unterricht gestern {v} {p} einen Regenbogen über der Stadt.", en: "In yesterday's lesson, {p} {v} a rainbow above the city." },
+    { verb: "desenhar", pt: "Na viagem de comboio de ontem, {p} {v} um leão no caderno.", de: "Auf der Zugfahrt gestern {v} {p} einen Löwen ins Heft.", en: "On yesterday's train journey, {p} {v} a lion in the notebook." },
+    { verb: "desenhar", pt: "Ontem o professor pediu um triângulo, mas {p} {v} um quadrado.", de: "Gestern wollte der Lehrer ein Dreieck, aber {p} {v} ein Quadrat.", en: "Yesterday the teacher asked for a triangle, but {p} {v} a square." },
+    { verb: "viajar", pt: "No ano passado, {p} {v} de comboio de Lisboa até ao Porto.", de: "Letztes Jahr {v} {p} mit dem Zug von Lissabon nach Porto.", en: "Last year, {p} {v} by train from Lisbon to Porto." },
+    { verb: "viajar", pt: "No mês passado o avião estava caro, por isso {p} {v} de autocarro.", de: "Letzten Monat war das Flugzeug teuer, deshalb {v} {p} mit dem Bus.", en: "Last month flying was expensive, so {p} {v} by bus." },
+    { verb: "chorar", pt: "No fim do filme de ontem, {p} {v} de alegria.", de: "Am Ende des Films gestern {v} {p} vor Freude.", en: "At the end of yesterday's film, {p} {v} with joy." },
+    { verb: "chorar", pt: "Quando o gato desapareceu, {p} {v} a noite inteira.", de: "Als die Katze verschwand, {v} {p} die ganze Nacht.", en: "When the cat disappeared, {p} {v} all night." },
+    { verb: "estar", pt: "Na semana passada, {p} {v} três dias na ilha da Madeira.", de: "Letzte Woche {v} {p} drei Tage auf der Insel Madeira.", en: "Last week, {p} {v} on the island of Madeira for three days." },
+    { verb: "estar", pt: "Por causa do trânsito, {p} {v} ontem duas horas dentro do autocarro.", de: "Wegen des Verkehrs {v} {p} gestern zwei Stunden im Bus.", en: "Because of the traffic, {p} {v} on the bus for two hours yesterday." },
+    { verb: "dar", pt: "No Natal passado, {p} {v} um livro sobre animais à criança.", de: "Letztes Weihnachten {v} {p} dem Kind ein Buch über Tiere.", en: "Last Christmas, {p} {v} the child a book about animals." },
+    { verb: "dar", pt: "Ontem, na paragem, {p} {v} o bilhete ao motorista.", de: "Gestern an der Haltestelle {v} {p} dem Fahrer die Fahrkarte.", en: "Yesterday, at the stop, {p} {v} the driver the ticket." },
+    { verb: "beber", pt: "Ontem fez tanto calor que {p} {v} três garrafas de água.", de: "Gestern war es so heiß, dass {p} drei Flaschen Wasser {v}.", en: "Yesterday it was so hot that {p} {v} three bottles of water." },
+    { verb: "beber", pt: "Depois da corrida de domingo passado, {p} {v} dois copos de leite frio.", de: "Nach dem Lauf letzten Sonntag {v} {p} zwei Gläser kalte Milch.", en: "After last Sunday's run, {p} {v} two glasses of cold milk." },
+    { verb: "aprender", pt: "Na aula de ontem, {p} {v} dez palavras novas.", de: "Im Unterricht gestern {v} {p} zehn neue Wörter.", en: "In yesterday's lesson, {p} {v} ten new words." },
+    { verb: "aprender", pt: "No verão passado, {p} {v} a jogar xadrez com o avô.", de: "Letzten Sommer {v} {p} beim Großvater Schach spielen.", en: "Last summer, {p} {v} to play chess with grandfather." },
+    { verb: "escrever", pt: "No mês passado, {p} {v} uma carta à polícia por causa do barulho.", de: "Letzten Monat {v} {p} wegen des Lärms einen Brief an die Polizei.", en: "Last month, {p} {v} a letter to the police because of the noise." },
+    { verb: "escrever", pt: "Ontem, {p} {v} a resposta no quadro preto sem um único erro.", de: "Gestern {v} {p} die Antwort ohne einen einzigen Fehler an die Tafel.", en: "Yesterday, {p} {v} the answer on the blackboard without a single mistake." },
+    { verb: "ler", pt: "Nas férias passadas, {p} {v} cinco livros na praia.", de: "In den letzten Ferien {v} {p} fünf Bücher am Strand.", en: "During the last holidays, {p} {v} five books on the beach." },
+    { verb: "ler", pt: "Ontem de manhã, {p} {v} no jornal que a ponte estava fechada.", de: "Gestern Morgen {v} {p} in der Zeitung, dass die Brücke gesperrt war.", en: "Yesterday morning, {p} {v} in the newspaper that the bridge was closed." },
+    { verb: "adormecer", pt: "Ontem à noite, {p} {v} no sofá a meio do filme.", de: "Gestern Abend {v} {p} mitten im Film auf dem Sofa ein.", en: "Last night, {p} {v} asleep on the sofa in the middle of the film." },
+    { verb: "adormecer", pt: "O pesadelo de ontem foi tão mau que {p} só {v} outra vez às cinco.", de: "Der Albtraum gestern war so schlimm, dass {p} erst um fünf Uhr wieder ein{v}.", en: "Yesterday's nightmare was so bad that {p} only {v} asleep again at five." },
+    { verb: "ser", pt: "Na reunião de ontem, só {p} {v} contra a ideia.", de: "In der Besprechung gestern {v} nur {p} gegen die Idee.", en: "At yesterday's meeting, only {p} {v} against the idea." },
+    { verb: "ser", pt: "Ontem a turma escolheu a praia, mas {p} {v} a favor da montanha.", de: "Gestern wählte die Klasse den Strand, aber {p} {v} für die Berge.", en: "Yesterday the class chose the beach, but {p} {v} in favour of the mountains." },
+    { verb: "ter", pt: "Na noite passada, {p} {v} um pesadelo com um urso.", de: "Letzte Nacht {v} {p} einen Albtraum mit einem Bären.", en: "Last night, {p} {v} a nightmare about a bear." },
+    { verb: "ter", pt: "No teste da semana passada, {p} {v} uma nota muito boa.", de: "Im Test letzte Woche {v} {p} eine sehr gute Note.", en: "In last week's test, {p} {v} a very good mark." },
+    { verb: "fazer", pt: "No domingo passado, {p} {v} uma sopa de cebola para o jantar.", de: "Letzten Sonntag {v} {p} eine Zwiebelsuppe zum Abendessen.", en: "Last Sunday, {p} {v} an onion soup for dinner." },
+    { verb: "fazer", pt: "Ontem, na floresta, {p} {v} tanto barulho que os pássaros fugiram.", de: "Gestern im Wald {v} {p} so viel Lärm, dass die Vögel wegflogen.", en: "Yesterday, in the forest, {p} {v} so much noise that the birds flew away." },
+    { verb: "poder", pt: "Ontem a loja fechou cedo, mas {p} ainda {v} comprar pão.", de: "Gestern schloss der Laden früh, aber {p} {v} noch Brot kaufen.", en: "Yesterday the shop closed early, but {p} {v} still buy bread." },
+    { verb: "poder", pt: "Por causa da chuva de sábado passado, {p} só {v} sair à noite.", de: "Wegen des Regens letzten Samstag {v} {p} erst am Abend hinausgehen.", en: "Because of the rain last Saturday, {p} {v} only go out in the evening." },
+    { verb: "querer", pt: "Ontem, no restaurante, {p} {v} peixe em vez de carne.", de: "Gestern im Restaurant {v} {p} Fisch statt Fleisch.", en: "Yesterday, at the restaurant, {p} {v} fish instead of meat." },
+    { verb: "querer", pt: "Depois do jantar de ontem, {p} {v} logo ir para a cama.", de: "Nach dem Abendessen gestern {v} {p} gleich ins Bett gehen.", en: "After dinner yesterday, {p} {v} to go to bed right away." },
+    { verb: "saber", pt: "No teste de ontem, {p} {v} todas as respostas.", de: "Im Test gestern {v} {p} alle Antworten.", en: "In yesterday's test, {p} {v} all the answers." },
+    { verb: "saber", pt: "Quando o professor fez a pergunta, {p} {v} logo a resposta certa.", de: "Als der Lehrer die Frage stellte, {v} {p} sofort die richtige Antwort.", en: "When the teacher asked the question, {p} {v} the right answer immediately." },
+    { verb: "dizer", pt: "Ontem, à porta de casa, {p} {v} adeus três vezes.", de: "Gestern an der Haustür {v} {p} dreimal auf Wiedersehen.", en: "Yesterday, at the front door, {p} {v} goodbye three times." },
+    { verb: "dizer", pt: "Na aula de ontem, {p} {v} uma palavra muito difícil sem erros.", de: "Im Unterricht gestern {v} {p} ein sehr schwieriges Wort ohne Fehler.", en: "In yesterday's lesson, {p} {v} a very difficult word without mistakes." },
+    { verb: "ver", pt: "Ontem à noite, {p} {v} uma estrela muito grande no céu.", de: "Gestern Abend {v} {p} einen sehr großen Stern am Himmel.", en: "Yesterday evening, {p} {v} a very big star in the sky." },
+    { verb: "ver", pt: "No sábado passado, {p} {v} um coelho branco no parque.", de: "Letzten Samstag {v} {p} ein weißes Kaninchen im Park.", en: "Last Saturday, {p} {v} a white rabbit in the park." },
+    { verb: "dormir", pt: "Na noite passada, {p} só {v} quatro horas por causa do barulho na rua.", de: "Letzte Nacht {v} {p} wegen des Lärms auf der Straße nur vier Stunden.", en: "Last night, {p} only {v} four hours because of the noise in the street." },
+    { verb: "dormir", pt: "No fim de semana passado, {p} {v} numa tenda ao lado do lago.", de: "Letztes Wochenende {v} {p} in einem Zelt am See.", en: "Last weekend, {p} {v} in a tent by the lake." },
+    { verb: "dormir", pt: "Depois da viagem de avião de ontem, {p} {v} doze horas.", de: "Nach der Flugreise gestern {v} {p} zwölf Stunden.", en: "After yesterday's flight, {p} {v} for twelve hours." },
+    { verb: "dormir", pt: "A aula de ontem foi tão aborrecida que {p} {v} na última fila.", de: "Der Unterricht gestern war so langweilig, dass {p} in der letzten Reihe {v}.", en: "Yesterday's lesson was so boring that {p} {v} in the back row." },
+    { verb: "ir", pt: "No sábado passado, {p} {v} a pé à praia.", de: "Letzten Samstag {v} {p} zu Fuß an den Strand.", en: "Last Saturday, {p} {v} to the beach on foot." },
+    { verb: "ir", pt: "Ontem a dor de cabeça era tão forte que {p} {v} ao médico.", de: "Gestern waren die Kopfschmerzen so stark, dass {p} zum Arzt {v}.", en: "Yesterday the headache was so bad that {p} {v} to the doctor." },
+    { verb: "ir", pt: "Na sexta-feira passada, {p} {v} ao cinema com a turma.", de: "Letzten Freitag {v} {p} mit der Klasse ins Kino.", en: "Last Friday, {p} {v} to the cinema with the class." },
+    { verb: "ir", pt: "Depois da trovoada de ontem, {p} {v} à janela ver o arco-íris.", de: "Nach dem Gewitter gestern {v} {p} ans Fenster, um den Regenbogen zu sehen.", en: "After yesterday's thunderstorm, {p} {v} to the window to see the rainbow." },
+    { verb: "vir", pt: "Ontem, {p} {v} da escola com os sapatos cheios de neve.", de: "Gestern {v} {p} mit Schuhen voller Schnee aus der Schule.", en: "Yesterday, {p} {v} home from school with shoes full of snow." },
+    { verb: "vir", pt: "Na quarta-feira passada, {p} {v} de Lisboa no último comboio.", de: "Letzten Mittwoch {v} {p} mit dem letzten Zug aus Lissabon.", en: "Last Wednesday, {p} {v} from Lisbon on the last train." },
+    { verb: "vir", pt: "O jantar de ontem era às oito, mas {p} só {v} às dez.", de: "Das Abendessen gestern war um acht Uhr, aber {p} {v} erst um zehn.", en: "Yesterday's dinner was at eight, but {p} only {v} at ten." },
+    { verb: "vir", pt: "Para os anos da mãe, {p} {v} no sábado passado com flores e um bolo.", de: "Zum Geburtstag der Mutter {v} {p} letzten Samstag mit Blumen und einem Kuchen.", en: "For mother's birthday, {p} {v} last Saturday with flowers and a cake." }
   ],
   // Wörterhilfe: Übersetzungen für Wörter in den Lückensätzen der Stufen 1 bis 14, die noch keine Vokabel waren. Sie stehen im Satz gepunktet unterstrichen.
   // Vokabeln aus der eigenen oder einer früheren Stufe lässt das Programm von selbst weg. Vokabeln aus späteren Stufen brauchen hier keinen Eintrag.

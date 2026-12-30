@@ -110,7 +110,7 @@ label{font-weight:500;font-size:.9rem}
 .tab[aria-selected="true"]{background:var(--blue);color:#fff}
 .err{color:var(--bad);font-size:.9rem;min-height:1.3em}
 
-/* Seiten der Übersicht (Stufe 1–10, 11–20): Beim Wischen liegt die nächste Seite kurz daneben (.daneben) und beide gleiten zusammen */
+/* Seiten der Übersicht (Stufe 1–10, 11–20 …): Beim Wischen liegt die nächste Seite kurz daneben (.daneben) und beide gleiten zusammen */
 .seiten{position:relative}
 .seite{display:flex;flex-direction:column;gap:12px}
 .seite.daneben{position:absolute;top:0;width:100%}
@@ -292,7 +292,7 @@ body.wischt{overflow-x:hidden}
 .paar.ok{border-color:var(--ok);background:var(--ok-soft);color:#1d6b40;cursor:default}
 .paar.bad{border-color:var(--bad);background:var(--bad-soft);color:#9b2f2f;animation:paarfalsch .3s}
 @keyframes paarfalsch{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-/* Verb-Endungen (Stufe 12 und 13): Pronomen und Stamm, direkt dahinter das Feld für die Endung */
+/* Verb-Endungen (Stufe 12, 13, 31 und 32): Pronomen und Stamm, direkt dahinter das Feld für die Endung */
 .luecke{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-family:var(--font-head);font-size:1.5rem;color:var(--ink)}
 .luecke .bar{flex:0 1 8rem;width:8rem;min-width:6rem;font-size:1.25rem;padding:8px 12px}
 /* Lückensatz: das Eingabefeld steht mitten im Satz */
@@ -549,6 +549,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=52"></script>
-<script src="app.js?v=52"></script>
+<script src="vokabeln.js?v=53"></script>
+<script src="app.js?v=53"></script>
 </body></html>
