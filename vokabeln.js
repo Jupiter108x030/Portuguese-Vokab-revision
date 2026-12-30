@@ -579,6 +579,7 @@ const VOCAB_DATA = {
   // ergaenzungen = Satzenden [portugiesisch, deutsch, englisch]. Das Programm baut damit den Beispielsatz zur abgefragten Form, z. B. „Ela bebe água.“ oder „Ontem, ela bebeu água.“
   // Für Stufe 31 und 32: vergangen, enVergangen = deutsche und englische Vergangenheit (Reihenfolge wie bei formen und en). stammEuPerfeito = andere Schreibung bei „eu“ (eu fiquei, eu dancei).
   // nurVergangenheit = kommt erst in Stufe 31 und 32 vor, weil das Verb erst nach Stufe 12 dran war oder im Präsens nicht regelmäßig ist.
+  // abrir, partir und decidir sind keine Vokabeln. Sie sind nur dabei, damit es auf -ir mehr als „dormir“ gibt.
   verben: [
     { pt: "cozinhar", de: "kochen", en: ["cook", "cooks"], formen: ["koche", "kochst", "kocht", "kochen", "kocht", "kochen"],
       vergangen: ["kochte", "kochtest", "kochte", "kochten", "kochtet", "kochten"], enVergangen: ["cooked"],
@@ -631,7 +632,13 @@ const VOCAB_DATA = {
     { pt: "ler", de: "lesen", en: ["read", "reads"], nurVergangenheit: true, vergangen: ["las", "last", "las", "lasen", "last", "lasen"], enVergangen: ["read"],
       ergaenzungen: [["o jornal", "die Zeitung", "the newspaper"], ["um livro", "ein Buch", "a book"], ["a carta", "den Brief", "the letter"]] },
     { pt: "adormecer", de: "einschlafen", en: ["fall", "falls"], nurVergangenheit: true, vergangen: ["schlief", "schliefst", "schlief", "schliefen", "schlieft", "schliefen"], enVergangen: ["fell"], teil: ["ein", "asleep"],
-      ergaenzungen: [["no sofá", "auf dem Sofa", "on the sofa"], ["na cama", "im Bett", "in bed"], ["no comboio", "im Zug", "on the train"]] }
+      ergaenzungen: [["no sofá", "auf dem Sofa", "on the sofa"], ["na cama", "im Bett", "in bed"], ["no comboio", "im Zug", "on the train"]] },
+    { pt: "abrir", de: "öffnen", en: ["open", "opens"], nurVergangenheit: true, vergangen: ["öffnete", "öffnetest", "öffnete", "öffneten", "öffnetet", "öffneten"], enVergangen: ["opened"],
+      ergaenzungen: [["a janela", "das Fenster", "the window"], ["a porta", "die Tür", "the door"], ["a carta", "den Brief", "the letter"]] },
+    { pt: "partir", de: "abfahren", en: ["leave", "leaves"], nurVergangenheit: true, vergangen: ["fuhr", "fuhrst", "fuhr", "fuhren", "fuhrt", "fuhren"], enVergangen: ["left"], teil: ["ab"],
+      ergaenzungen: [["cedo", "früh", "early"], ["às oito", "um acht Uhr", "at eight"], ["para Lisboa", "nach Lissabon", "for Lisbon"]] },
+    { pt: "decidir", de: "entscheiden", en: ["decide", "decides"], nurVergangenheit: true, vergangen: ["entschied", "entschiedst", "entschied", "entschieden", "entschiedet", "entschieden"], enVergangen: ["decided"],
+      ergaenzungen: [["tudo", "alles", "everything"], ["muito depressa", "sehr schnell", "very quickly"], ["sem medo", "ohne Angst", "without fear"]] }
   ],
   // Unregelmäßige Verben aus Stufe 11, nur für die Lückensätze der Stufen 12, 13, 31 und 32. Nach ihrer Endung allein wird nie gefragt.
   // praesens, perfeito = portugiesische Formen für eu, tu, ele, nós, vós, eles. en = Form für you/we/they, für he/she und, wenn sie anders ist, für I.
@@ -4612,7 +4619,13 @@ const VOCAB_DATA = {
     { verb: "vir", pt: "Ontem, {p} {v} da escola com os sapatos cheios de neve.", de: "Gestern {v} {p} mit Schuhen voller Schnee aus der Schule.", en: "Yesterday, {p} {v} home from school with shoes full of snow." },
     { verb: "vir", pt: "Na quarta-feira passada, {p} {v} de Lisboa no último comboio.", de: "Letzten Mittwoch {v} {p} mit dem letzten Zug aus Lissabon.", en: "Last Wednesday, {p} {v} from Lisbon on the last train." },
     { verb: "vir", pt: "O jantar de ontem era às oito, mas {p} só {v} às dez.", de: "Das Abendessen gestern war um acht Uhr, aber {p} {v} erst um zehn.", en: "Yesterday's dinner was at eight, but {p} only {v} at ten." },
-    { verb: "vir", pt: "Para os anos da mãe, {p} {v} no sábado passado com flores e um bolo.", de: "Zum Geburtstag der Mutter {v} {p} letzten Samstag mit Blumen und einem Kuchen.", en: "For mother's birthday, {p} {v} last Saturday with flowers and a cake." }
+    { verb: "vir", pt: "Para os anos da mãe, {p} {v} no sábado passado com flores e um bolo.", de: "Zum Geburtstag der Mutter {v} {p} letzten Samstag mit Blumen und einem Kuchen.", en: "For mother's birthday, {p} {v} last Saturday with flowers and a cake." },
+    { verb: "abrir", pt: "Ontem à noite, {p} {v} a janela por causa do calor.", de: "Gestern Abend {v} {p} wegen der Hitze das Fenster.", en: "Last night, {p} {v} the window because of the heat." },
+    { verb: "abrir", pt: "Quando o carteiro tocou, {p} {v} logo a porta.", de: "Als der Briefträger klingelte, {v} {p} sofort die Tür.", en: "When the postman rang, {p} {v} the door straight away." },
+    { verb: "partir", pt: "No sábado passado, {p} {v} para o Porto no primeiro comboio.", de: "Letzten Samstag {v} {p} mit dem ersten Zug nach Porto ab.", en: "Last Saturday, {p} {v} for Porto on the first train." },
+    { verb: "partir", pt: "Ontem o autocarro estava cheio, por isso {p} só {v} às nove.", de: "Gestern war der Bus voll, deshalb {v} {p} erst um neun Uhr ab.", en: "Yesterday the bus was full, so {p} only {v} at nine." },
+    { verb: "decidir", pt: "Na semana passada, {p} {v} vender o carro velho.", de: "Letzte Woche {v} {p}, das alte Auto zu verkaufen.", en: "Last week, {p} {v} to sell the old car." },
+    { verb: "decidir", pt: "Ontem, depois de uma hora, {p} {v} ficar em casa.", de: "Gestern {v} {p} nach einer Stunde, zu Hause zu bleiben.", en: "Yesterday, after an hour, {p} {v} to stay at home." }
   ],
   // Wörterhilfe: Übersetzungen für Wörter in den Lückensätzen der Stufen 1 bis 14, die noch keine Vokabel waren. Sie stehen im Satz gepunktet unterstrichen.
   // Vokabeln aus der eigenen oder einer früheren Stufe lässt das Programm von selbst weg. Vokabeln aus späteren Stufen brauchen hier keinen Eintrag.
