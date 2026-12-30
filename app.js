@@ -366,6 +366,7 @@ function fixData(d){
      richtig, falsch   wie oft insgesamt richtig und falsch
      ausPt, ausDe, ausLuecke  wie oft aus dem Portugiesischen, aus dem Deutschen und als Lückensatz abgefragt (ohne Tests)
      lueckeBlock   im wievielten Viererblock der letzte Lückensatz war (0 = noch keiner)
+     paare         wie oft sie beim Paare finden schon richtig zugeordnet wurde
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
 function baueOrdner(d){
@@ -374,11 +375,11 @@ function baueOrdner(d){
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0, paare:a.paare||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
-    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0 };
+    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 };
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
       e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
@@ -1117,7 +1118,7 @@ function waehleRichtung(id){
    Kleine Abwechslung beim normalen Lernen: nach je PAARE_NACH Fragen kommt eine Runde mit PAARE_ZAHL Paaren (links Portugiesisch, rechts die Übersetzung).
    Erkennen ist leichter als Tippen, deshalb zählt die Runde nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter.
    Es kommen nur Wörter, die schon abgefragt wurden und in den nächsten PAARE_RUHE Fragen nicht dran sind, sonst würde die Runde die Lösung verraten.
-   Am liebsten die, die gerade erst dran waren. Gibt es nicht genug davon, fällt die Runde aus. Nicht beim Fehlerüben und nicht in Tests, Verb-Endungen sind nicht dabei.
+   Zuerst kommen die, die noch nie zugeordnet wurden (paare im Vokabel-Ordner), so ist nach und nach jede gelernte Vokabel dabei. Danach am liebsten die, die gerade erst dran waren. Gibt es nicht genug davon, fällt die Runde aus. Nicht beim Fehlerüben und nicht in Tests, Verb-Endungen sind nicht dabei.
    S.paare = { links:[ids], rechts:[ids], fertig:Set mit ids, wahl:{ seite, id } oder null, fehler } */
 const PAARE_NACH = 15, PAARE_ZAHL = 5, PAARE_RUHE = 3, PAARE_AUSWAHL = 12;
 const vokabel = id => VOCAB.find(v => v.id === id);
@@ -1130,7 +1131,8 @@ function neuePaare(){
   const d = data(), inScope = new Set(scopeVocab().filter(v => !v.gruppe).map(v => v.id));
   const ruhig = eintraege(d).filter(e => inScope.has(e.id) && e.status !== 'neu' && !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE).sort((a, b) => b.zuletzt - a.zuletzt);
   const wahl = [];
-  [...mischen(ruhig.slice(0, PAARE_AUSWAHL)), ...ruhig.slice(PAARE_AUSWAHL)].forEach(e => {
+  const nie = ruhig.filter(e => !e.paare), schon = ruhig.filter(e => e.paare);
+  [...mischen(nie), ...mischen(schon.slice(0, PAARE_AUSWAHL)), ...schon.slice(PAARE_AUSWAHL)].forEach(e => {
     const v = vokabel(e.id);
     if(wahl.length < PAARE_ZAHL && !wahl.some(x => verwechselbar(x, v))) wahl.push(v);
   });
@@ -1164,8 +1166,8 @@ function tippePaar(knopf){
     melde(T('Das passt nicht zusammen. Versuch es noch einmal.', 'These do not match. Try again.'));
     return;
   }
-  p.fertig.add(id);
-  if(p.fertig.size === p.links.length){ render(); return; }
+  p.fertig.add(id); eintrag(data(), id).paare++;
+  if(p.fertig.size === p.links.length){ persist(); render(); return; }
   [knopf, altKnopf].forEach(b => { b.classList.add('ok'); b.setAttribute('aria-disabled', 'true'); });
   melde(paarStand(p));
 }
