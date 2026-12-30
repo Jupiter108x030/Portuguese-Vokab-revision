@@ -355,7 +355,16 @@ function fixData(d){
   d = d || {};
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+}
+/* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
+   d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
+   Gelöschtes bleibt als '' stehen, weil Firebase beim Speichern nur ergänzt (merge): Ein fehlender Eintrag käme beim nächsten Anmelden wieder. */
+const ESEL_NACH = 5, ESEL_MAX = 200; // nach so vielen Fehlern insgesamt gibt es bei jedem weiteren Fehler das Feld; längster Text
+function baueEselsbruecken(d){
+  const alt = d.eselsbruecken || {}, neu = {};
+  VOCAB.forEach(v => { if(typeof alt[v.id] === 'string') neu[v.id] = alt[v.id].slice(0, ESEL_MAX); });
+  return neu;
 }
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
@@ -708,7 +717,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', sucheAus:'de', saveErr:false };
+const S = { paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', sucheAus:'de', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -1287,6 +1296,36 @@ function applyResult(correct){
   if(S.mode === 'test') applyTest(correct);
   S.lastId = id; checkAufstieg(d); persist();
 }
+
+/* ---------- FELD FÜR DIE ESELSBRÜCKE (unter dem Ergebnis, auch in Tests) ----------
+   Gibt es schon eine, steht sie nach jeder Antwort da, egal ob richtig oder falsch, mit „Ändern“ und „Löschen“. Vor dem Prüfen nie, sie könnte die Lösung verraten.
+   Gibt es noch keine, kommt das Eingabefeld nur nach einem Fehler, und nur wenn die Vokabel davor schon ESEL_NACH-mal falsch war.
+   S.esel: neu = Eingabefeld ohne vorhandene Eselsbrücke zeigen, offen = vorhandene wird gerade geändert, geloescht = eben gelöschter Text für „Rückgängig“ */
+const eselText = () => data().eselsbruecken[S.item.id] || '';
+function eselFeld(){
+  const text = eselText(), { neu, offen, geloescht } = S.esel, v = S.item;
+  if(!text && !neu) return '';
+  const wort = v.gruppe ? `-${esc(endungVon(v))}` : esc(gross(ptBeide(v), v)), knopf = (act, name, art = 'ghost') => `<button class="btn ${art} small" type="button" data-act="${act}">${name}</button>`;
+  if(text && !offen) return `<div class="esel" id="esel"><p class="eyebrow">${T('Deine Eselsbrücke', 'Your memory aid')}</p><p class="eseltext">${esc(text)}</p><div class="eselknoepfe">${knopf('eselauf', T('Ändern', 'Change'))}${knopf('eselweg', T('Löschen', 'Delete'))}</div></div>`;
+  return `<div class="esel" id="esel"><label for="eselInput">${text ? T('Eselsbrücke ändern', 'Change memory aid') : T(`Eselsbrücke zu „<span lang="pt">${wort}</span>“`, `Memory aid for “<span lang="pt">${wort}</span>”`)}</label>
+    <div class="eselzeile"><input class="bar" id="eselInput" type="text" maxlength="${ESEL_MAX}" autocomplete="off" enterkeyhint="done" placeholder="${T('Was hilft dir beim Merken?', 'What helps you remember?')}" value="${esc(text)}">${knopf('eselok', T('Speichern', 'Save'), '')}</div>
+    ${text ? `<div class="eselknoepfe">${knopf('eselzu', T('Abbrechen', 'Cancel'))}</div>` : geloescht ? `<div class="eselknoepfe"><span class="small muted" role="status">${T('Gelöscht.', 'Deleted.')}</span>${knopf('eselzurueck', T('Rückgängig', 'Undo'))}</div>` : ''}</div>`;
+}
+/* Nur dieses Feld neu zeichnen, der Rest der Seite bleibt stehen */
+function erneuereEsel(fokus){
+  document.getElementById('esel').outerHTML = eselFeld();
+  const f = document.querySelector(fokus); f.focus(); if(f.id === 'eselInput') f.setSelectionRange(f.value.length, f.value.length);
+}
+function setzeEsel(text){ data().eselsbruecken[S.item.id] = text.replace(/\s+/g, ' ').trim().slice(0, ESEL_MAX); persist(); }
+function loescheEsel(){ const alt = eselText(); setzeEsel(''); S.esel = { neu:true, offen:false, geloescht:alt }; erneuereEsel('[data-act=eselzurueck]'); }
+/* „Speichern“ oder Enter. Ein leeres Feld löscht eine vorhandene Eselsbrücke */
+function speichereEsel(){
+  const text = document.getElementById('eselInput').value;
+  if(!text.trim()){ if(eselText()) loescheEsel(); else document.getElementById('eselInput').focus(); return; }
+  setzeEsel(text); S.esel = { neu:true, offen:false, geloescht:'' }; erneuereEsel('#nextBtn');
+}
+/* Wer etwas getippt hat und gleich weitergeht, verliert es nicht */
+function rettEsel(){ const f = document.getElementById('eselInput'); if(f && f.value.trim() && f.value !== eselText()) setzeEsel(f.value); }
 
 /* ---------- Ansichten ---------- */
 const marke = () => '<div class="brand"><img src="symbole/logo-klein.svg" alt="" width="36" height="36">VerbaGo</div>';
@@ -2083,6 +2122,7 @@ function viewQuiz(){
     <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : bars}</div>
     ${(ausDe || (s && !auswahl && !f)) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
     ${result}
+    ${S.checked ? eselFeld() : ''}
     ${S.checked ? neuePasteisFeld(S.neuePasteis) : ''}
     ${!S.checked || (s && S.mode === 'test') ? '' : s ? `<div class="satz"><div class="mitlaut"><p class="satzpt" lang="pt">${lueckeGanz(s, v)}</p>${lautKnopf(lueckeGanz(s))}</div><p class="muted">${esc(T(s.de, s.en))}</p></div>` : !f ? satzFeld(S.satz, wahlZiel(v)) : S.mode === 'test' ? '' : formSatz(f)}
     ${S.checked ? `<button class="btn" id="nextBtn" data-act="next">${T('Weiter', 'Next')}</button>` : `<button class="btn" data-act="check">${T('Prüfen', 'Check')}</button>`}`}
@@ -2124,6 +2164,7 @@ function viewTestEnd(){
   <div class="card">
     <div><h2>${T('Nicht bestanden', 'Not passed')}</h2><p class="muted">${T(`Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.`, `You made two mistakes, so the ${t.gold ? 'gold test' : 'test'} for ${name} is over.`)}</p></div>
     <div class="result bad mitlaut"><div>${S.luecke ? lueckeGanz(S.luecke, v) : v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(v.w ? ptLoesung(v) : esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${v.w ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${S.luecke ? lautKnopf(lueckeGanz(S.luecke)) : laut(wahlZiel(v))}</div>
+    ${eselFeld()}
     ${neuePasteisFeld(S.neuePasteis)}
     <p class="muted">${t.gold ? T(`${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.`, `${name} stays silver. It is best to practise the words in the mistake list first and then try again.`) : testReady(data()) ? T('Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.', 'It is best to practise the words in the mistake list first and then restart the test.') : T(`Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`, `Practise the words in the mistake list. Once the ring around ${name} is full again, you can restart the test.`)}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">${T('Fehler jetzt üben', 'Practise mistakes now')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
@@ -2333,6 +2374,7 @@ function doCheck(){
   if(S.flags.every(Boolean) && !S.correct) S.hinweis = S.wahl ? T('Die Übersetzung stimmt, nur die Auswahl rechts nicht.', 'The translation is right, only the choice on the right is not.') : T('Die Übersetzung stimmt, aber du hast rechts nichts ausgewählt.', 'The translation is right, but you did not choose anything on the right.');
   S.satz = S.mode === 'test' || S.luecke ? null : waehleSatz(wahlZiel(v)); // im Test keine Sätze, sie würden Lösungen für andere Fragen verraten
   applyResult(S.correct);
+  S.esel = { neu:!S.correct && eintrag(data(), v.id).falsch > ESEL_NACH, offen:false, geloescht:'' };
   if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
   S.checked = true; render();
 }
@@ -2355,6 +2397,7 @@ async function logout(){
 $app.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if(!t) return;
   const act = t.dataset.act;
+  if(['next','home','wrongquiz'].includes(act)) rettEsel();
   if(act==='togglepw'){
     const inp = document.getElementById(t.dataset.target), show = inp.type === 'password';
     inp.type = show ? 'text' : 'password';
@@ -2408,6 +2451,11 @@ $app.addEventListener('click', e => {
   else if(act==='hilfe') zeigeHilfe(t);
   else if(act==='zeichen'){ const f = document.getElementById(letztesFeld) || document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
   else if(act==='laut') vorlesen(t.dataset.text, t);
+  else if(act==='eselok') speichereEsel();
+  else if(act==='eselauf'){ S.esel.offen = true; erneuereEsel('#eselInput'); }
+  else if(act==='eselzu'){ S.esel.offen = false; erneuereEsel('[data-act=eselauf]'); }
+  else if(act==='eselweg') loescheEsel();
+  else if(act==='eselzurueck'){ setzeEsel(S.esel.geloescht); S.esel.geloescht = ''; erneuereEsel('[data-act=eselauf]'); }
   else if(act==='check') doCheck();
   else if(act==='karteweg') karteFertig();
   else if(act==='next') weiter();
@@ -2419,6 +2467,7 @@ $app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen
 $app.addEventListener('input', e => { if(e.target.id === 'suche'){ S.suche = e.target.value; erneuereSuche(); } });
 document.addEventListener('click', e => { if(!e.target.closest('.hilfe')) hilfeWeg(); });
 $app.addEventListener('keydown', e => {
+  if(e.target.id === 'eselInput'){ if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); speichereEsel(); } return; }
   if(e.target.id === 'suche' && e.key === 'Enter' && !e.isComposing){ e.target.blur(); return; } // Handy-Tastatur zu, damit man die Treffer sieht
   if(e.target.classList.contains('hilfe') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); zeigeHilfe(e.target); return; }
   if(e.target.tagName === 'SELECT' && e.key === 'Enter' && S.view === 'quiz'){ // Enter in der geschlossenen Box prüft
