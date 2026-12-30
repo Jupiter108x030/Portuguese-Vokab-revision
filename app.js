@@ -121,7 +121,7 @@ function evaluateLuecke(answer){
   if(!treffer){
     if(v.w && [v.w, (v.auchPt || [])[1]].includes(n)){ S.hinweis = T(`„${n}“ ist die weibliche Form. In diesen Satz passt die männliche.`, `“${n}” is the feminine form. This sentence needs the masculine one.`); return false; }
     const fast = moeglich.find(x => ohneAkzent(norm(ptOf(x))) === ohneAkzent(n));
-    if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${ptOf(fast)}“.`, `Only the accents are wrong: it is spelled “${ptOf(fast)}”.`);
+    if(fast) S.hinweis = T('Nur die Akzente stimmen nicht.', 'Only the accents are wrong.');
     return false;
   }
   if(treffer !== v) S.hinweis = T(`Gesucht war „${ptOf(v)}“, „${ptOf(treffer)}“ passt hier aber auch.`, `We were looking for “${ptOf(v)}”, but “${ptOf(treffer)}” fits here too.`);
@@ -1218,18 +1218,18 @@ function evaluateBeidePt(v, answers){
     const n = norm(a), i = n ? offen.findIndex(x => passtPt(x, n)) : -1;
     if(i >= 0){ offen.splice(i, 1); return true; }
     const fast = n && offen.find(x => passtPt(x, n, ohneAkzent));
-    if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${ptBeide(fast)}“.`, `Only the accents are wrong: it is spelled “${ptBeide(fast)}”.`);
+    if(fast) S.hinweis = T('Nur die Akzente stimmen nicht.', 'Only the accents are wrong.');
     return false;
   });
 }
+const auchMoeglich = v => [v, ...VOCAB.filter(x => x !== v && x.p === v.p && (!v.hoeflich || x.hoeflich) && (!zeigtG(v) || x.g === v.g || !x.g || !v.g) && woerter(v).every(w => woerter(x).includes(w)))];
 function evaluatePt(answer){
   const v = VOCAB.find(x => x.id === S.item.id), n = norm(answer);
   if(!n) return false;
-  const auchRichtig = VOCAB.filter(x => x !== v && x.p === v.p && (!v.hoeflich || x.hoeflich) && (!zeigtG(v) || x.g === v.g || !x.g || !v.g) && woerter(v).every(w => woerter(x).includes(w)));
-  const moeglich = [v, ...auchRichtig], treffer = moeglich.find(x => passtPt(x, n));
+  const moeglich = auchMoeglich(v), treffer = moeglich.find(x => passtPt(x, n));
   if(!treffer){
     const fast = moeglich.find(x => passtPt(x, n, ohneAkzent));
-    if(fast) S.hinweis = T(`Nur die Akzente stimmen nicht: Man schreibt „${anzeigePt(fast)}“.`, `Only the accents are wrong: it is spelled “${anzeigePt(fast)}”.`);
+    if(fast) S.hinweis = T('Nur die Akzente stimmen nicht.', 'Only the accents are wrong.');
     return false;
   }
   if(treffer !== v) S.hinweis = T(`Gesucht war „${anzeigePt(v)}“, „${anzeigePt(treffer)}“ passt hier aber auch.`, `We were looking for “${anzeigePt(v)}”, but “${anzeigePt(treffer)}” fits here too.`);
@@ -1249,6 +1249,60 @@ function evaluate(answers){
     if(idx >= 0){ used.add(idx); return true; }
     return false;
   });
+}
+/* FALSCHE BUCHSTABEN MARKIEREN: Nach einer falschen Antwort stehen Getipptes und Lösung untereinander, die Unterschiede sind markiert.
+   Das ist nur Anzeige, gewertet wird in evaluate. Bei einem ganz anderen Wort wird nichts markiert, sonst wäre fast alles bunt:
+   MARKIEREN_BIS = so viel vom Wort darf höchstens abweichen. Ein falscher Akzent zählt dabei weniger als ein falscher Buchstabe. */
+const MARKIEREN_BIS = 0.4, AKZENT_KOSTEN = 0.3;
+/* Kleinster Unterschied zweier Wörter: { kosten, a, b }, in a und b stehen die Stellen der falschen, überzähligen oder fehlenden Buchstaben */
+function unterschied(getippt, loesung, gleich){
+  const A = [...getippt], B = [...loesung], k = A.map(() => []); k.push([]);
+  const tausch = (x, y) => gleich(x) === gleich(y) ? 0 : ohneAkzent(gleich(x)) === ohneAkzent(gleich(y)) ? AKZENT_KOSTEN : 1;
+  for(let i = 0; i <= A.length; i++) for(let j = 0; j <= B.length; j++)
+    k[i][j] = !i ? j : !j ? i : Math.min(k[i-1][j-1] + tausch(A[i-1], B[j-1]), k[i-1][j] + 1, k[i][j-1] + 1);
+  const a = new Set(), b = new Set();
+  for(let i = A.length, j = B.length; i || j;){
+    if(i && j && k[i][j] === k[i-1][j-1] + tausch(A[i-1], B[j-1])){ i--; j--; if(tausch(A[i], B[j])){ a.add(i); b.add(j); } }
+    else if(i && k[i][j] === k[i-1][j] + 1) a.add(--i);
+    else b.add(--j);
+  }
+  return { kosten:k[A.length][B.length], a, b };
+}
+/* Alle Lösungen der Frage: eine Liste pro gesuchtem Wort, darin jede Schreibweise, die zählt */
+function loesungsFormen(v){
+  const f = S.form, verb = f && [f.form, `${f.pron} ${f.form}`], formen = x => ptFormen(x).map(w => gross(w, x));
+  if(S.luecke) return wahlWoerter(v, S.luecke) ? [] : [v.gruppe ? verb : [ptOf(v), ...(v.auchPt || []).slice(0, 1), ...(S.luecke.auch || [])]];
+  if(v.gruppe) return [[endungVon(v), ...verb]];
+  if(S.richtung === 'de') return v.auchPt ? [formen(v), paare(v.auchPt)] : [auchMoeglich(v).flatMap(formen)];
+  return uebersetzungen(v).map(l => l.flatMap(w => { const x = GROSS[w] || gross(w, v); return T([x], [x, x.replace(/^to /, '')]); }));
+}
+/* Zu jeder falschen Antwort die ähnlichste Lösung, die noch in keinem anderen Feld steht: [[Getipptes, Lösung, Unterschied], …] */
+function vergleiche(v){
+  const ausPt = S.richtung !== 'de' && !S.luecke && !v.gruppe;
+  const gleich = z => { const k = z.toLowerCase(); return ausPt ? k.replace('é', 'e').replace(/[’‘`´]/, "'") : k; }; // wie in evaluate
+  const sauber = a => { const t = a.normalize('NFC').trim().replace(/\s+/g, ' '); return v.gruppe ? t.replace(/^[-–…]\s*/, '') : v.w && S.richtung === 'de' ? t.replace(/\s*[,/]\s*/g, ' ') : t; };
+  const offen = loesungsFormen(v), paar = [];
+  const texte = (S.answers || []).map(sauber), passt = (t, l) => l.some(w => unterschied(t, w, gleich).kosten === 0);
+  const falsch = texte.map((t, i) => ({ t, i })).filter(({ t, i }) => {
+    if(!t || t.length > 80) return false;
+    const da = offen.findIndex(l => passt(t, l)); if(da >= 0) offen.splice(da, 1);
+    return !S.flags[i] && da < 0;
+  }).filter(({ t }) => !loesungsFormen(v).some(l => passt(t, l))); // dasselbe Wort zweimal getippt: kein Schreibfehler
+  for(;;){
+    let beste = null;
+    falsch.forEach(x => offen.forEach(l => l.forEach(w => {
+      const u = unterschied(x.t, w, gleich);
+      if(u.kosten <= MARKIEREN_BIS * Math.max(x.t.length, w.length) && (!beste || u.kosten < beste.u.kosten)) beste = { x, l, w, u };
+    })));
+    if(!beste) return paar.sort((p, q) => p[3] - q[3]);
+    falsch.splice(falsch.indexOf(beste.x), 1); offen.splice(offen.indexOf(beste.l), 1);
+    paar.push([beste.x.t, beste.w, beste.u, beste.x.i]);
+  }
+}
+const markiert = (text, stellen) => [...text].map((z, i) => stellen.has(i) ? `<mark>${esc(z)}</mark>` : esc(z)).join('').replace(/<\/mark><mark>/g, '');
+function vergleichFeld(v){
+  const lang = S.richtung !== 'de' && !S.luecke && !v.gruppe ? SPRACHE : 'pt';
+  return vergleiche(v).map(([getippt, loesung, u]) => `<dl class="vergleich"><dt>${T('Du', 'You')}</dt><dd lang="${lang}">${markiert(getippt, u.a)}</dd><dt>${T('Richtig', 'Correct')}</dt><dd lang="${lang}">${markiert(loesung, u.b)}</dd></dl>`).join('');
 }
 /* Auswahlbox bei Vokabeln mit "frage" (ser: Wer oder was?, estar: Wo oder wie?): Die Antwort zählt nur, wenn auch die Box stimmt. Eine vergessene Box ist ein Fehler.
    Bei Deutsch → Portugiesisch muss die Box zum eingetippten Verb passen, denn dort sind beide Verben richtig. */
@@ -2072,7 +2126,7 @@ function viewQuiz(){
   if(S.checked){
     result = S.correct
       ? `<div class="result ok">${T('Richtig!', 'Correct!')}${f ? `<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : ''}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
-      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(s ? f.form : v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : s ? esc(ptOf(v)) : mitFrage(ausDe ? ptLoesung(wahlZiel(v)) : esc(anzeigeDe(v)), wahlZiel(v))}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
+      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(s ? f.form : v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : s ? esc(ptOf(v)) : mitFrage(ausDe ? ptLoesung(wahlZiel(v)) : esc(anzeigeDe(v)), wahlZiel(v))}${vergleichFeld(v)}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
   }
   // Aus dem Deutschen gibt es den Lautsprecher erst nach dem Prüfen, vorher würde er die Lösung verraten
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
@@ -2123,7 +2177,7 @@ function viewTestEnd(){
   return `${topbar()}
   <div class="card">
     <div><h2>${T('Nicht bestanden', 'Not passed')}</h2><p class="muted">${T(`Du hattest zwei Fehler, deshalb ist der ${t.gold ? 'Gold-Test' : 'Test'} für ${name} vorbei.`, `You made two mistakes, so the ${t.gold ? 'gold test' : 'test'} for ${name} is over.`)}</p></div>
-    <div class="result bad mitlaut"><div>${S.luecke ? lueckeGanz(S.luecke, v) : v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(v.w ? ptLoesung(v) : esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${v.w ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small></div>${S.luecke ? lautKnopf(lueckeGanz(S.luecke)) : laut(wahlZiel(v))}</div>
+    <div class="result bad mitlaut"><div>${S.luecke ? lueckeGanz(S.luecke, v) : v.gruppe ? `${esc(S.form.pron)} (${esc(S.form.verb.pt)}): ${esc(S.form.form)}` : S.richtung === 'de' ? `${esc(anzeigeDe(v))}${!v.p && zeigtG(v) ? gen(v) : ''}${person(v)}: ${mitFrage(v.w ? ptLoesung(v) : esc(anzeigePt(wahlZiel(v))), wahlZiel(v))}` : `${esc(anzeigePt(v))}${v.w ? gen(v) : ''}${person(v)}: ${mitFrage(esc(anzeigeDe(v)), v)}`}<small>${T('Deine Antwort:', 'Your answer:')} ${esc([...S.answers, S.wahl && frageText(S.wahl)].filter(a => a.trim()).join(', ') || T('leer', 'empty'))}</small>${vergleichFeld(v)}</div>${S.luecke ? lautKnopf(lueckeGanz(S.luecke)) : laut(wahlZiel(v))}</div>
     ${neuePasteisFeld(S.neuePasteis)}
     <p class="muted">${t.gold ? T(`${name} bleibt silber. Übe am besten erst die Vokabeln im Fehler-Speicher und versuche es dann noch einmal.`, `${name} stays silver. It is best to practise the words in the mistake list first and then try again.`) : testReady(data()) ? T('Übe am besten erst die Vokabeln im Fehler-Speicher und starte den Test dann neu.', 'It is best to practise the words in the mistake list first and then restart the test.') : T(`Übe die Vokabeln im Fehler-Speicher. Sobald der Ring um ${name} wieder voll ist, kannst du den Test neu starten.`, `Practise the words in the mistake list. Once the ring around ${name} is full again, you can restart the test.`)}</p>
     <div class="actions"><button class="btn" id="nextBtn" data-act="wrongquiz">${T('Fehler jetzt üben', 'Practise mistakes now')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
