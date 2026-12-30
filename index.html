@@ -327,6 +327,14 @@ body.wischt{overflow-x:hidden}
 .vergleich dd{margin:0;font-size:1.25rem;font-weight:500;letter-spacing:.02em;white-space:pre-wrap;overflow-wrap:anywhere}
 .vergleich mark{border-radius:3px;background:#f7cfcf;color:#9b2f2f;font-weight:700;box-shadow:inset 0 -2px var(--bad)}
 .vergleich dd~dd mark{background:#c9ecd6;color:#1d6b40;box-shadow:inset 0 -2px var(--ok)}
+/* Eigene Eselsbrücke zu einer schweren Vokabel: anzeigen oder eintippen */
+.esel{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--blue-soft);overflow-wrap:anywhere}
+.eseltext{font-weight:500}
+.eselzeile{display:flex;flex-wrap:wrap;gap:8px} /* am Handy steht „Speichern“ unter dem Feld */
+.eselzeile .bar{flex:1 1 230px;min-width:0}
+.eselzeile .btn{flex:none}
+.eselknoepfe{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.eselknoepfe .btn{min-height:40px}
 /* Beispielsatz nach dem Prüfen, die abgefragte Vokabel ist hervorgehoben */
 .satz{border-left:4px solid var(--blue);padding:2px 0 2px 14px;overflow-wrap:anywhere}
 .satzpt{font-size:1.15rem;font-weight:500}
@@ -541,6 +549,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script src="vokabeln.js?v=52"></script>
+<script src="app.js?v=52"></script>
 </body></html>
