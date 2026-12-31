@@ -335,6 +335,14 @@ body.wischt{overflow-x:hidden}
 .hilfe[aria-expanded]{background:var(--blue-soft)}
 .hilfe:focus-visible{outline:2px solid var(--blue)}
 .hilfeblase{position:absolute;z-index:2;width:max-content;max-width:100%;padding:6px 12px;border-radius:8px;background:var(--blue-dark);color:#fff;font:500 1rem/1.35 var(--font-body);box-shadow:0 2px 8px #0003;pointer-events:none}
+/* Artikel „o“ oder „a“ links neben dem Eingabefeld, bei Nomen aus dem Deutschen */
+.artikel{flex:none;display:flex;gap:6px}
+.artikel button{appearance:none;min-width:48px;min-height:48px;padding:0 10px;border:2px solid var(--blue);border-radius:10px;background:#fff;color:var(--blue-dark);font:600 1.15rem var(--font-body);cursor:pointer}
+.artikel button[aria-pressed=true]{background:var(--blue);color:#fff}
+.artikel button:focus-visible{outline:3px solid #cfe2f8;border-color:var(--blue-dark)}
+.artikel button:disabled{opacity:1;cursor:default}
+.artikel button.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ink)}
+.artikel button.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--ink)}
 /* Auswahlbox rechts neben dem Eingabefeld, nur bei Vokabeln mit "frage" (ser, estar) */
 .mitwahl{display:flex;gap:8px;align-items:stretch}
 .mitwahl .bar{flex:1 1 0;min-width:0;padding-inline:10px}
@@ -617,6 +625,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=62"></script>
-<script src="app.js?v=62"></script>
+<script src="vokabeln.js?v=63"></script>
+<script src="app.js?v=63"></script>
 </body></html>
