@@ -271,12 +271,34 @@ const REGELN = {
 };
 /* WIEDERHOLEN NACH TAGEN: Wörter, die sitzen, kommen zusätzlich spätestens so viele Tage nach ihrer letzten Abfrage wieder, auch wenn ihr Abstand in Fragen noch nicht erreicht ist.
    Gezählt werden Kalendertage ab der letzten Abfrage, egal ob beim Lernen, beim Fehlerüben oder im Test.
-   Damit die Frist eingehalten wird, sind sie schon TAGE_VORHER Tage vor deren Ende dran. Überfällige bleiben dran, bis sie abgefragt wurden. */
-const TAGE_FRIST = { richtig3:3, richtig4:5, richtig5:7 };
+   Damit die Frist eingehalten wird, sind sie schon TAGE_VORHER Tage vor deren Ende dran. Überfällige bleiben dran, bis sie abgefragt wurden.
+   Ab 5-mal richtig bleibt der Status "richtig5" (gleiche REGELN in Fragen), nur die Frist wird länger: e.mehr zählt, wie oft die Vokabel danach noch in Folge richtig war (höchstens MEHR_MAX).
+   stand(e) macht daraus richtig6, richtig7 und richtig8 (8-mal oder öfter), nur für die Frist und den Text. Ein Fehler setzt alles zurück. */
+const TAGE_FRIST = { richtig3:3, richtig4:5, richtig5:7, richtig6:14, richtig7:30, richtig8:45 };
+const MEHR_MAX = 3;
+/* SCHWER ODER LEICHT: entscheidet die App für jede Vokabel einzeln aus deren letzten VERLAUF_MAX Antworten (e.verlauf, z. B. "rrfr", die neueste hinten).
+   schwer = mindestens SCHWER_FEHLER davon falsch und zugleich mindestens SCHWER_ANTEIL aller davon
+   leicht = keine davon falsch, bei mindestens LEICHT_AB Antworten
+   mittel = alle anderen, für sie gilt TAGE_FRIST.
+   Weil nur die letzten Antworten zählen, wird eine schwere Vokabel mit der Zeit wieder mittel, wenn sie sitzt.
+   Schwere kommen spätestens nach TAGE_SCHWER, leichte sind einen Schritt weiter (TAGE_LEICHT). Die Abstände in Fragen (REGELN) bleiben für alle gleich.
+   Hat gerade keine Vokabel eine Frist, kommen schwere ab 5-mal richtig außerdem so früh, als hätten sie schon SCHWER_VORRANG Fragen länger gewartet. */
+const TAGE_SCHWER = { richtig3:2, richtig4:3, richtig5:4, richtig6:7, richtig7:14, richtig8:21 };
+const TAGE_LEICHT = { richtig3:3, richtig4:5, richtig5:14, richtig6:30, richtig7:45, richtig8:45 };
+const VERLAUF_MAX = 20, SCHWER_FEHLER = 3, SCHWER_ANTEIL = 0.25, LEICHT_AB = 5, SCHWER_VORRANG = 40;
+function schwierigkeit(e){
+  const n = e.verlauf.length, fehler = e.verlauf.split('f').length - 1;
+  return fehler >= SCHWER_FEHLER && fehler >= SCHWER_ANTEIL * n ? 'schwer' : !fehler && n >= LEICHT_AB ? 'leicht' : 'mittel';
+}
+/* Frist in Tagen, undefined = keine */
+const fristTage = e => ({ schwer:TAGE_SCHWER, mittel:TAGE_FRIST, leicht:TAGE_LEICHT })[schwierigkeit(e)][stand(e)];
+const stand = e => e.status === 'richtig5' ? 'richtig' + (5 + e.mehr) : e.status;
 const TAGE_VORHER = 1;
-const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
-const STATUS_TEXT_EN = { neu:'not learned yet', falsch:'wrong', falsch1:'wrong, then 1× right', richtig1:'1× right', richtig2:'2× right', richtig3:'3× right', richtig4:'4× right', richtig5:'5× or more right' };
+const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× richtig', richtig6:'6× richtig', richtig7:'7× richtig', richtig8:'8× oder öfter richtig' };
+const STATUS_TEXT_EN = { neu:'not learned yet', falsch:'wrong', falsch1:'wrong, then 1× right', richtig1:'1× right', richtig2:'2× right', richtig3:'3× right', richtig4:'4× right', richtig5:'5× right', richtig6:'6× right', richtig7:'7× right', richtig8:'8× or more right' };
 const statusText = s => T(STATUS_TEXT, STATUS_TEXT_EN)[s];
+/* Status mit Schwierigkeit, z. B. „6× richtig · schwer“. Mittel steht nicht extra da */
+const standText = e => statusText(stand(e)) + ({ schwer:T(' · schwer für dich', ' · hard for you'), leicht:T(' · leicht für dich', ' · easy for you') }[schwierigkeit(e)] || '');
 /* PRIORITÄTEN: Wollen mehrere gleichzeitig drankommen, gewinnt die kleinere Zahl */
 const PRIO = { falsch:0, falsch1:0, richtig1:1, richtig2:1, neu:2, richtig3:3, richtig4:4, richtig5:5 };
 /* ZWEITE PRIORITÄT (Stufe): Bei gleich wichtigem Status haben höhere Stufen Vorrang vor niedrigeren.
@@ -389,6 +411,8 @@ function baueEselsbruecken(d){
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
      status        neu | falsch | falsch1 | richtig1 | richtig2 | richtig3 | richtig4 | richtig5
+     mehr          0 bis 3: wie oft nach 5-mal richtig noch in Folge richtig, siehe TAGE_FRIST
+     verlauf       die letzten Antworten, r = richtig, f = falsch, die neueste hinten, siehe SCHWER ODER LEICHT
      zuletzt       Nummer der Frage, bei der sie zuletzt dran war
      tag           Datum, an dem sie zuletzt dran war, z. B. 2026-12-29 ('' = noch nie), siehe TAGE_FRIST
      ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
@@ -398,14 +422,14 @@ function baueEselsbruecken(d){
      paare         wie oft sie beim Paare finden schon richtig zugeordnet wurde
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
-const neuerEintrag = v => ({ id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 });
+const neuerEintrag = v => ({ id:v.id, pt:v.pt, de:v.de, status:'neu', mehr:0, verlauf:'', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 });
 function baueOrdner(d){
-  const alt = {}; Object.values(d.stufen || {}).forEach(l => (l || []).forEach(e => { if(e && e.status in STATUS_TEXT) alt[e.id] = e; }));
+  const alt = {}; Object.values(d.stufen || {}).forEach(l => (l || []).forEach(e => { if(e && e.status in NACH_RICHTIG) alt[e.id] = e; }));
   const ordner = {}, frage = d.frage || 0;
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0, paare:a.paare||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, mehr:baueMehr(a), verlauf:baueVerlauf(a), zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0, paare:a.paare||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
@@ -420,18 +444,30 @@ function baueOrdner(d){
   verteileTage(Object.values(ordner).flat());
   return ordner;
 }
+/* Fortschritt von früher hat noch kein „mehr“. War die Vokabel nie falsch, ist die Zahl der richtigen Antworten zugleich die Zahl in Folge, sonst zählt es ab 5-mal */
+function baueMehr(a){
+  if(a.status !== 'richtig5') return 0;
+  return Math.max(0, Math.min(MEHR_MAX, Math.floor(Number(a.mehr ?? (a.falsch ? 0 : a.richtig - 5))) || 0));
+}
+/* Fortschritt von früher hat noch keinen Verlauf. Er wird aus den gespeicherten Zahlen geschätzt: gleicher Anteil Fehler, die Fehler zuerst */
+function baueVerlauf(a){
+  if(typeof a.verlauf === 'string' && /^[rf]+$/.test(a.verlauf)) return a.verlauf.slice(-VERLAUF_MAX);
+  const falsch = Math.max(0, Math.floor(Number(a.falsch)) || 0), alle = falsch + Math.max(0, Math.floor(Number(a.richtig)) || 0), n = Math.min(VERLAUF_MAX, alle);
+  const f = falsch ? Math.max(1, Math.round(falsch / alle * n)) : 0;
+  return 'f'.repeat(f) + 'r'.repeat(n - f);
+}
 /* Gespeichertes Datum prüfen. Liegt es in der Zukunft (Uhr war verstellt), gilt heute, sonst käme die Vokabel zu lange nicht dran */
 function tagOk(tag){ const heute = heutigerTag(); return /^\d{4}-\d\d-\d\d$/.test(tag || '') && !isNaN(Date.parse(tag)) ? (tag > heute ? heute : tag) : ''; }
 /* Fortschritt von früher hat noch kein Datum. Damit nicht alle Vokabeln am selben Tag fällig werden, verteilen sie sich einmalig auf die Tage ihrer Frist:
    Die am längsten nicht abgefragten sind sofort dran, die zuletzt abgefragten am spätesten */
 function verteileTage(liste){
-  Object.keys(TAGE_FRIST).forEach(status => {
-    const tage = TAGE_FRIST[status], ohne = liste.filter(e => e.status === status && !e.tag).sort((a,b) => a.zuletzt - b.zuletzt);
+  new Set(liste.map(fristTage)).forEach(tage => {
+    const ohne = !tage ? [] : liste.filter(e => fristTage(e) === tage && !e.tag).sort((a,b) => a.zuletzt - b.zuletzt);
     ohne.forEach((e, i) => { e.tag = heutigerTag(tage - TAGE_VORHER - Math.floor(i * tage / ohne.length)); });
   });
 }
 /* Tage bis zum Ende der Frist: 0 = heute ist der letzte Tag, negativ = überfällig, Infinity = keine Frist */
-const tageRest = e => e.status in TAGE_FRIST && e.tag ? TAGE_FRIST[e.status] - Math.round((Date.parse(heutigerTag()) - Date.parse(e.tag)) / 86400000) : Infinity;
+const tageRest = e => fristTage(e) && e.tag ? fristTage(e) - Math.round((Date.parse(heutigerTag()) - Date.parse(e.tag)) / 86400000) : Infinity;
 const tagFaellig = e => tageRest(e) <= TAGE_VORHER;
 /* ---------- ZEITEN-ORDNER (pro Nutzer, wird mit dem Vokabel-Ordner gespeichert) ----------
    d.zeiten hat einen Ordner für jede Stufe:
@@ -1022,7 +1058,7 @@ const neuAbstand = fehler => Math.min(NEU_BIS, NEU_AB + NEU_PRO_FEHLER*fehler);
    5-mal richtige haben keine Frist in Fragen: Sie kommen frühestens nach 40 Fragen und nur, wenn gerade nichts Wichtigeres erlaubt ist.
    Nach Tagen fällige (TAGE_FRIST) sind immer erlaubt. 3- und 4-mal richtige gelten dann auch nach Fragen als fällig.
       5-mal richtige kommen, sobald alle anderen Fristen trotzdem zu schaffen sind, also vor neuen (außer der garantierten) und vor allen, die noch Zeit haben.
-      Zuerst die, deren Frist am frühesten endet oder am längsten vorbei ist.
+      Zuerst die, deren Frist am frühesten endet oder am längsten vorbei ist, bei Gleichstand schwere zuerst.
    4. Ist gar keine erlaubt, kommt als Ausnahme eine neue, auch vor ihrem Abstand. Nur wenn es keine neue mehr gibt,
       kommt die, deren Abstand am weitesten ist. */
 function nextLearn(){
@@ -1052,7 +1088,7 @@ function nextLearn(){
     const g = liste.map(j => 1 / (1 + Math.max(0, j.bis - n)) + Math.max(0, n - j.bis)); let z = Math.random() * g.reduce((a,b) => a+b, 0);
     return liste.find((j,i) => (z -= g[i]) < 0) || liste[liste.length-1];
   };
-  const dringend = j => (j.bis === Infinity ? j.ab : j.bis) - STUFEN_VORRANG * stufe(j.e); // kleiner = kommt früher, ohne Frist zählt die Wartezeit
+  const dringend = j => (j.bis === Infinity ? j.ab - (schwierigkeit(j.e) === 'schwer' ? SCHWER_VORRANG : 0) : j.bis) - STUFEN_VORRANG * stufe(j.e); // kleiner = kommt früher, ohne Frist zählt die Wartezeit
   let gut = erlaubt;
   for(let p = 0; p <= 5; p++){
     const liste = jobs.filter(j => j.prio <= p || j.e === frisch), // der Platz für die garantierte neue ist immer eingeplant
@@ -1063,7 +1099,7 @@ function nextLearn(){
     }
     gut = weiter;
   }
-  const faellig = mischen(gut.filter(j => tagFaellig(j.e))); // alles mit einer Frist in Fragen schafft es noch: Jetzt sind die nach Tagen fälligen dran, bei gleicher Frist zufällig
+  const faellig = mischen(gut.filter(j => tagFaellig(j.e))).sort((a,b) => (schwierigkeit(b.e) === 'schwer') - (schwierigkeit(a.e) === 'schwer')); // alles mit einer Frist in Fragen schafft es noch: Jetzt sind die nach Tagen fälligen dran, bei gleicher Frist schwere zuerst, sonst zufällig
   if(faellig.length) return wort(faellig.reduce((a,b) => tageRest(b.e) < tageRest(a.e) ? b : a).e);
   const besterStatus = Math.min(...gut.map(j => j.prio)); // Priorität 1: Status
   gut = gut.filter(j => j.prio === besterStatus);
@@ -1363,12 +1399,13 @@ function applyResult(correct){
   }
   pruefeRekorde(d); // der Tag davor, falls gerade ein neuer beginnt
   d.heute = { ...heuteStand(d) };
+  e.verlauf = (e.verlauf + (correct ? 'r' : 'f')).slice(-VERLAUF_MAX);
   if(correct){
     d.heute.richtig++; pruefeLerntag(d);
-    d.right++; e.richtig++; e.status = NACH_RICHTIG[e.status];
+    d.right++; e.richtig++; if(e.status === 'richtig5') e.mehr = Math.min(MEHR_MAX, e.mehr + 1); e.status = NACH_RICHTIG[e.status];
     if(warFehler) S.msg = istFehler(e) ? T('Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.', 'Get it right 1 more time in a row and it leaves the mistake list.') : T(`Geschafft: Die ${nomenVon(S.item)} ist aus dem Fehler-Speicher entfernt.`, `Done: the ${nomenVon(S.item)} has been removed from the mistake list.`);
   }else{
-    d.heute.falsch++; d.miss++; e.falsch++; e.status = 'falsch';
+    d.heute.falsch++; d.miss++; e.falsch++; e.status = 'falsch'; e.mehr = 0;
     S.msg = T(`Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`, `It is in the mistake list. You need to get it right ${NEEDED}× in a row.`);
   }
   planen(e, d.frage); e.tag = heutigerTag();
@@ -1794,7 +1831,7 @@ function sucheTreffer(){
     return `<div class="fund${gold ? ' goldlvl' : ''}">
       <div class="fundkopf"><span><b lang="pt">${esc(ptBeide(v))}</b>${gen(v)}${person(v)}${v.auchPt ? ` <span class="small">${T('oder', 'or')} <b lang="pt">${esc(v.auchPt.join(', '))}</b></span>` : ''}</span>${laut(v, true)}</div>
       ${de.length ? `<p>${esc(de.join(', '))}${gold && v.frage ? ` <span class="small muted">(${esc(frageText(v.frage))})</span>` : ''}</p>` : `<p class="small muted">${T(`Übersetzung ab Gold in ${stufenName(STUFEN[stufe])}`, `Translation once ${stufenName(STUFEN[stufe])} is gold`)}</p>`}
-      <p class="small muted">${esc(stufenName(STUFEN[stufe]))} · <span class="${istFehler(e) ? 'st bad' : 'st'}">${statusText(e.status)}</span></p>
+      <p class="small muted">${esc(stufenName(STUFEN[stufe]))} · <span class="${istFehler(e) ? 'st bad' : 'st'}">${standText(e)}</span></p>
     </div>`;
   }).join('')}</div>`;
 }
@@ -1822,7 +1859,7 @@ function viewProgress(){
   const eigene = eigeneOffen(d), levels = STUFEN.filter((st, i) => st.vokabeln.length || eigene.includes(i));
   const chips = (list, got, gold) => list.length
     ? `<div class="chips">${list.map(v => got
-        ? `<span class="chip got"><b>${esc(ptBeide(v))}</b>${gen(v)}${person(v)} ${gold ? esc(woerter(v).join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${statusText(eintrag(d, v.id).status)}</small> ${laut(v, true)}</span>`
+        ? `<span class="chip got"><b>${esc(ptBeide(v))}</b>${gen(v)}${person(v)} ${gold ? esc(woerter(v).join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${standText(eintrag(d, v.id))}</small> ${laut(v, true)}</span>`
         : `<span class="chip miss"><b>${esc(ptBeide(v))}</b>${gen(v)}${person(v)} <small>${statusText('neu')}</small> ${laut(v, true)}</span>`).join('')}</div>`
     : `<p class="small muted">${got ? T('Hier ist noch nichts.', 'Nothing here yet.') : T('Nichts mehr offen. Alles gelernt.', 'Nothing left. Everything learned.')}</p>`;
   const sections = levels.map(st => {
@@ -1971,7 +2008,7 @@ function viewEigene(){
   const zeilen = liste.map(e => { const v = st.vokabeln.find(x => x.id === e.id), s = eintrag(d, e.id); return `<div class="fund">
       <div class="fundkopf"><span><b lang="pt">${esc(v.pt)}</b>${gen(v)}</span>${laut(v, true)}</div>
       <p>${esc(e.schreib.join(', '))}</p>
-      <p class="small muted"><span class="${istFehler(s) ? 'st bad' : 'st'}">${statusText(s.status)}</span></p>
+      <p class="small muted"><span class="${istFehler(s) ? 'st bad' : 'st'}">${standText(s)}</span></p>
       ${E.loesch === e.id ? `<p class="small">${T('Wirklich löschen? Auch der Lernstand dieser Vokabel geht verloren.', 'Really delete it? The learning progress of this word will be lost too.')}</p><div class="row"><button class="btn danger solid small" type="button" data-act="eigenweg" data-id="${e.id}">${T('Löschen', 'Delete')}</button><button class="btn ghost small" type="button" data-act="eigenwegnein" data-id="${e.id}">${T('Abbrechen', 'Cancel')}</button></div>`
         : `<div class="row"><button class="btn ghost small" type="button" data-act="eigenaendern" data-id="${e.id}" aria-label="${T(`„${esc(v.pt)}“ ändern`, `Change “${esc(v.pt)}”`)}">${T('Ändern', 'Change')}</button><button class="btn ghost small" type="button" data-act="eigenfrage" data-id="${e.id}" aria-label="${T(`„${esc(v.pt)}“ löschen`, `Delete “${esc(v.pt)}”`)}">${T('Löschen', 'Delete')}</button></div>`}
     </div>`; }).join('');
