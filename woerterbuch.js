@@ -25,7 +25,7 @@ abalar||1bewegen,erschüttern,rühren,rütteln,schütteln,wankend machen
 abalo||1Affekt,Bewegung,Gemütsbewegung,Krankheit,Rührung
 abanar||1fächeln,wedeln
 abandonar||1entäußern,fortlassen,unterlassen,überlassen
-abano||1Blasebalg
+abano|m|1Blasebalg
 abarcar||1umarmen,umschlingen,wucherisch aufkaufen,umfassen
 abastado||1baulich
 abastecer||1anschaffen,ausstatten,versehen,versorgen
@@ -34,7 +34,7 @@ abater||1Rabatt geben,ablassen,erschlagen,nachlassen,schlachten
 abatimento|m|1Nachlass,Rabatt,Vergünstigung,Vergütung
 abc||1Alphabet
 abdicar||1abtreten,nachgeben,weichen
-abdicação||1Zession
+abdicação|f|1Zession
 abelha|f|0Biene
 abençoar||1segnen
 aberto||1offen
@@ -42,7 +42,7 @@ abertura|f|1Loch,Rachen,Öffnung,Schlund
 abeto|m|1Fichte,Tanne
 abismo|m|1Abgrund
 Abissínia||1Abessinien
-ablativo||1Ablativ
+ablativo|m|1Ablativ
 abnegação|f|1Aufopferung,Entsagung,Verleugnung
 abolir||1ausrotten,austilgen,tilgen,vertilgen
 abominar||1verabscheuen
@@ -72,12 +72,12 @@ absolutamente||1absolut,ausdrücklich,durchaus,unausbleiblich,unfehlbar
 absolutismo|m|1Absolutismus
 absorver||1aufsaugen,schlürfen
 abstinência|f|1Abstinenz,Enthaltung
-absurdeza||1Verdrehtheit
+absurdeza|f|1Verdrehtheit
 absurdidade|f|1Verdrehtheit
 absurdo||1Unsinn,Verdrehtheit,abgeschmackt,absurd,ungereimt,widersinnig
 abutre||1Geier
 abóbada|f|1Gewölbe
-abóbora||1Kürbis
+abóbora|f|1Kürbis
 acabar||0aufhören,beenden
 acabar||1beendigen,beschließen,enden,erledigen
 academia|f|1Akademie
@@ -90,13 +90,13 @@ aceitar||1annehmen,empfangen,genehmigen
 aceitação|f|1Annahme,Aufnahme,Übernahme
 acelerar||1beeilen,befördern,beschleunigen,fördern
 acender||1entzünden,zünden
-aceno||1Geste,Signal
+aceno|m|1Geste,Signal
 acento|m|1Akzent,Betonung,Ton
 acento circunflexo|m|2Zirkumflex
 acerbo||1herb,sauer
 acerca de||1von;2betreffs,anbelangt,betreffend,über
 acertar||1erraten,raten,treffen
-acervo||1Haufen
+acervo|m|1Haufen
 acesso|m|1Promotion
 achar||1als Tatsache feststellen,antreffen,begegnen,denken,ermitteln,finden,konstatieren,sich aufhalten,vorfinden,befinden,sich befinden,erachten
 achar-se||1sich aufhalten,sich befinden;2sein,werden
@@ -137,17 +137,17 @@ acreditar||0glauben
 acrescentar||1addieren,anlegen,beifügen,zufügen
 acrobata||1Akrobat
 acromático||1farblos
-acréscimo||1Anhang,Beilage,Zugabe,Zusatz,Zuschlag,Zuschuss
+acréscimo|m|1Anhang,Beilage,Zugabe,Zusatz,Zuschlag,Zuschuss
 acumulador|m|1Akkumulator
 acumular||1aufstapeln,häufen
 acumular eletricidade em||2laden
 acusar||1anklagen,beschuldigen,verklagen
 acusativo|m|1Akkusativ
-acácia||1Akazie
-acólito||1Gefährte,Messdiener
-acústica||1Akustik
+acácia|f|1Akazie
+acólito|m|1Gefährte,Messdiener
+acústica|f|1Akustik
 adaptar||1anpassen
-adega||1Keller
+adega|f|1Keller
 adequado||1adäquat,angemessen,entsprechend,füglich,geeignet,konform,zeitgemäß,gleich
 adeus||1adieu,lebe wohl
 adiamento|m|1Aufschub,Verzögerung
@@ -155,10 +155,10 @@ adiantar||1beeilen,befördern,beschleunigen,fördern
 adiante||1hervor,vorwärts
 adiar||1aufschieben,fristen,stunden,vertagen,verzögern
 adicionar||1addieren,beifügen,zufügen
-adido||1Attaché
+adido|m|1Attaché
 adido de embaixada||1Attaché
 adivinhar||1erraten,raten
-adivinhação||1Vorbedeutung
+adivinhação|f|1Vorbedeutung
 adjacente||1angrenzend,anstoßend
 adjetivo|m|1Adjektiv,Eigenschaftswort
 adjudicar||1verdingen,öffentlich ausschreiben
@@ -172,11 +172,11 @@ admirável||1bewundernswert,wunderbar
 admissão|f|1Annahme,Aufnahme,Übernahme
 admitir||1annehmen,empfangen,genehmigen
 admoestar||1anhalten,zureden
-admoestação||1Ermahnung,Zuspruch
+admoestação|f|1Ermahnung,Zuspruch
 adorar||1anbeten,verehren,vergöttern
 adormecer||1einschlafen
 adornar||1aufputzen,ausputzen,schmücken,verzieren
-adorno||1Ausschmückung,Dekoration;2Zierrat
+adorno|m|1Ausschmückung,Dekoration;2Zierrat
 adoçar||1abstumpfen
 adquirir||1erbeuten,erlangen,erringen,habhaft werden,sich erwerben
 adquirível||1feil,käuflich,verkäuflich
@@ -189,7 +189,7 @@ advertir||1anhalten,warnen,zureden
 advertência|f|1Warnung
 advogar||2plädieren
 advérbio|m|1Adverb,Umstandswort
-adágio||1Sentenz,Spruch
+adágio|m|1Sentenz,Spruch
 Adão||1Adam
 aeroplano|m|1Flugmaschine,Flugzeug
 aeroporto|m|0Flughafen
@@ -202,7 +202,7 @@ afastar||1abschaffen,ausschalten,ausstoßen,beseitigen,eliminieren,entfernen,for
 afastar-se||1abkommen,abreisen,fortgehen
 Afeganistão||1Afghanistan
 afegã||1Afghane
-afeição||1Freundschaft,Inklination,Lust
+afeição|f|1Freundschaft,Inklination,Lust
 aferroar||1stacheln,stechen,stecken,sticheln
 aferrolhar||1verriegeln
 afetadamente pudico||2prüde,zimperlich
@@ -240,8 +240,8 @@ agora||0jetzt
 agora||1gegenwärtig,nun
 agora mesmo||2eben,gerade,just,soeben
 Agosto|m|1August
-agouro||1Vorbedeutung
-agradabilidade||1Annehmlichkeit
+agouro|m|1Vorbedeutung
+agradabilidade|f|1Annehmlichkeit
 agradar||1behagen,belieben,gefallen
 agradecer||1danken,sich bedanken,verdanken
 agradecido||1dankbar,erkenntlich
@@ -255,7 +255,7 @@ aguardar||1erwarten,harren,warten
 aguardente||1Branntwein,Kognak,Schnaps
 agudo||1akut,heftig,hitzig,scharf
 aguentar||1aushalten,austragen,dulden
-aguilhão||1Sporn
+aguilhão|m|1Sporn
 agulha|f|1Nadel
 aguçado||1spitz
 aguçar||1anfeuern,anregen,aufregen,ermutigen,erregen,schleifen,wetzen
@@ -263,11 +263,11 @@ agência|f|1Agentur
 agência postal|f|2Postamt
 ah||1ach
 ai||1weh,wehe
-aia||1Kindermädchen,Wärterin
+aia|f|1Kindermädchen,Wärterin
 ainda||0noch
 ainda||1auch,ebenfalls,gleichfalls
 ainda que||2obgleich,obschon,wenn auch,zwar
-aipo||1Sellerie
+aipo|m|1Sellerie
 aipo hortense||2Sellerie
 airoso||1elegant,geschmackvoll
 ajuda|f|0Hilfe
@@ -280,7 +280,7 @@ ajuntar||1addieren,beifügen,zufügen
 ajustar||1anpassen
 ajustar pagando||1abrechnen;2liquidieren
 ajuste|m|1Einklang,Übereinkunft,Übereinstimmung
-alabastro||1Alabaster
+alabastro|m|1Alabaster
 alameda|f|1Allee
 alardear||1Parade machen,paradieren
 alarma||1Alarm
@@ -288,18 +288,18 @@ alarme|m|1Alarm
 Alasca||1Alaska
 albanês|m|1Albaner,albanisch
 albergue|m|1Asyl
-albumina||1Eiweiß
+albumina|f|1Eiweiß
 Albânia||1Albanien
 albúmen||1Eiweiß
-alcachofra||1Artischocke
+alcachofra|f|1Artischocke
 alcachofra hortense||2Artischocke
 alcançar||1erlangen,erreichen,erzielen,reichen
 alcançar a margem||2stranden
-alcatrão||1Teer
+alcatrão|m|1Teer
 alce||1Elch
 alcoolismo|m|1Alkoholismus
 Alcorão|m|1Koran
-alcova||1Alkoven
+alcova|f|1Alkoven
 aldeia|f|1Dorf,Ort
 aleatório||1fraglich
 alegar||1Anspruch machen auf,beanspruchen,zumuten
@@ -316,14 +316,14 @@ alerta|m|1aufgeweckt,flink,frisch,gewandt,hurtig,munter,wach
 alfabeto|m|1Alphabet
 alface|f|0Kopfsalat
 alface|f|1Salat
-alfaia||1Möbel
+alfaia|f|1Möbel
 alfinete||1Stecknadel
 alfinete de fralda||1Brosche
 alforje||1Tornister
 alfândega|f|1Zollamt
-alga||1Alge
-algarismo||1Ziffer
-algibeira||1Tasche
+alga|f|1Alge
+algarismo|m|1Ziffer
+algibeira|f|1Tasche
 algo||1etwas,irgendetwas,irgendwas
 algodão|m|1Baumwolle,Kattun
 algoz||1Henker
@@ -350,10 +350,10 @@ aliás||1außerdem,zudem;2übrigens
 alma|f|1Gemüt,Genius,Seele,Geist
 almanaque||1Almanach
 almejar||1ersehnen,lechzen nach
-almirantado||1Admiralität
+almirantado|m|1Admiralität
 almirante|m|1Admiral
 almofada|f|0Kissen
-almofada||1Kopfkissen
+almofada|f|1Kopfkissen
 almoço|m|0Mittagessen
 Alpes||1Alpen
 Alsácia||1Elsass
@@ -382,7 +382,7 @@ alças|f|1Hosenträger
 além||1vorbei,vorüber
 além de||2ausgenommen,außer,hinüber,jenseits,quer,über
 além disso||2außerdem,zudem,übrigens
-alínea||1Absatz
+alínea|f|1Absatz
 alívio|m|1Trost
 alô||2hallo
 ama-seca|f|1Kindermädchen,Wärterin
@@ -403,7 +403,7 @@ amaro||1bitter
 amarrar||1binden,verbinden
 amarrotar||1zerknittern,zerknüllen
 amassar||1zerknittern,zerknüllen
-amazona||1Amazone
+amazona|f|1Amazone
 ambicioso||1ehrgeizig
 ambiente|m|0Umwelt
 ambiente|m|1Milieu,Umgebung
@@ -416,15 +416,15 @@ amedrontar||1abschrecken,einschüchtern,verscheuchen,ängstigen
 ameixa|f|0Pflaume
 ameno||1angenehm,behaglich,genehm,herrlich,mild,süß
 americano|m|1Amerikaner,amerikanisch
-amianto||1Asbest
-amieiro||1Erle
+amianto|m|1Asbest
+amieiro|m|1Erle
 amiga|f|1Freundin
 amimar||1hätscheln,verhätscheln,verziehen,verzärteln
 amizade|f|1Freundschaft
 amiúde||1häufig,oft
 amo|m|1Wirt;2Herr
 amontoar||1aufstapeln,häufen
-amoníaco||1Ammoniak
+amoníaco|m|1Ammoniak
 amor sexual|m|2Amor
 amor-perfeito|m|1Stiefmütterchen
 amorfo||1amorph
@@ -437,7 +437,7 @@ amparar||1stemmen,unterhalten,unterstützen
 amplidão||1Ausdehnung,Bereich,Dimension,Fassung,Gehalt,Umfang
 amplitude|f|1Ausdehnung,Bereich,Dimension,Fassung,Gehalt,Umfang
 amplo||1ausgedehnt,breit,geräumig,weit
-ampola||1Birne
+ampola|f|1Birne
 amputar||1abnehmen,abschneiden,amputieren
 amuleto|m|1Amulett
 amálgama|f|1Amalgam
@@ -449,12 +449,12 @@ américa do sul||2Südamerika
 amêndoa|f|1Mandel
 amórfico||1amorph
 anacoreta||1Anachoret,Asket
-anacronismo||1Anachronismus
+anacronismo|m|1Anachronismus
 anagrama||2Anagramm
 analfabeto|m|1Analphabet
 analisar||1analysieren,auflösen,zergliedern
 analogia|f|1Analogie
-analítica||1Analytik
+analítica|f|1Analytik
 ananás|m|0Ananas
 anarquia|f|1Anarchie
 anarquismo|m|1Anarchismus
@@ -476,19 +476,19 @@ Andorra||1Andorra
 anedota|f|1Anekdote
 anel|m|0Ring
 anelar||1ersehnen,lechzen nach
-anemia||1Blutarmut
+anemia|f|1Blutarmut
 anexado||1zuzüglich
 anexar||1annektieren,einverleiben
 anfiteatro|m|1Amphitheater
 anfíbio|m|1Amphibie
 angariar||1anwerben,werben
-angina||1Angina
+angina|f|1Angina
 anglicano|m|1anglikanisch
 Angola||1Angola
 Angorá||1Ankara
 anguloso||1uneben
 angustiar||1bekümmern,betrüben
-anilina||1Anilin
+anilina|f|1Anilin
 animado||1aufgeweckt,flink,frisch,gewandt,hurtig,munter,wach
 animal|m|1Tier,Vieh
 animal bovino|m|2Rind
@@ -504,7 +504,7 @@ anoitecer||1Zwielicht
 anomalia|f|1Anomalie,Unregelmäßigkeit
 anseio|m|1Lust,Wunsch
 ansioso||1besorgt,unruhig
-antebraço||1Unterarm
+antebraço|m|1Unterarm
 antecedente|m|1vorig
 antecipar||1antizipieren
 antena|f|1Fühler
@@ -517,9 +517,9 @@ antes que||2bevor,ehe
 antigo||1altertümlich,antik
 antiguidade|f|1Altertum
 Antilhas||1Antillen
-antinomia||1Gesetzwidrigkeit
+antinomia|f|1Gesetzwidrigkeit
 antipatia|f|1Abneigung,Antipathie;2Widerwillen
-antiquário||1Antiquar
+antiquário|m|1Antiquar
 antisséptico||1antiseptisch
 antologia|f|1Anthologie
 antropologia|f|1Anthropologie
@@ -532,7 +532,7 @@ anular||1annullieren,für null und nichtig erklären,kassieren
 anunciar||1ankündigen,anmelden,anzeigen,avisieren,melden,verkünden
 anunciar por sinal||2signalisieren
 anzol||1Angelhaken
-anátema||1Bann,Fluch
+anátema|m|1Bann,Fluch
 anão|m|1Zwerg
 anúncio|m|1Ankündigung,Annonce,Benachrichtigung,Inserat
 ao||1um
@@ -549,7 +549,7 @@ apagar||1auslöschen,dämpfen
 apagar-se||1auslöschen,erlöschen,verlöschen
 apalpar||1antasten,befühlen,betasten,fühlen,tappen,tasten
 apanhar||1erbeuten,ergreifen,ertappen,erwischen,fangen,fassen,schaufeln
-apanágio||1Leibrente
+apanágio|m|1Leibrente
 aparador|m|1Büfett
 aparecer||1erscheinen
 aparelhar||1ausrüsten,bereiten,vorbereiten,zurichten
@@ -590,7 +590,7 @@ aplicação|f|1Fleiß
 apodrecer||1faulen,verfaulen,vermodern,verwesen
 apoiar||1anlegen,anlehnen,lehnen,stemmen,stützen,unterstützen
 apologia|f|1Verteidigungsrede
-apontamento||2Aufzeichnung,Note,Notiz
+apontamento|m|2Aufzeichnung,Note,Notiz
 apontar||1absehen,bezwecken,hinweisen,trachten nach,zielen,angeben,anweisen,weisen,zeigen
 apor||1anlegen,beifügen,antun,anziehen
 aposentado||1Emeritus
@@ -621,7 +621,7 @@ aprovação|f|1Approbation,Beifall
 aproveitar||1profitieren
 aproximadamente||1annähernd,etwa,ungefähr
 aproximar-se||1bevorstehen
-aprumo||1Sicherheit
+aprumo|m|1Sicherheit
 apto||1begabt,fähig,imstande,tauglich,tüchtig
 apurar||1raffinieren,verfeinern
 apólice||1Aktie,Anteilschein,Versicherungsschein
@@ -637,42 +637,42 @@ aquietar||1erleichtern
 Aquiles||1Achilles
 aquilo||1das,dies,jenes
 aquisição|f|1Errungenschaft,Erwerb
-aquário||1Aquarium
-aquático||1Badegast
+aquário|m|1Aquarium
+aquático|m|1Badegast
 ar|m|1Luft
 ar condicionado|m|0Klimaanlage
-arabesco||1Arabeske
+arabesco|m|1Arabeske
 arado||1Pflug
 arame||1Draht
 aranha|f|0Spinne
 arar||1pflügen
-arauto||1Herold
+arauto|m|1Herold
 arbitragem|f|1Schiedsgericht,Schiedsspruch
 arbitrariedade|f|1Willkür
 arbitrário||1beliebig,eigenmächtig,willkürlich
 arbusto|m|1Busch,Gebüsch,Gesträuch,Staude,Strauch
-arbítrio||1Schiedsgericht,Schiedsspruch,Willkür
-arca||1Arche,Kasten,Kiste,Truhe
-arcada||1Arkade,Gewölbe
+arbítrio|m|1Schiedsgericht,Schiedsspruch,Willkür
+arca|f|1Arche,Kasten,Kiste,Truhe
+arcada|f|1Arkade,Gewölbe
 arcebispo|m|1Erzbischof
 arco|m|1Gewölbe
 arco-íris|m|0Regenbogen
 ardente||1heiß
 arder||1brennen,glühen
 ardiloso||1abgefeimt,arglistig,gerieben,gewiegt,listig,schlau
-ardor||1Glut,Inbrunst,Leidenschaft,Passion,Brunst,Lust
+ardor|m|1Glut,Inbrunst,Leidenschaft,Passion,Brunst,Lust
 are||2Ar
 areia|f|0Sand
 areia grossa|f|2Schutt
 arejar||1lüften,ventilieren
-arena||1Arena,Kampfplatz
+arena|f|1Arena,Kampfplatz
 arenque||1Hering
 argamassa|f|1Mörtel
 Argentina|f|1Argentinien
 argentino|m|1argentinisch
 argila|f|1Lehm,Ton,Tonerde
 argiloso||1irden
-argola||1Ring
+argola|f|1Ring
 arguir||1anklagen,beschuldigen
 argumentar||1argumentieren,beweisen
 argumentação|f|1Argument,Beweis
@@ -681,14 +681,14 @@ Argélia||1Algerien
 ariano||1Arier,arisch
 arisco||1brummig
 aristocrata|m|1Aristokrat,Edelmann
-aritmética||1Arithmetik
+aritmética|f|1Arithmetik
 arlequim||1Hanswurst,Harlekin
 arma|f|1Waffe
 armadura|f|1Armatur,Rüstung
 armar||1ausspannen,bewaffnen,drapieren,mit Tuch bekleiden,rüsten,schmücken,straffen,waffnen,anspannen,aufziehen,spannen
 armazém|m|1Geschäft,Kaufladen,Lagerhaus,Magazin,Warenhaus
-armação||1Armatur
-arminho||1Hermelin
+armação|f|1Armatur
+arminho|m|1Hermelin
 armário|m|1Schrank
 aroma|m|1Aroma,Duft
 arquiduque|m|1Großherzog
@@ -707,7 +707,7 @@ arrastar||1nachschleppen,schleppen
 arrebentar||1bersten,platzen,zerplatzen,zerspringen
 arredondar||1vervollständigen
 arregaçar||1stülpen
-arrematação||1Auktion,Versteigerung
+arrematação|f|1Auktion,Versteigerung
 arremessar||1schleudern,werfen
 arrendar||1pachten,verpachten
 arrepender-se||1bereuen
@@ -724,7 +724,7 @@ arrotar||1aufstoßen,rülpsen
 arroz|m|0Reis
 arruinar||1beschädigen,verderben,verletzen
 arruinar-se||1verfallen
-arrumadeira||1Zimmermädchen,Zofe
+arrumadeira|f|1Zimmermädchen,Zofe
 arrumar||1arrangieren,einrichten,ordnen,veranstalten;2anordnen
 arsenal|m|1Arsenal
 arte|f|1Beruf,Gewerbe,Handwerk
@@ -733,7 +733,7 @@ articulação|f|1Fuge,Gelenk
 artifício|m|1Ausflucht
 artigo|m|1Artikel,Gegenstand,Objekt,Ding
 artilharia|f|1Artillerie
-artimanha||1Ausflucht
+artimanha|f|1Ausflucht
 artista|m|0Künstler
 artista|m|1Artist,Schauspieler
 artrite||1Gicht
@@ -767,13 +767,13 @@ assar||1backen,rösten,braten
 assaz||1genug,genügend,hinlänglich,ziemlich
 assediar||1belagern
 assegurar||1behaupten,bestätigen,vergewissern,versichern
-asseio||1Reinheit,Reinlichkeit,Sauberkeit
+asseio|m|1Reinheit,Reinlichkeit,Sauberkeit
 assentar-se||1sich setzen
 assentir||1billigen,genehmigen,gutheißen
 assento|m|1Stuhl
 assessor|m|1Assessor
 asseverar||1behaupten
-assiduidade||1Fleiß
+assiduidade|f|1Fleiß
 assim||2ebenso,so
 assimilar||1assimilieren,ähnlich machen
 assinalar||1angeben,anweisen,bemerken,hinweisen,weisen,zeigen
@@ -782,7 +782,7 @@ assinatura|f|0Unterschrift
 assinatura|f|1Abonnement
 assistente|m|1Assistent
 assistir||1assistieren,beistehen,helfen
-assoalho||1Boden,Diele,Fußboden
+assoalho|m|1Boden,Diele,Fußboden
 assobiar||1pfeifen,surren,zischen
 associado|m|1Gefährte,Genosse
 associação|f|1Assoziation,Verbindung,Vereinigung
@@ -795,7 +795,7 @@ astrologia|m|1Astrologie,Sterndeutung
 astronomia|f|1Astronomie,Himmelskunde
 astuto||1abgefeimt,arglistig,gerieben,gewiegt,listig,schlau,spitzfindig
 astúcia|f|1List,Tücke
-atacador||1Schuhband
+atacador|m|1Schuhband
 atacar||1anfallen,angreifen,ausfallen,befallen,überfallen
 atacar metais||2beißen
 atadura|f|1Bandage
@@ -861,7 +861,7 @@ augúrio|m|1Vorbedeutung
 aula|f|1Lektion,Unterrichtsstunde,Vortrag
 aumentar||1anwachsen,gedeihen,vermehren,wachsen
 aumentar a velocidade de||2beeilen,befördern,beschleunigen,fördern
-auréola||1Aureole,Heiligenschein
+auréola|f|1Aureole,Heiligenschein
 auscultadores|m|0Kopfhörer
 ausentar-se||1abreisen,fortgehen
 ausente||1abwesend
@@ -883,7 +883,7 @@ autoridade|f|1Autorität,Gewalt
 autorizado||1kompetent,zuständig
 autorizar||1berechtigen,bevollmächtigen,ermächtigen
 autêntico||1authentisch,echt,glaubhaft
-autógrafo||1Autograph
+autógrafo|m|1Autograph
 auxiliar||1beispringen,beistehen,helfen
 auxílio|m|1Beihilfe
 avalanche|f|1Lawine
@@ -913,7 +913,7 @@ avultar||1anwachsen,gedeihen,wachsen
 avó|f|1Großmutter
 avós|f|1Großeltern
 avô|m|1Großvater
-axila||1Achselhöhle
+axila|f|1Achselhöhle
 axioma|m|1Axiom,Grundsatz
 azar|m|1Zufall
 azedo||0sauer
@@ -921,40 +921,40 @@ azedo||1herb
 azeite|m|0Olivenöl
 azeitona|f|1Olive
 Azerbaijão||1Aserbaidschan
-azevinho||1Stechpalme
+azevinho|m|1Stechpalme
 azul||1blau
 azulado||1bläulich
-açaimo||1Maulkorb
+açaimo|m|1Maulkorb
 açambarcar||1wucherisch aufkaufen
-açor||1Habicht
-açougueiro||1Fleischer
+açor|m|1Habicht
+açougueiro|m|1Fleischer
 ação|f|1Prozess
 açúcar|m|0Zucker
-babuíno||1Pavian
+babuíno|m|1Pavian
 bacalhau|m|0Kabeljau
 bacalhau|m|1Dorsch
 bacanal||1Orgie
 bacia|f|1Bassin,Becken
-bacilo||1Bazillus
+bacilo|m|1Bazillus
 bactéria|f|1Bakterie
-baga||1Beere
+baga|f|1Beere
 bagagem|f|0Gepäck
 bagagem|f|1Verpackung
-bagatela||1Bagatelle,Kleinigkeit
+bagatela|f|1Bagatelle,Kleinigkeit
 bailar||1tanzen
 baile|m|1Ball
-bainha||1Besteck,Etui,Gehäuse
+bainha|f|1Besteck,Etui,Gehäuse
 baioneta|f|1Bajonett
 bairro|m|1Quartier,Stadtviertel
 baixo||0niedrig,klein,leise
 baixo|m|1Bass,flach
 balada|f|1Ballade
-balança||1Waage
+balança|f|1Waage
 balançar||1schaukeln;2balancieren
 balanço|m|1Bilanz,Schlussrechnung
 balbuciar||1stammeln,stottern
 balbúrdia||1Aufruhr,Getümmel,Krawall,Tumult
-balcão||1Balkon
+balcão|m|1Balkon
 Balcãs||1Balkan
 balde|m|0Eimer
 baleia|f|0Wal
@@ -962,7 +962,7 @@ baleia|f|1Walfisch
 balizar||1abmessen,messen
 baluarte||1Bastion,Bollwerk,Wall
 balão|m|0Luftballon,Ballon
-balística||1Ballistik
+balística|f|1Ballistik
 bambu||1Bambus
 banal||1abgedroschen,banal,fade
 banana|f|0Banane
@@ -970,7 +970,7 @@ banco|m|1Bank,Gestell,Staffelei,Staffel
 banda|f|1Flanke,Seite
 bandeira|f|1Banner,Fahne,Partei,Standarte,Fraktion
 bandeirante|m|1Bahnbrecher,Pionier
-bandido||1Bandit,Freibeuter,Räuber,Wegelagerer
+bandido|m|1Bandit,Freibeuter,Räuber,Wegelagerer
 bando|m|1Bande,Horde,Tross
 bandoleiro|m|1Bandit,Räuber
 banhar||1baden
@@ -989,22 +989,22 @@ barca|f|1Fähre
 barco|m|0Boot
 barco|m|1Barke
 barco salva-vidas|m|2Rettungsboot
-bardo||1Barde,Sänger
-barraca||1Baracke,Bude,Hütte,Scheune
+bardo|m|1Barde,Sänger
+barraca|f|1Baracke,Bude,Hütte,Scheune
 barragem|f|1Gehege,Hürde,Schranke
 barrar||1hindern,sperren,versperren
 barreira|f|1Barriere,Schranke,Zaun
 barrete||1Mütze
-barrica||1Fass,Tonne
-barricada||1Barrikade
-barriga||1Bauch,Unterleib,Wade
+barrica|f|1Fass,Tonne
+barricada|f|1Barrikade
+barriga|f|1Bauch,Unterleib,Wade
 barril|m|1Fass,Tonne
-barro||1Lehm,Ton,Tonerde
+barro|m|1Lehm,Ton,Tonerde
 barrote||1Balken
-barulhada||1Geräusch
+barulhada|f|1Geräusch
 barão|m|1Baron,Freiherr
 barítono|m|1Bariton
-basalto||1Basalt
+basalto|m|1Basalt
 base|f|1Fundament,Grundlage
 bastante||1genug,genügend,hinlänglich,ziemlich,zulänglich
 bastar||1ausreichen,genügen,hinreichen,zureichen
@@ -1015,12 +1015,12 @@ basto||1dicht,gedrängt,geschlossen
 bastão|m|1Stab,Stock
 basílica|f|1Basilika
 batalha|f|1Kampf,Schlacht
-batalhador||1Kämpfer
+batalhador|m|1Kämpfer
 batalhar||1kämpfen
 batalhão|m|1Bataillon
 batata|f|0Kartoffel
 batatas fritas|f|0Pommes,Pommes frites
-batedor||1Dreschflegel,Flegel
+batedor|m|1Dreschflegel,Flegel
 batel||1Boot
 bater||1dreschen,gellen,hauen,klatschen,klingen,klopfen,läuten,plätschern,quirlen,schlagen,schwingen,tönen,schlingen
 bater palmas||2Beifall spenden,applaudieren
@@ -1030,19 +1030,19 @@ bater-se em duelo||2sich duellieren
 bateria|f|0Akku,Batterie
 batista||1Batist
 batizar||1taufen
-baunilha||1Vanille
+baunilha|f|1Vanille
 Baviera||1Bayern
 bazar||1Basar,Markt,Warenhaus
-baço||1Spleen
+baço|m|1Spleen
 baía|f|1Bai
-baú||1Kasten,Kiste,Koffer,Truhe
-bebedeira||1Betrunkenheit
+baú|m|1Kasten,Kiste,Koffer,Truhe
+bebedeira|f|1Betrunkenheit
 beber||1saufen,trinken,zechen
 bebi da alcoólica||2Spirituosen
 bebida|f|1Getränk
 bebida alcoólica|f|2Spirituosen
 bebé|m|0Baby
-beco||1Gasse
+beco|m|1Gasse
 beijar||0küssen
 beijar ruidosamente||2schmatzen
 beijo|m|0Kuss
@@ -1057,7 +1057,7 @@ bem|m|1doch,nun,nun wohl;2ja
 bem como||2zuzüglich
 bem disposto|m|2aufgeweckt,flink,frisch,gewandt,hurtig,munter,wach
 bendizer||1segnen
-beneditino||1Benediktiner
+beneditino|m|1Benediktiner
 benefício|m|1Benefiz
 Benelux||1Benelux
 bengala|f|1Stab,Stock
@@ -1065,7 +1065,7 @@ benigno||1gefahrlos,geheuer,harmlos
 bens de raiz|m|1Bauernhof,Besitzung,Landgut
 benzeno|m|1Benzol
 benzer||1segnen
-benzina||1Benzin
+benzina|f|1Benzin
 Berlim||1Berlin
 Berna||1Bern
 berrar||1heulen,schreien,zetern
@@ -1074,37 +1074,37 @@ besta|f|1Armbrust,Esel,Tier
 bestificar||1bestürzt machen,in Bestürzung versetzen,konsternieren
 beterraba|f|1Beete
 betume||1Bitumen
-bezerro||1Kalb
+bezerro|m|1Kalb
 bibliografia|f|1Bibliographie
 biblioteca|f|0Bibliothek
 bibliotecário|m|1Bibliothekar
-bica||1Hahn,Kran
-bichano||1Kätzchen
+bica|f|1Hahn,Kran
+bichano|m|1Kätzchen
 bicho|m|1Tier
 bicicleta|f|0Fahrrad
 bicicleta|f|1Rad
 bico|m|1Schnabel
 bico de gás|m|1Brenner
-bigamia||1Bigamie
+bigamia|f|1Bigamie
 bigodes||1Schnurrbart
-bilha||1Kanne,Krug
+bilha|f|1Kanne,Krug
 bilhar||1Billard
 bilhete|m|0Fahrkarte,Ticket
 bilhete|m|1Billett,Coupon,Karte
 bilhete de identidade|m|0Personalausweis
 bilhete postal|m|2Postkarte
 bilheteira|f|0Ticketschalter
-bilheteira||1Schalter,Schiebefenster
+bilheteira|f|1Schalter,Schiebefenster
 bilhão|m|1Billion
 biltre||1Bandit,Kanaille,Schurke
-binóculo||1Fernglas
+binóculo|m|1Fernglas
 biografia|f|1Biographie,Lebensbeschreibung
 biologia|f|1Biologie
 birrento||1eigensinnig,halsstarrig,hartnäckig,starrköpfig,trotzig
 bis|m|1noch einmal
 bisavô||1Urahn,Urgroßvater
 Biscaia||1Biskaya
-biscoito||1Biskuit,Zwieback
+biscoito|m|1Biskuit,Zwieback
 bisneto|m|1Großenkel,Urenkel
 bispo|m|1Bischof
 bivaque||1Biwak,Feldlager
@@ -1113,28 +1113,28 @@ blasfemar||1lästern
 bloco|m|1Klotz
 bloquear||1blockieren
 bloqueio|m|1Blockade
-blusa||1Bluse
-boa||1Boa
+blusa|f|1Bluse
+boa|f|1Boa
 boa aceitação||2Absatz
 boa noite||2guten Abend
-bobo||1Narr
+bobo|m|1Narr
 boca|f|1Loch,Mund,Rachen,Öffnung,Schlund;2Mündung,Maul
-bocado||1Fleck,Stück
+bocado|m|1Fleck,Stück
 bocal||1Loch,Öffnung
 bocejar||1gähnen
 bochecha|f|1Wange
 bochechar||1gurgeln,spülen
 boi||1Ochs,Rind
 boiar||1schwimmen
-boicotagem||1Boykott;2Aussperrung
+boicotagem|f|1Boykott;2Aussperrung
 boicotar||1boykottieren,sperren
 boicote|m|1Boykott;2Aussperrung
 boicotear||1boykottieren,sperren
-boina||1Mütze
+boina|f|1Mütze
 bola|f|0Ball
 bola|f|1Globus,Kloß,Klumpen
 bolacha|f|0Keks
-bolbo||1Zwiebel
+bolbo|m|1Zwiebel
 boletim|m|1Bericht,Bulletin
 bolo|m|0Kuchen
 bolorento||1moderig
@@ -1160,8 +1160,8 @@ boneca|f|1Puppe
 boneco|m|1Puppe
 bonito||1hübsch,schön
 boné||1Mütze
-boqueirão||1Abgrund
-boquilha||1Zigarrenspitze
+boqueirão|m|1Abgrund
+boquilha|f|1Zigarrenspitze
 borboleta|f|0Schmetterling
 borboleta|f|1Falter
 borboletear||1flirten,tändeln
@@ -1181,11 +1181,11 @@ borrar||1pfuschen
 borrifar||1besprengen
 bota|f|0Stiefel
 bote||1Boot
-botica||1Apotheke
-boticário||1Apotheker
-boto||1Delphin,Tümmler
+botica|f|1Apotheke
+boticário|m|1Apotheker
+boto|m|1Delphin,Tümmler
 Botsuana||1Botswana
-botânica||1Botanik,Pflanzenkunde
+botânica|f|1Botanik,Pflanzenkunde
 botão|m|1Knospe,Sprössling;2Knopf
 boxeador|m|1Boxer
 Brabante||1Brabant
@@ -1196,17 +1196,17 @@ branco|m|1Europäer,weiß
 brando||1delikat,fein,gelinde,geläufig,leicht,mild,mäßig,mühelos,nicht schwierig,weich,zart
 branquear||1bleichen,weißen
 brasa incêndio||2Glut,Inbrunst
-braseiro||1Herd
+braseiro|m|1Herd
 Brasil||1Brasilien
 brasileiro|m|1Brasilianer
-brasão||1Wappen
+brasão|f|1Wappen
 bravio||1wild
 bravo||1brav,tapfer,tüchtig,wacker
 brecha|f|1Bresche,Lücke
 brejo|m|1Sumpf
 breve||1baldig,kurz
 brevemente||1alsbald,bald,baldig
-breviário||1Brevier
+breviário|m|1Brevier
 brigada|f|1Brigade
 brigar||1kämpfen
 brilhante|m|1blank
@@ -1223,11 +1223,11 @@ brioso||1hochherzig
 brita||1Schutt
 britar||1zermalmen,zerschmettern,zerstampfen,zerstoßen
 britânico|m|1Brite,britisch
-broca||1Bohrer,Holzwurm
+broca|f|1Bohrer,Holzwurm
 brocar||1bohren
 brochar||1broschieren,heften
 broche||1Brosche
-brochura||1Broschüre
+brochura|f|1Broschüre
 bronco||1arg,roh;2rau
 bronquite||1Bronchitis
 bronze|m|1Bronze,Erz
@@ -1238,7 +1238,7 @@ bruma||1Nebel
 bruno||1braun
 brusco||1barsch,brummig,brüsk,grob,plötzlich
 brutal||1brutal,grausam
-bruto||1Vieh
+bruto|m|1Vieh
 bruxa|f|0Hexe
 Bruxelas||1Brüssel
 brâmane||1Brahmane
@@ -1247,10 +1247,10 @@ Bucareste||1Bukarest
 Buda||1Buddha
 Budapeste||1Budapest
 bufete||1Büfett
-bufo||1Eule
-bugiganga||1Bagatelle,Kleinigkeit
-bugio||1Pavian
-bulbo||1Zwiebel
+bufo|m|1Eule
+bugiganga|f|1Bagatelle,Kleinigkeit
+bugio|m|1Pavian
+bulbo|m|1Zwiebel
 buldogue||1Bulldogge
 bule||1Teebüchse
 bule de chá||1Teekanne
@@ -1263,11 +1263,11 @@ burlesco||1burlesk,drollig
 burro|m|0Esel
 buscar||1aufsuchen,ausforschen,ausschauen nach,erforschen,forschen,suchen,untersuchen
 busto|m|1Büste
-buxo||1Buchsbaum
+buxo|m|1Buchsbaum
 buzinar||1trompeten
-bálsamo||1Balsam
+bálsamo|m|1Balsam
 bárbaro|m|1Barbar
-bária||1Schranke
+bária|f|1Schranke
 básico||1gründlich,hauptsächlich,triftig
 bávaro|m|1Bayer,bayerisch,bayrisch
 Bélgica||1Belgien
@@ -1279,24 +1279,24 @@ bónus||1Coupon
 búlgaro|m|1bulgarisch
 bússola|f|1Kompass
 cabana||1baufälliges Haus,Hütte
-cabaça||1Kürbis
-cabeleireiro||1Barbier,Friseur,Frisör
+cabaça|f|1Kürbis
+cabeleireiro|m|1Barbier,Friseur,Frisör
 cabelo|m|1Haar
 caber a||2angehören,gehören,zugehören
 cabeça|f|1Kopf
-cabina||1Zelle
+cabina|f|1Zelle
 cabo|m|0Kabel
 cabo|m|1Gefäß,Knauf,Stiel,Unteroffizier,Heft
-cabra||1Ziege
-cabrito||1Zicklein
+cabra|f|1Ziege
+cabrito|m|1Zicklein
 cacete||1Stab,Stock
-cachaça||1Branntwein,Schnaps
+cachaça|f|1Branntwein,Schnaps
 cachecol|m|0Schal
-cachoeira||1Wasserfall
+cachoeira|f|1Wasserfall
 cachorro|m|0Welpe
 cada coisa||2alles
 cada espécie de||2allerhand,jeglicher
-cadafalso||1Schafott
+cadafalso|m|1Schafott
 cadastro|m|1Kataster
 cadeia|f|1Gefängnis,Verlies
 cadeira|f|1Stuhl
@@ -1316,8 +1316,8 @@ cair saindo||2ausfallen,einstürzen
 cais|m|1Bahnsteig,Freitreppe,Kai
 caixa|m|1Kasse,Kasten,Kiste,Schachtel,Truhe,Behälter,Besteck,Büchse,Krug
 caixa postal|m|2Briefkasten
-caixeiro||1Büroangestellte
-caixilho||1Einfassung,Rahmen
+caixeiro|m|1Büroangestellte
+caixilho|m|1Einfassung,Rahmen
 caixão||1Sarg
 cal||1Kalk
 calado|m|1schweigend,sprachlos,stumm,verschwiegen
@@ -1328,16 +1328,16 @@ calculadora|f|0Taschenrechner
 calcular||1berechnen,erachten,kalkulieren,rechnen
 calda|f|1Sirup
 caldear||1verwelken,welken
-caldo||1Bouillon,Fleischbrühe
+caldo|m|1Bouillon,Fleischbrühe
 calendário|m|1Kalender
-calha||1Furche
+calha|f|1Furche
 calma|f|1Phlegma
 calmo||1fromm,gelassen,ruhig,sanft,still,ungetrübt,heiter,gemütlich
 calmoso||1warm
 calo|m|1Hühnerauge,Schwiele
 caluniar||1anschwärzen,fälschlich beschuldigen,verleumden
-calão||1Jargon
-calçada||1Bürgersteig,Gehweg,Trottoir
+calão|m|1Jargon
+calçada|f|1Bürgersteig,Gehweg,Trottoir
 calçar||1pflastern
 calças|f|0Hose
 calças|f|1Unterhose
@@ -1351,7 +1351,7 @@ camareira|f|1Zimmermädchen,Zofe
 camarote||1Kabine,Kajüte,Koje
 camarão|m|0Garnele
 cambial||1Devise,Wahlspruch
-camelo||1Kamel
+camelo|m|1Kamel
 caminhar||1fahren,gehen,marschieren,schreiten,treten,laufen
 caminho|m|1Chaussee,Fußweg,Pfad,Steg
 caminho de ferro|m|1Eisenbahn
@@ -1360,12 +1360,12 @@ camisa|f|0Hemd
 camiseta|f|1Unterhemd
 camisola|f|0Pullover
 camião|m|0Lastwagen
-campainha||1Glocke
+campainha|f|1Glocke
 campanha|f|1Gefilde,Land
 campina|f|2Feld
 campo|m|1Gefilde,Land;2Feld
 camponês|m|1Bauer
-camurça||1Waschleder;2Gämse
+camurça|f|1Waschleder;2Gämse
 cana|f|1Angelrute,Rohr,Schilf
 cana-brava|f|1Bambus
 canadense|m|1Kanadier,kanadisch
@@ -1374,28 +1374,28 @@ canal|m|1Kanal
 canalha||1Bandit,Kanaille,Schurke
 canapé||1Kanapee,Sofa,Couch
 cancela||1Gitter
-candeia||1Lampe
+candeia|f|1Lampe
 candidato|m|1Bewerber,Kandidat
 canela|f|1Zimt
 caneta||1Federhalter
 caneta tinteiro||2Füller
-cangaceiro||1Bandit,Räuber
+cangaceiro|m|1Bandit,Räuber
 canguru|m|2Känguru
 canhão|m|1Kanon,Kanone
 canibal||1Kannibale,Menschenfresser
 canino||1hündisch
 caniço|m|1Rohr,Schilf
-cano||1Rohr,Schlauch
+cano|m|1Rohr,Schlauch
 cano da chaminé||1Schornstein
-canoa||1Boot
+canoa|f|1Boot
 cansado||0müde
 cansado||1matt
 cansar-se||1ermatten,ermüden
-cantador||1Kantor,Sänger
+cantador|m|1Kantor,Sänger
 cantar||0singen
-cantiga||1Gesang,Lied
+cantiga|f|1Gesang,Lied
 canto|m|1Gesang,Lied
-canudo||1Rohr,Schlauch
+canudo|m|1Rohr,Schlauch
 canção|f|0Lied
 canção|f|1Gesang
 caos|m|1Chaos
@@ -1409,8 +1409,8 @@ capitão|m|1Hauptmann,Kapitän
 capitão de navio|m|1Kapitän
 Capitólio||1Kapitol
 capote||1Haube
-capricho||1Eigensinn,Laune
-caprichoso||1Eigensinn,Laune
+capricho|m|1Eigensinn,Laune
+caprichoso|m|1Eigensinn,Laune
 capturar||1arretieren,ertappen,erwischen,fangen,fassen,festnehmen,verhaften,erbeuten,ergreifen
 capuz|m|1Kapuze
 capítulo|m|1Kapitel
@@ -1419,7 +1419,7 @@ caracol|m|0Schnecke
 caracterizar||1charakterisieren,kennzeichnen
 caranguejo|m|1Krebs
 caravana|f|1Karawane
-cardápio||1Menü,Speisekarte
+cardápio|m|1Menü,Speisekarte
 careta|f|1Fratze,Grimasse
 carga|f|1Arbeit,Aufgabe,Belastung,Ladung,Pensum,Fuhre
 cargo|m|1Amt,Anstellung
@@ -1433,17 +1433,17 @@ carne de caça|f|1Wildbret
 carne de porco|f|0Schweinefleisch
 carne de vaca|f|0Rindfleisch
 carne de vitelo|f|1Kalbfleisch
-carneiro||1Hammel,Schaf
-carniceiro||1Fleischer
-carnificina||1Gemetzel
+carneiro|m|1Hammel,Schaf
+carniceiro|m|1Fleischer
+carnificina|f|1Gemetzel
 caro||0teuer
 caro||1wert
-caroço||1Kern
+caroço|m|1Kern
 carpinteiro|m|1Zimmermann
 carpir||1jammern,seufzen,stöhnen,wehklagen,wimmern,ächzen
-carrasco||1Henker
+carrasco|m|1Henker
 carregador|m|0Ladegerät
-carregador||1Dienstmann,Gepäckträger
+carregador|m|1Dienstmann,Gepäckträger
 carregamento|m|1Belastung,Fuhre,Ladung
 carregar||1aufladen,beladen,belasten,laden,tragen,beauftragen
 carreira|f|1Karriere,Laufbahn
@@ -1462,11 +1462,11 @@ carteira|f|0Geldbeutel,Brieftasche
 carteira|f|1Börse,Pult
 carteiro|m|1Briefträger
 cartilha de abc||1Fibel
-cartucho||1Patrone
+cartucho|m|1Patrone
 cartão|m|1Karte,Karton
 cartão de crédito|m|0Kreditkarte
 cartão postal|m|2Postkarte
-caruncho||1Holzwurm
+caruncho|m|1Holzwurm
 carvão|m|1Kohle
 carácter|m|1Charakter,Gemüt
 carência|f|1Fehler,Manko
@@ -1476,27 +1476,27 @@ casa de moinho|f|1Mühle
 casa de oração|f|1Kirche
 casa de prostituição|f|1Bordell
 casa editora|f|2Verlag
-casaca||1Frack,Rock
+casaca|f|1Frack,Rock
 casaco|m|0Jacke,Mantel
-casacão||1Mantel,Überzieher
+casacão|m|1Mantel,Überzieher
 casada||2verheiratet
 casado||0verheiratet
 casamento|m|0Hochzeit,Ehe
 casar||1heiraten
 casar-se||1sich verehelichen,sich verheiraten
 casca|f|1Borke,Hülse,Rinde
-cascalho||1Schutt
+cascalho|m|1Schutt
 cascata||1Wasserfall
-casco||1Fass,Huf,Tonne
+casco|m|1Fass,Huf,Tonne
 casebre||1baufälliges Haus
-caserna||1Kaserne
-casinha||1Häuschen,Hütte
-casinhola||1Häuschen,Hütte
-casino||1Gesellschaftshaus,Kasino
+caserna|f|1Kaserne
+casinha|f|1Häuschen,Hütte
+casinhola|f|1Häuschen,Hütte
+casino|m|1Gesellschaftshaus,Kasino
 caso|m|1Angelegenheit,Ding,Fall,Sache,Werk;2Kasus
 cassete||1Kassette
 casta||1Rasse
-castanha||1Kastanie
+castanha|f|1Kastanie
 castanheiro|m|1Kastanienbaum
 castanho||1braun
 castelo|m|0Burg,Schloss
@@ -1524,7 +1524,7 @@ cauda|f|1Lunte,Reihenfolge,Schwanz,Schweif,Tour,Rute,Fahne
 caudal||1Strom
 caule|m|2Stängel
 causa|f|1Angelegenheit,Anlass,Beweggrund,Ding,Motiv,Sache,Ursache,Veranlassung,Werk,Grund
-causador||1Faktor
+causador|m|1Faktor
 causar||1antun,bewirken,veranlassen,verursachen,zufügen,hervorrufen
 causar dor||2Schmerz verursachen,schmerzen,wehe tun
 causar impressão||2Eindruck machen
@@ -1533,7 +1533,7 @@ causar vergonha||1blamieren;2beschämen
 caução|f|1Garantie,Gewähr
 cava||1Höhlung,Vertiefung,Grube
 cava de ira||1Spaten
-cavala||1Makrele
+cavala|f|1Makrele
 cavalaria|f|1Kavallerie
 cavaleiro|m|2Ritter
 cavalete||1Bank,Gestell,Staffel,Staffelei
@@ -1542,15 +1542,15 @@ cavalheiro|m|1artig,galant,höflich
 cavalo|m|0Pferd
 cavalo|m|1Gaul;2Ritter
 cavar||1graben,wühlen
-caveira||1Schädel
+caveira|f|1Schädel
 caverna|f|1Grotte,Grube,Höhle
 cavidade|f|1Grube,Höhlung,Vertiefung
-cavilha||1Bolzen
+cavilha|f|1Bolzen
 caça|f|1Jagd,Weidwerk,Wildbret
 caçada||1Jagd,Weidwerk
 caçador|m|1Jäger,Weidmann
 caçar||1jagen
-caçarola||1Bratpfanne,Pfanne
+caçarola|f|1Bratpfanne,Pfanne
 caçoada||1Jux,Scherz,Spaß
 caçoar||1foppen,scherzen,spotten,verspotten,äffen
 cebola|f|0Zwiebel
@@ -1565,25 +1565,25 @@ ceia|f|1Abendessen,Abendmahl
 ceifar||1abmähen,mähen,schneiden
 cela|f|1Zelle
 celebrar||1feiern
-celeiro||1Baracke,Bude,Hütte,Scheune
-celibatária||2Fräulein
-celibatário||2Junggeselle
+celeiro|m|1Baracke,Bude,Hütte,Scheune
+celibatária|f|2Fräulein
+celibatário|m|2Junggeselle
 celulose|f|1Zellstoff,Zellulose
 cem||1hundert
 cemitério|m|1Friedhof,Gottesacker,Kirchhof
 cena|f|1Bühne,Szene
 cenoura|f|0Karotte,Möhre
-censor||1Zensor
+censor|m|1Zensor
 censura|f|1Zensur
 censurar||1Vorwürfe machen,vorwerfen,zensieren,schelten
 centavo|m|1Cent
-centeio||1Roggen
+centeio|m|1Roggen
 centigrama||1Zentigramm
 central|f|1mittlere,mittlerer,mittleres,zentral
 centralizar||1zentralisieren
 centro|m|1Mitte,Mittelpunkt,Zentrum
 centímetro|m|1Zentimeter
-cepo||1Klotz,Scheit
+cepo|m|1Klotz,Scheit
 cerca||1annähernd,etwa,ungefähr
 cerca de||2um
 cercar||1belagern,umringen,umzingeln
@@ -1610,8 +1610,8 @@ cerâmica|f|1Keramik
 cessar||1aufhören
 cessão|f|1Zession
 cesta|f|1Korb
-cesto||1Korb
-cetáceo||1Walfisch
+cesto|m|1Korb
+cetáceo|m|1Walfisch
 cevada|f|1Gerste
 chacal||1Schakal
 chafariz||1Brunnen,Fontäne,Springbrunnen
@@ -1623,13 +1623,13 @@ champanha||1Champagner
 chance|f|1Chance
 chapinhar||1paddeln
 chapéu|m|0Hut
-charanga||1Fanfare,Tusch
-charlatanismo||1Humbug
+charanga|f|1Fanfare,Tusch
+charlatanismo|m|1Humbug
 charlatão||1Quacksalber
-charneca||1Heide
-charuto||1Zigarre
+charneca|f|1Heide
+charuto|m|1Zigarre
 chato||1eben,flach,glatt,platt
-chauvinismo||1Übereifer
+chauvinismo|m|1Übereifer
 chave|f|0Schlüssel
 chave|f|1Schraubenschlüssel
 chefe|m|0Chef
@@ -1649,12 +1649,12 @@ cheiro|m|1Geruch
 cheque|m|1Bankanweisung,Scheck
 chicote||1Gerte
 chicotear||1kasteien,peitschen
-chicória||1Zichorie
+chicória|f|1Zichorie
 Chile||1Chile
 China||1China
-china||1Chinese
-chinela||1Pantoffel
-chinelo||1Pantoffel
+china|f|1Chinese
+chinela|f|1Pantoffel
+chinelo|m|1Pantoffel
 chinês|m|1Chinese,chinesisch
 Chipre||1Zypern
 chiste||1Jux,Scherz,Spaß
@@ -1663,8 +1663,8 @@ chocar||1Anstoß erregen,brüten
 chocolate|m|0Schokolade
 choque|m|1Affekt,Anstoß,Bewegung,Gemütsbewegung,Krankheit,Rührung
 chorar||0weinen
-choupana||1Hütte
-choupo||1Pappel
+choupana|f|1Hütte
+choupo|m|1Pappel
 choupo tremedor||2Zitterpappel
 chover||1regnen
 choça|f|1baufälliges Haus,Hütte
@@ -1673,7 +1673,7 @@ chupar||1lutschen,saugen
 chusma||1Haufen
 chuva-de-pedra|f|1Hagel
 chá|m|0Tee
-chávena||1Tasse
+chávena|f|1Tasse
 chão|m|1eben,flach,glatt,Boden,Grund,Land,Terrain
 cicatriz||1Narbe
 cicatrizar-se||1vernarben
@@ -1685,12 +1685,12 @@ cidade|f|1Bürgerschaft,Stadt,Ort
 cidade livre|f|2Bürgerschaft
 cidadela|f|1Zitadelle
 cidadão|m|1Anhänger,Glied
-cidra||1Apfelwein
+cidra|f|1Apfelwein
 cifra|f|1Chiffre,Marke,Ziffer
 cigano|m|1Zigeuner
-cigarra||1Zikade
+cigarra|f|1Zikade
 cigarro|m|1Zigarette
-cilada||1Hinterhalt
+cilada|f|1Hinterhalt
 cilindro|m|1Zylinder
 cimento|m|1Zement
 cimo|m|1First,Gipfel,Wipfel
@@ -1699,13 +1699,13 @@ cinema|m|0Kino
 cinquenta||1fünfzig
 cinta||1Banderole,Gurt,Gürtel,Papierstreifen
 cinto|m|0Gürtel
-cintura||1Gurt,Gürtel,Taille
+cintura|f|1Gurt,Gürtel,Taille
 cinza|f|1Asche
-cinzeiro||1Aschenbecher
+cinzeiro|m|1Aschenbecher
 cinzel||1Stemmeisen
 cinzelar||1meißeln,ziselieren
 cinzento||1grau
-cinábrio||1Zinnober
+cinábrio|m|1Zinnober
 cioso||1eifersüchtig
 cipreste|m|1Zypresse
 circo|m|1Zirkus
@@ -1719,8 +1719,8 @@ circunstância|f|1Lage,Situation,Umstand,Fassung;2Bewandtnis
 cirurgia|f|1Chirurgie
 cirurgião|m|1Chirurg
 cisne|m|1Schwan
-cisterna||1Behälter,Zisterne,Brunnen
-citadino||1Bürger,Städter
+cisterna|f|1Behälter,Zisterne,Brunnen
+citadino|m|1Bürger,Städter
 citar||1anführen,erwähnen,nennen,zitieren
 citar novamente||2rezitieren,vortragen
 citação|f|1Zitat
@@ -1736,7 +1736,7 @@ classe|f|1Grad
 clicar||0klicken
 clima|m|1Klima
 cláusula|f|1Bedingung,Klausel,Vorbehalt
-clérigo||1Priester,Pastor,Pfarrer
+clérigo|m|1Priester,Pastor,Pfarrer
 coberta||1Bettdecke,Schiffsdeck
 cobertor|m|1Bettdecke
 cobertura|f|1Bedeckung,Deckel;2Umschlag
@@ -1747,7 +1747,7 @@ cobre|m|1Kupfer
 cobrir||1ankleiden,bedecken,belegen,beziehen,decken,drapieren,einhüllen,kleiden,mit Tuch bekleiden,schmücken,verhüllen,zudecken,überziehen,bekleiden,anziehen
 cobrir com véu||2verhüllen,verschleiern
 cochichar||1flüstern
-cocho||1Mulde
+cocho|m|1Mulde
 coelho|m|0Kaninchen
 cofre|m|1Kasse
 cogumelo|m|0Pilz
@@ -1762,13 +1762,13 @@ cola|f|0Kleber
 colar|m|0Halskette
 colar|m|1kleben,leimen
 colarinho|m|1Kragen
-colcha||1Bettdecke
+colcha|f|1Bettdecke
 colchete||1Brosche
 colchete macho||2Spange
 colchão|m|0Matratze
 colega|m|0Kollege
 colete|m|1Weste
-coletor||1Zöllner
+coletor|m|1Zöllner
 colher||1abreißen,einsammeln,losreißen,pflücken,sammeln,schneiden
 colina|f|1Höhe,Hügel,Halde
 colmo||1Stroh
@@ -1793,7 +1793,7 @@ comboio|m|0Zug
 combustão|f|1Brand,Brunst
 comediante|m|1Schauspieler
 comedido||1abstinent,mäßig,nüchtern
-comenda||1Dekoration,Orden
+comenda|f|1Dekoration,Orden
 comer||1naschen,schlecken
 comerciante|m|1Händler,Kaufmann
 comestível||1essbar,genießbar
@@ -1805,7 +1805,7 @@ começar||1anbrechen
 começar a queimar||2entbrennen,zünden
 comida|f|1Mahlzeit
 comida feita de ovos|f|1Omelette
-comissario||1Faktor
+comissario|m|1Faktor
 comissionar||1beauftragen,betrauen
 comissão|f|1Auftrag,Ausschuss,Bestellung,Komitee,Kommission
 comité|m|1Ausschuss,Komitee
@@ -1816,7 +1816,7 @@ como se deve||2zurecht
 como é justo||2zurecht
 comovente||1ergreifend
 comover||1bewegen,erschüttern,rühren
-comoção||1Affekt,Bewegung,Gemütsbewegung,Krankheit,Rührung
+comoção|f|1Affekt,Bewegung,Gemütsbewegung,Krankheit,Rührung
 compacto||1dicht,gedrängt,geschlossen,kompakt,massig,massiv,fest
 compadecer-se||1Mitleid haben,bemitleiden,sich erbarmen
 companheiro|m|1Gefährte,Genosse,Kamerad
@@ -1827,7 +1827,7 @@ comparação|f|1Gleichnis,Vergleich
 comparsa||1Statist
 compartimento|m|1Abteil,Abteilung
 compartimento de vagão|m|1Abteil
-compasso||1Kompass,Takt,Zirkel
+compasso|m|1Kompass,Takt,Zirkel
 competente||1kompetent,zuständig
 competidor|m|1Nebenbuhler
 competir||1angehen,anlangen,betreffen,konkurrieren,wetteifern
@@ -1860,7 +1860,7 @@ computador|m|0Computer,Rechner
 computador portátil|m|0Laptop
 computar||1berechnen,erachten,kalkulieren,rechnen
 comum||1allgemein,gemein,gemeinsam,gemeinschaftlich,gewöhnlich,vulgär,üblich,verständlich
-comunhão||1Kommunion
+comunhão|f|1Kommunion
 comunicar||1anschließen,avisieren,berichten,referieren,teilhaftig machen,verbinden,melden,mitteilen,angeben
 comunicação|f|1Ankündigung,Benachrichtigung,Mitteilung,Nachricht,Bericht
 comunidade|f|1Gemeinde,Gesellschaft
@@ -1898,7 +1898,7 @@ confiar||1betrauen mit,vertrauen mit,zutrauen
 confins||1Schranke
 confirmar||1behaupten,bekräftigen,bestätigen,vergewissern
 confiscar||1konfiszieren,mit Beschlag belegen
-confissão||1Bekenntnis,Eingeständnis,Geständnis
+confissão|f|1Bekenntnis,Eingeständnis,Geständnis
 conflito|m|1Konflikt,Widerstreit
 conforme||1entsprechend,gemäß,gleich,konform,nach
 conforme o que se pode esperar||2hoffentlich
@@ -1966,7 +1966,7 @@ contente||1froh,zufrieden
 conter||1enthalten
 contestar||1widersprechen
 contestável||1streitig
-contextura||1Bildung,Struktur
+contextura|f|1Bildung,Struktur
 conteúdo|m|1Inhalt
 continente|m|1Erdteil,Festland,Kontinent,keusch,züchtig,Behälter,Besteck,Krug
 contingente|m|1etwaig,eventuell
@@ -2010,14 +2010,14 @@ corajoso||1beherzt,brav,dreist,getrost,tapfer,tüchtig,wacker
 coral|m|1Chor
 corar||1bleichen,erröten,rot werden,weißen
 coração|m|1Gemüt,Herz
-corcova||1Höcker
+corcova|f|1Höcker
 corcunda||1Höcker
 corda|f|1Bindfaden,Leine,Saite,Strang,Strick,Triebfeder,Schnur
 cordeiro|m|1Lamm
 cordel||1Schnur
 cordão|m|1Schnur
 Coreia||1Korea
-corisco||1Blitz
+corisco|m|1Blitz
 coro|m|1Chor
 coroa de flores|f|1Gewinde,Girlande
 corpo|m|1Körper,Leib
@@ -2026,7 +2026,7 @@ corpo de bombeiros|m|1Feuerwehr
 corpo social|m|2Gesellschaft
 corporação|f|1Korporation,Körperschaft,Zunft
 corredor|m|1Flur,Gang,Korridor
-correia||1Riemen
+correia|f|1Riemen
 correio|m|1Post,Postamt
 correio eletrónico|m|0E-Mail
 corrente|m|1Strömung,flüssig,geläufig
@@ -2037,7 +2037,7 @@ corresponder||1antworten,beantworten,entgegnen,erwidern
 corresponder-se||1entsprechen,in Briefwechsel stehen,korrespondieren
 corretar||1maklern
 correto||1recht,richtig,zutreffend
-corretor||1Makler
+corretor|m|1Makler
 corrigir||1berichtigen,korrigieren,verbessern
 corromper||1korrumpieren,verderben
 corromper-se||1ausarten,degenerieren,entarten
@@ -2049,15 +2049,15 @@ cortar com machado||2hacken,hauen
 corte|m|1Hof
 cortejo|m|1Prozession
 cortina|f|0Vorhang
-cortina||1Gardine
+cortina|f|1Gardine
 cortiça|f|1Kork
-cortiço||1Bienenstock
+cortiço|m|1Bienenstock
 cortês||1artig,galant,höflich
 coruja|f|0Eule
 corvo|m|1Rabe
 coser||1heften,nähen
 costa|f|1Küste
-costado||1Flanke,Seite
+costado|m|1Flanke,Seite
 costeleta||1Kotelett
 costumar||1sich gewöhnen
 costume|m|1Angewohnheit,Anzug,Gebrauch,Gepflogenheit,Gewand,Gewohnheit,Kostüm,Mode,Sitte,Tracht,Usus
@@ -2069,11 +2069,11 @@ cotovelo|m|1Ellbogen
 cotovia|f|1Lerche
 couraça|f|1Panzer
 couro|m|1Leder
-cousa||1Ding
+cousa|f|1Ding
 couve|f|0Kohl
 couve branca|f|2Weißkohl
 couve-flor|f|1Blumenkohl
-coxa||1Oberschenkel,Schenkel
+coxa|f|1Oberschenkel,Schenkel
 coxear||1hinken,humpeln
 cozer||1backen
 cozinha|f|1Küche
@@ -2095,7 +2095,7 @@ criado||1Bursche,Diener,Gehilfe,Kellner
 criança|f|0Kind
 criar||1aufziehen,erschaffen,erziehen,schaffen,züchten,bilden;2Tierzucht betreiben
 crime|m|1Frevel
-criminoso||1Bösewicht,Verbrecher
+criminoso|m|1Bösewicht,Verbrecher
 crise|f|1Anfall,Krise
 cristal|m|1Kristall
 cristianismo|m|1Christentum
@@ -2111,16 +2111,16 @@ cruel||1grausam
 cruz|f|1Kreuz
 cruzamento|m|0Kreuzung
 cruzar||1kreuzen
-crânio||1Schädel
+crânio|m|1Schädel
 crédito|m|1Kredit
 crédulo||1leichtgläubig
 crítica|f|1Rezension
 crónica|f|1Chronik
 Cuba||1Kuba
-cuba||1Bottich,Wanne,Zuber
+cuba|f|1Bottich,Wanne,Zuber
 cubo|m|1Kubus,Nabe
 cubo de roda|m|1Nabe
-cuco||1Kuckuck
+cuco|m|1Kuckuck
 cuecas|f|0Unterhose
 cuidado|m|1Besorgnis
 cuidar||1pflegen,sorgen,warten
@@ -2138,7 +2138,7 @@ cumprimento|m|1Gruß
 cumprir||1ausführen,bestellen,erfüllen,leisten
 cunhada|f|0Schwägerin
 cunhado|m|0Schwager
-curandeiro||1Quacksalber
+curandeiro|m|1Quacksalber
 curar||1behandeln,genesen,heilen,kurieren,wiederherstellen
 curioso||0neugierig
 curioso||1Amateur,Liebhaber,gespannt
@@ -2153,7 +2153,7 @@ custar||1kosten
 custear||1abzahlen,auszahlen,bezahlen,einzahlen,entrichten,zahlen
 custo|m|1Unkosten
 cá||1hierher,hierhin,nach hier
-cáfila||1Bande,Horde,Tross
+cáfila|f|1Bande,Horde,Tross
 cálculo|m|2Kalkül
 cálice|m|1Becher,Kelch
 cátedra|f|1Kanzel,Katheder
@@ -2161,10 +2161,10 @@ câmara|f|0Kamera
 câmara|f|1Gemach,Stube
 câmara municipal|f|0Rathaus
 cândido||1naiv
-cântaro||1Kanne,Krug
+cântaro|m|1Kanne,Krug
 cão|m|0Hund
 cão|m|1Hahn
-cédula||1Bon,Schein
+cédula|f|1Bon,Schein
 célula|f|1Zelle
 cérebro|m|0Gehirn
 cérebro|m|1Hirn
@@ -2173,14 +2173,14 @@ César||1Cäsar
 césio|m|1Cäsium
 cético|m|1bedenklich
 céu|m|1Himmel
-címbalo||1Zimbel
+címbalo|m|1Zimbel
 cínico||1zynisch
 círculo|m|1Kreis,Bezirk
-cítara||1Zither
+cítara|f|1Zither
 código secreto|m|2Chiffre,Marke
 cólera|m|1Cholera
 cómico||1drollig,komisch,spaßhaft
-cómoda||1Kommode
+cómoda|f|1Kommode
 cómodo||1bequem,gelegen,gemächlich,wohnlich
 cópia|f|1Abdruck,Abschrift,Exemplar,Kopie,Nachbildung
 côncavo||1hohl
@@ -2269,7 +2269,7 @@ debruar||1einfassen,umsäumen
 debulhar||1dreschen
 debutar||2debütieren
 decadência|f|1Dekadenz
-decaimento||1Dekadenz
+decaimento|m|1Dekadenz
 decano|m|1Dekan
 decentemente||1zurecht
 decerto||2verständlich
@@ -2309,9 +2309,9 @@ definitivo||1definitiv,endgültig
 definição|f|1Bestimmung
 defronte de||2an,gegen,gegenüber,wider
 defumar||2parfümieren
-defunto||1Kadaver,Leiche
+defunto|m|1Kadaver,Leiche
 degelar||1auftauen,tauen
-degelo||1Tauwetter
+degelo|m|1Tauwetter
 degenerado||1degeneriert
 degenerar||1ausarten,degenerieren,entarten
 degradar||1absetzen,degradieren
@@ -2340,12 +2340,12 @@ delícia|f|1Anmut,Freude,Genuss,Wohlgefallen
 demagogo|m|1Demagoge
 demais||1außerdem,zu sehr,zu viel,zu
 demarcar||1begrenzen,beschränken,einschränken
-demasia||1Ausschreitung,Exzess
+demasia|f|1Ausschreitung,Exzess
 demasiadamente||1zu,zu sehr,zu viel
 demitir||1abdanken,entlassen,verabschieden
 demitir-se||0kündigen
 demitir-se||1abdanken
-demo||1Dämon
+demo|m|1Dämon
 demo do nenhum||2gar nicht,keineswegs
 democracia|f|1Demokratie
 democrata|m|1Demokrat
@@ -2358,7 +2358,7 @@ denominar||1benennen,ernennen,heißen,nennen
 denotar||1bedeuten,bezeichnen
 densidade|f|1Dichtigkeit
 denso||1dicht,gedrängt,geschlossen,kompakt,massig,fest
-dentadura||1Gebiss
+dentadura|f|1Gebiss
 dente|m|1Zacken,Zahn,Zinke
 dente-de-leão|m|1Löwenzahn
 dentista|m|1Zahnarzt
@@ -2425,7 +2425,7 @@ desejar vivamente||2erstreben,sich bestreben,sich bewerben um,trachten nach
 desejo|m|1Appetit,Lust,Wunsch
 desejável||1erwünscht
 desembaraçado||1zwanglos
-desembaraço||1Sicherheit
+desembaraço|m|1Sicherheit
 desempenhar||1ausführen,bestellen,erfüllen,leisten
 desempregado||0arbeitslos
 desencaminhar||1verführen,verlocken
@@ -2457,18 +2457,18 @@ despachar||1abfertigen,befördern,spedieren
 despacho|m|1Depesche
 despedir||0entlassen
 despejar||1gießen,schütten
-despensa||1Keller,Speisekammer
+despensa|f|1Keller,Speisekammer
 despertador|m|1Wecker
 despertar||1aufwachen,aufwecken,erwachen,erwecken,wecken
 despesas||1Aufwand,Ausgabe,Auslage,Spesen
 despido||1bloß,nackt
-desprendimento||1Aufopferung,Entsagung,Verleugnung
+desprendimento|m|1Aufopferung,Entsagung,Verleugnung
 desprezo|m|1Verachtung
 desse||1deren,dessen
 destacamento|m|1Abteilung
 deste||1deren,dessen
 desterrar||1bannen,ins Exil schicken,verbannen
-destilaria||1Brennerei
+destilaria|f|1Brennerei
 destinar||1ausersehen,bestimmen,definieren,festsetzen
 destinatário|m|1Adressat,Empfänger
 destino|m|1Adresse,Bestimmung,Fügung,Geschick,Schicksal,Verhängnis
@@ -2492,7 +2492,7 @@ deturpar||1fälschen
 Deus|m|1Gott
 deus|m|1Gott
 devanear||1schwärmen,träumen,wähnen
-devaneio||1Traum
+devaneio|m|1Traum
 devasso||1ausgelassen,ausschweifend
 devastar||1verheeren,wüsten
 dever|m|1Ausstand,Gebühr,danken,müssen,schulden,schuldig sein,sich bedanken,sollen,verdanken
@@ -2512,9 +2512,9 @@ diafragma||1Zwerchfell
 diagnosticar||2diagnostizieren
 diamante|m|1Diamant
 diante de||1vor;2jüngst
-diapasão||1Stimmgabel
+diapasão|f|1Stimmgabel
 dicionário|m|0Wörterbuch
-didática||1Didaktik
+didática|f|1Didaktik
 dieta|f|1Diät
 difamar||1anschwärzen,fälschlich beschuldigen,verleumden
 diferente||1anderer,anders,sonst,verschieden,verschiedenartig
@@ -2595,7 +2595,7 @@ diversidade|f|1Abwechslung,Varietät
 diverso||1anderer,anders,divers,sonst,verschieden
 divertir||1amüsieren,belustigen,ergötzen,unterhalten,zerstreuen
 divertir-se||1sich vergnügen,sich zerstreuen
-dividendo||1Dividende
+dividendo|m|1Dividende
 dividir||1absondern,abteilen,abtrennen,dividieren,einteilen,entzweien,gliedern,scheiden,teilen,zerlegen,verteilen
 divinizar||1vergöttern
 divino||1göttlich
@@ -2620,7 +2620,7 @@ do qual||2deren,dessen,wessen
 do que||2als
 doar||1beschenken,schenken,stiften,verehren,verschenken
 dobrar||1beugen,biegen,falten,flektieren,verdoppeln,zusammenlegen
-doca||1Dock
+doca|f|1Dock
 doce|m|0Marmelade,Süßigkeit
 doce||0süß
 doce||1mild
@@ -2660,13 +2660,13 @@ dragão|m|1Drache,Dragoner
 drama|m|1Drama,Schauspiel
 drenar||1entwässern
 droga|f|1Droge
-dromedário||1Dromedar
+dromedário|m|1Dromedar
 drástico||1drastisch,stark wirkend
 dualismo|m|1Dualismus
 duas||1zwei
 ducado|m|1Dukaten
 duelar||1sich duellieren
-dueto||1Duett
+dueto|m|1Duett
 duna|f|1Düne
 duplicata||1Duplikat
 duplo|m|1doppelt,zweifach
@@ -2677,25 +2677,25 @@ duração|f|1Dauer
 duro||1hart
 duvidar||1bezweifeln,zweifeln
 duvidoso||1fraglich
-dádiva||1Gabe,Geschenk,Vermächtnis
+dádiva|f|1Gabe,Geschenk,Vermächtnis
 débil||1flau,gelinde,schwach
 década|f|1Dekade
 décimo|m|1zehnter
 décuplo||1zehnfach
 déspota||1Despot,Tyrann
-dínamo||1Dynamo
+dínamo|m|1Dynamo
 dívida|f|1Ausstand
 dólar|m|1Dollar
 dúplice||1doppelt,zweifach
 e||1und
-ebriedade||1Betrunkenheit
+ebriedade|f|1Betrunkenheit
 eclesiástico|m|1geistlich
 Eco|m|1Echo
 eco|m|1Echo,Widerhall
 economia|f|1Wirtschaft,Ökonomie
 economizar||1ersparen,erübrigen,sparen
 ecrã|m|0Bildschirm
-eczema||1Ekzem
+eczema|m|1Ekzem
 edificar||1aufbauen,bauen,erbauen,erheben,konstruieren
 edifício|m|1Bau,Bauwerk,Gebäude
 edital||1Anschlag,Anschlagzettel
@@ -2714,7 +2714,7 @@ eficiente||1drastisch,zweckdienlich
 egoísmo|m|1Egoismus,Selbstsucht
 egoísta||1Egoist
 egípcio||1Ägypter;2ägyptisch
-eira||1Tenne
+eira|f|1Tenne
 eis||1da,hier,hier ist,siehe
 eis ali||1da;2hier,hier ist,siehe
 eis aqui||1da;2hier,hier ist,siehe
@@ -2733,7 +2733,7 @@ eleitor|m|1Wahlmann,Wähler
 eleição|f|1Wahl
 elementar||1elementar
 elemento|m|1Element
-elenco||1Truppe
+elenco|m|1Truppe
 elevado||1erhaben,hoch
 elevador|m|0Aufzug,Fahrstuhl
 elevador|m|1Lift
@@ -2742,7 +2742,7 @@ eliminar||1ausrotten,ausschalten,ausstoßen,austilgen,eliminieren,tilgen,vertilg
 elipse|f|1Ellipse
 elite|f|1Elite
 elixir||1Elixier
-elmo||1Helm
+elmo|m|1Helm
 elogiar||1anpreisen,loben,preisen
 elogio|m|1Lob
 elástico||1elastisch,federnd
@@ -2795,16 +2795,16 @@ embaixador|m|1Botschafter
 embalar||1einpacken,packen,verpacken,wiegen
 embalsamar||1balsamieren
 embaraçar||1verhindern
-embaraço||1Hemmnis,Verlegenheit
+embaraço|m|1Hemmnis,Verlegenheit
 embarcação|f|1Schiff
 embasbacar-se||1anglotzen
 embebedar-se||1sich betrinken
 embelezar||1verschönern
 embevecer||1bezaubern,entzücken,verzücken
-embevecimento||1Ekstase,Entzückung
+embevecimento|m|1Ekstase,Entzückung
 emblema|m|1Abzeichen,Emblem,Wappen,Sinnbild
 embora||1aber,dennoch,doch,jedoch
-emboscada||1Hinterhalt
+emboscada|f|1Hinterhalt
 embotado||1stumpf
 embotar||1abstumpfen
 embranquecer||1bleichen,weißen
@@ -2812,7 +2812,7 @@ embriagado||1berauscht,betrunken,trunken
 embriagar-se||1sich betrinken
 embriaguez||1Betrunkenheit
 embrião|m|1Embryo,Leibesfrucht
-embrulho||1Gepäck,Paket,Verpackung
+embrulho|m|1Gepäck,Paket,Verpackung
 emenda|f|1Anhang,Beilage,Zugabe,Zusatz,Zuschlag,Zuschuss
 ementa|f|0Speisekarte
 emergência|f|0Notfall
@@ -2825,12 +2825,12 @@ emitir||1herausgeben
 emocionar||1bewegen,erschüttern,rühren
 emoção|f|1Bewegung,Rührung
 empacotar||1einpacken,packen,verpacken
-empada||1Pastete
+empada|f|1Pastete
 empenhar verba||2anweisen,überweisen
 empenhar-se em||2sich abmühen,sich anstrengen,sich bemühen
 empenhar-seem||2sich abmühen,sich anstrengen,sich bemühen
 empilhar||1aufstapeln,häufen
-empirismo||1Empirie
+empirismo|m|1Empirie
 empoar||1pudern,stäuben
 empreender||1unternehmen,veranstalten
 empregado|m|1Beamter
@@ -2838,7 +2838,7 @@ empregado de mesa|m|0Kellner
 empregar||1anwerben,benutzen,dingen,gebrauchen,heuern,mieten,verwerten,anwenden,brauchen,verwenden
 emprego|m|0Arbeitsstelle
 emprego|m|1Amt,Anstellung,Benutzung,Gebrauch
-empreitada||1Arbeit,Aufgabe,Pensum
+empreitada|f|1Arbeit,Aufgabe,Pensum
 empreiteiro|m|1Unternehmer
 empresa|f|0Firma,Unternehmen
 empresa|f|1Unternehmung
@@ -2869,7 +2869,7 @@ encosta||1Abhang,Halde
 encostar||1anlegen,anlehnen,lehnen,stemmen,stützen,unterstützen
 endereçar||1adressieren
 endereço|m|1Adresse
-endosso||1Giro
+endosso|m|1Giro
 endurecer||1abhärten,hart machen,härten
 energia|f|1Energie,Willenskraft
 enfadar||1verdrießen
@@ -2890,9 +2890,9 @@ engarrafamento|m|0Stau
 engatar||1anhängen,anklammern,haken,häkeln
 engendrar||1hervorbringen
 engenheiro|m|1Ingenieur
-engenho||1Geist
+engenho|m|1Geist
 engodar||1ködern,locken
-engodo||1Köder
+engodo|m|1Köder
 engolir||1schlingen,schlucken
 engomar||1bügeln
 engraxar||1wichsen
@@ -2900,18 +2900,18 @@ engraçado||0lustig,witzig
 engraçado||1geistreich,sinnreich
 engrossar||1schwellen,strotzen
 enjoar||1anwidern,ekeln,mit Widerwillen erfüllen;2anekeln
-enlevo||1Ekstase,Entzückung
+enlevo|m|1Ekstase,Entzückung
 enredar||1einwickeln,hineinziehen,verwickeln
 enrijar||1abhärten,hart machen,härten
 enrolar||1einwickeln,wickeln,rollen
 ensaboar||1seifen
-ensaiador||1Regisseur
+ensaiador|m|1Regisseur
 ensaiar||1einüben,erproben,examinieren,exerzieren,inspizieren,nachsehen,probieren,prüfen,untersuchen,versuchen,üben
-ensejo||1Chance
-ensinamento||1Lektion,Unterrichtsstunde
+ensejo|m|1Chance
+ensinamento|m|1Lektion,Unterrichtsstunde
 ensinar||0unterrichten,beibringen
 ensinar||1abrichten,belehren,bändigen,dressieren,instruieren,lehren,unterweisen
-entalhador||1Stemmeisen
+entalhador|m|1Stemmeisen
 entalhar||1meißeln,ziselieren
 entediar||1verdrießen
 entender||1auslegen,begreifen,deuten,dolmetschen,erfassen,interpretieren,verdolmetschen,verstehen
@@ -2942,7 +2942,7 @@ envernizar||1lacken
 enviar||1einsenden,schicken,senden
 enviesado||1indirekt,schief,schräg
 envolver||1einwickeln,hineinziehen,verwickeln,wickeln
-enxada||1Spaten
+enxada|f|1Spaten
 enxaguar||1gurgeln,spülen
 enxame||1Gewimmel
 enxugar||1austrocknen,dörren,trocknen,wischen
@@ -2950,17 +2950,17 @@ enxuto||1trocken
 enérgico||1drastisch,forsch,stark wirkend,tüchtig
 epidemia|f|1Epidemie,Seuche
 epigrama||1Epigramm
-epilepsia||1Epilepsie
+epilepsia|f|1Epilepsie
 episódio|m|1Episode,Zwischenfall,Zwischenhandlung
 epígrafe||1Aufschrift,Inschrift
-epílogo||1Epilog,Nachwort,Schlusswort
-epíteto||1Beiwort
+epílogo|m|1Epilog,Nachwort,Schlusswort
+epíteto|m|1Beiwort
 Equador|m|1Ecuador
 equador|m|1Äquator
 equação|f|1Gleichung
 equilibrista|m|1Akrobat
 equipa|f|0Mannschaft,Team
-equipagem||1Mannschaft
+equipagem|f|1Mannschaft
 equipar||1ausrüsten
 equipe|f|1Abteilung
 equivalente|m|1Ersatz
@@ -2979,7 +2979,7 @@ erudição|f|1Gelehrsamkeit
 erupção|f|1Ausbruch,Eruption
 erva|f|1Gras;2Kraut
 ervilha|f|0Erbse
-ervilheira||1Erbse
+ervilheira|f|1Erbse
 erótico||1erotisch
 esbelto||1graziös,hold,zierlich
 esboçar||1entwerfen,skizzieren
@@ -2991,12 +2991,12 @@ escadas|f|0Treppe
 escala|f|1Maßstab,Skala,Tonleiter,Leiter
 escaldar||1brühen
 escalfar||1brühen
-escalão||1Staffel
+escalão|m|1Staffel
 escamotear||1gaukeln,jonglieren
 escapar||1verpassen
-escaravelho||1Käfer
+escaravelho|m|1Käfer
 escarnecer||1foppen,spotten,verspotten,äffen
-escarpa||1Böschung
+escarpa|f|1Böschung
 escarpado||1abschüssig,steil
 escassear||1ermangeln,fehlen,mangeln
 escavar||1ausforschen,erforschen,forschen,untersuchen
@@ -3046,7 +3046,7 @@ eslavo|m|2slawisch
 eslávico||2slawisch
 esmagar||1zermalmen,zerschmettern
 esmalte|m|1Glasur
-esmeralda||1Smaragd
+esmeralda|f|1Smaragd
 esmola|f|1Almosen
 esotérico||1esoterisch
 espada|f|1Degen,Schwert
@@ -3055,7 +3055,7 @@ espancar||1dreschen
 Espanha||1Spanien
 espanhol|m|1Spanier,spanisch
 espargo|m|1Spargel
-espasmo||1Krampf
+espasmo|m|1Krampf
 espaço|m|1Gelass,Raum
 espaçoso||1ausgedehnt,geräumig,weit
 especial||1abgesondert,einzeln,spezial,speziell;2separat
@@ -3073,9 +3073,9 @@ espernear||1sich sträuben,zappeln
 espesso||1dicht,dick,gedrängt,geschlossen
 espetáculo|m|1Spektakel
 espinafre|m|0Spinat
-espingarda||1Büchse,Flinte,Gewehr,Schießgewehr
+espingarda|f|1Büchse,Flinte,Gewehr,Schießgewehr
 espinha dorsal|f|2Rückgrat,Wirbelsäule
-espinho||1Dorn,Grat
+espinho|m|1Dorn,Grat
 espionar||1belauschen,spionieren
 espiritismo|m|1Spiritismus
 espiritual||1geistig,intellektuell
@@ -3084,7 +3084,7 @@ espirrar||1niesen
 espião||1Spion,Späher
 esplêndido||1herrlich,stattlich,wunderbar
 espontâneo||1spontan,willig
-espora||1Sporn
+espora|f|1Sporn
 esporádico||1sporadisch,zerstreut
 esposa|f|0Ehefrau
 esposa|f|1Gemahlin;2Frau,frau
@@ -3096,8 +3096,8 @@ espécie|f|1Abart,Art,Gattung,Sorte
 espécime||1Probestück
 espírito|m|1Gemüt,Genius,Seele,Geist
 esquadra|f|0Polizeiwache
-esquadra||1Geschwader
-esquadrão||1Schwadron
+esquadra|f|1Geschwader
+esquadrão|m|1Schwadron
 esquecer||0vergessen
 esqueleto|m|1Gebein,Gerippe,Knochengerüst,Skelett
 esquema|m|1Schema
@@ -3114,15 +3114,15 @@ esta tarde||2heute abend
 estabelecer||1begründen,etablieren,fundieren,gründen,hervorbringen
 estabelecer-se||1entstehen,werden
 estabelecimento|m|1Etablissement
-estaca||1Pfahl,Pfeiler,Pfosten,Stange
-estacada||1Palisade,Planke,Umzäunung
+estaca|f|1Pfahl,Pfeiler,Pfosten,Stange
+estacada|f|1Palisade,Planke,Umzäunung
 estacionamento|m|0Parkplatz
 estacionar||0parken
 estado|m|1Staat
 estado de chefia|m|1Herrschaft
 estado-maior|m|1Stab
 estalar||1explodieren,klatschen,knallen,knarren,krachen,platzen,plätschern
-estampa||1Ansicht,Bild
+estampa|f|1Ansicht,Bild
 estampar||1abstempeln,drucken,gravieren,prägen
 estandarte|m|1Banner,Fahne,Standarte
 estanho|m|1Zinn
@@ -3154,7 +3154,7 @@ estação balneária|f|2Badeort
 este|m|1diese,dieser,dieses
 estender||1ausbreiten,ausstrecken,betten,erstrecken,legen,strecken
 estender-se||1sich erstrecken,sich hinlegen,sich legen,umfangen,umfassen
-esterco||1Auswurf,Dünger,Kot,Mist,Unrat
+esterco|m|1Auswurf,Dünger,Kot,Mist,Unrat
 esticar||1anspannen,aufziehen,ausspannen,spannen,straffen
 estilo|m|1Stil
 estima||1Achtung,Verehrung
@@ -3163,11 +3163,11 @@ estimular||1anfeuern,anregen,aufregen,ermutigen,erregen,stimulieren,anreizen,rei
 estimável||1achtbar
 estirar||1ausbreiten,ausstrecken,erstrecken,strecken
 estirpe||1Rasse
-estiva||1Ballast
+estiva|f|1Ballast
 estivar||1aufladen,beauftragen,beladen,belasten,laden
 estofar||1polstern
-estofo||1Stoff
-estojo||1Besteck,Etui,Gehäuse
+estofo|m|1Stoff
+estojo|m|1Besteck,Etui,Gehäuse
 estontear||1in Verwunderung setzen,verwundern
 estorvar||1verhindern
 estorvo||1Hemmnis,Verlegenheit
@@ -3175,7 +3175,7 @@ estourar||1bersten,platzen,zerplatzen,zerspringen
 estrada|f|1Chaussee
 estrada de ferro|f|1Eisenbahn
 estrada de rodagem|f|1Landstraße
-estrado||1Estrade,Podium
+estrado|m|1Estrade,Podium
 estragar||1beschädigen,verderben,verletzen,verschlechtern,verschlimmern
 estragar-se||1verderben
 estrago||1Verderbnis
@@ -3184,11 +3184,11 @@ estrangular||1erdrosseln,ersticken,erwürgen
 estranhar||1erstaunen,sich wundern,staunen
 estranho||1ausländisch,befremdend,fremd,sonderbar,kurios,seltsam,wunderlich
 Estrasburgo||1Straßburg
-estratagema||1Ausflucht
-estrato||1Scheibe,Schicht
+estratagema|m|1Ausflucht
+estrato|m|1Scheibe,Schicht
 estratégia|f|1Strategie
 estrear-se||2debütieren
-estrebaria||1Stall
+estrebaria|f|1Stall
 estrebuchar||1sich sträuben,zappeln
 estreito|m|1schmal
 estrela|f|0Stern
@@ -3200,11 +3200,11 @@ estrutura|f|1Bildung,Struktur
 estudante|m|1Student
 estudar||1studieren
 estudo|m|1Studium
-estábulo||1Stall
+estábulo|m|1Stall
 estádio|m|1Stadium
 estátua|f|1Standbild,Statue
 estéril||1vergebens,vergeblich
-estética||1Ästhetik
+estética|f|1Ästhetik
 estória|f|1Märchen
 estômago|m|0Magen
 estúdio|m|1Studium
@@ -3268,7 +3268,7 @@ exonerar||1abdanken,entlassen,verabschieden
 exorbitância|f|1Ausschreitung,Exzess
 exortar||1anhalten,zureden
 expansão|f|1Ausdehnung,Expansion
-expedidor||1Absender
+expedidor|m|1Absender
 expedir||1abfertigen,befördern,spedieren
 expedição|f|1Spedition
 experiente||1bewandert,erfahren,gewiegt,kundig
@@ -3298,13 +3298,13 @@ extasiar||1bezaubern,entzücken,verzücken
 extenso||1ausgedehnt,geräumig,weit
 extensão|f|1Ausdehnung,Bereich,Dimension,Fassung,Gehalt,Umfang,Gelass,Raum
 exterior|m|1Habitus,auswärtig
-exterioridade||1Anschein,Augenschein,Schein
+exterioridade|f|1Anschein,Augenschein,Schein
 exterminar||1ausrotten,austilgen,tilgen,vertilgen
 extinguir||1auslöschen,ausrotten,austilgen,dämpfen,tilgen,vertilgen
 extinguir-se||1auslöschen,erlöschen,verlöschen
 extra||1besonders,extra
 extraordinário||1außerordentlich,spezial,speziell
-extrato||1Auszug,Extrakt
+extrato|m|1Auszug,Extrakt
 extravagância|f|1Extravaganz,Narrheit
 extraviar-se||1abschweifen,abweichen
 extremamente||1außerordentlich,höchst,ungemein,überaus
@@ -3322,10 +3322,10 @@ facilitar||1erleichtern
 facto|m|1Tatsache
 faculdade|f|1Fakultät,Fähigkeit,Gewalt
 facultativo||1Arzt;2Doktor,doktor
-facínora||1Bandit,Räuber
+facínora|f|1Bandit,Räuber
 fada|f|1Fee
 faia preta||2Zitterpappel
-faiança||1Steingut
+faiança|f|1Steingut
 faixa|f|1Banderole,Papierstreifen
 fala|f|1Vortrag
 falador||1beredsam
@@ -3347,41 +3347,41 @@ familiar||1gemütlich,innig,intim,vertraulich,vertraut
 faminto||1hungrig
 famoso||1berühmt
 família|f|1Familie
-fanfarra||1Fanfare,Tusch
+fanfarra|f|1Fanfare,Tusch
 fanfarrear||1brüsten,prahlen
 fantasia|f|1Eigensinn,Laune,Phantasie
 fantasiar||1schwärmen,träumen,wähnen
 fantasma|m|1Erscheinung,Geist,Gespenst,Phantom,Spuk
 fantoche|m|1Marionette
 fanático||1fanatisch,leidenschaftlich
-farelo||1Kleie
+farelo|m|1Kleie
 farinha|f|0Mehl
 farmacêutico|m|1Apotheker
 farmácia|f|0Apotheke
 farol|m|1Leuchtturm
 farpa|f|1Splitter
-farrapo||1Fetzen,Lappen
+farrapo|m|1Fetzen,Lappen
 farto||1satt
 fascinante||1allerliebst,anmutig,hold,lieblich,reizend
 fascinar||1anmuten
 fascinação|f|1Anmut
-fascículo||1Heft
+fascículo|m|1Heft
 fase|f|1Phase,Stadium
 fatal||1fatal,verhängnisvoll
 fatalidade|f|1Verhängnis
-fatia||1Scheibe
+fatia|f|1Scheibe
 fatigado||1matt,müde
 fatigar-se||1ermatten,ermüden
 fato|m|0Anzug
 fato|m|1Tatsache
 fato de banho|m|0Badeanzug
 fatura|f|0Rechnung
-fava||1Bohne
+fava|f|1Bohne
 favor|m|1Gefälligkeit,Gnade,Gunst,Vergünstigung
 favorecer||1begünstigen,hätscheln,verhätscheln,verziehen,verzärteln
 favorável||1gewogen,gnädig,günstig,hold
 fazenda|f|1Bauernhof,Besitzung,Landgut,Stoff,Tuch
-fazendeiro||1Bauer
+fazendeiro|m|1Bauer
 fazer||1anfertigen,erschaffen,herstellen,leiten,machen,schaffen,tun,zurücklegen
 fazer alusão a||2anspielen,anspielen auf
 fazer barulho||2Geräusch machen,brausen,lärmen
@@ -3436,17 +3436,17 @@ fedor|m|1Ausdünstung,Dunst
 feijão|m|0Bohne
 feio||1hässlich
 feira|f|1Basar,Markt,Warenhaus
-feitio||1Form,Gestalt
+feitio|m|1Form,Gestalt
 feito|m|1Handlung
 feixe||1Bund,Büschel
-feição||1Gesichtszug,Zug
+feição|f|1Gesichtszug,Zug
 felicidade|f|0Glück
 felicitar||1beglückwünschen,gratulieren
 feliz||2glücklich
-fenda||1Bresche,Loch,Lücke,Öffnung
+fenda|f|1Bresche,Loch,Lücke,Öffnung
 fender||1spalten
 fender-se||1bersten,platzen,zerplatzen,zerspringen
-feno||1Heu
+feno|m|1Heu
 ferida|f|0Wunde
 ferida|f|1Verletzung,Verwundung
 ferimento|m|1Verletzung,Verwundung
@@ -3457,12 +3457,12 @@ ferrar||1falten,zusammenlegen
 ferro|m|1Anker,Eisen
 ferro de engomar|m|0Bügeleisen
 ferro de passar roupa|m|2Bügeleisen
-ferrolho||1Verschluss
+ferrolho|m|1Verschluss
 ferrovia|f|1Eisenbahn
 ferrugento||1rostig
 fertilizar||1düngen
 ferver||1brausen,kochen,sieden,wallen
-fervor||1Inbrunst
+fervor|m|1Inbrunst
 fervoroso||1eifrig
 festa|f|0Fest,Party
 festejar||1feiern
@@ -3473,7 +3473,7 @@ fezes|f|1Auswurf,Kot,Unrat
 fiambre|m|0Kochschinken
 fiança|f|1Garantie,Gewähr
 fiar||1spinnen
-fiasco||1Fiasko,Misserfolg
+fiasco|m|1Fiasko,Misserfolg
 fibra|f|1Faser
 ficar||0bleiben
 ficar||1gelegen sein,liegen,übrigbleiben
@@ -3483,8 +3483,8 @@ ficha|f|1Billett,Fahrkarte,Karte
 ficheiro|m|0Datei
 fidedigno||1zuverlässig
 fiel||1gläubig,loyal,treu,bieder
-figa||1Amulett
-figueira||1Feigenbaum
+figa|f|1Amulett
+figueira|f|1Feigenbaum
 figura|f|1Abbild,Ansicht,Bild,Figur,Gestalt
 figurante|m|1Statist
 figurar||1abbilden
@@ -3496,13 +3496,13 @@ filho|m|1Sohn
 filial||1Filiale
 filme|m|0Film
 filosofia|f|1Philosophie
-filão||1Scheibe,Schicht
+filão|m|1Scheibe,Schicht
 filósofo|m|1Denker,Philosoph
 fim|m|1Zweck
 finalizar||1beenden,beendigen,beschließen,enden,erledigen
 finalmente||1endlich
 fincar||1anpflanzen,legen,pflanzen,stecken
-fineza||1Freundlichkeit
+fineza|f|1Freundlichkeit
 fingir||1heucheln,sich zieren
 fingir ignorar||2ignorieren,nicht berücksichtigen,unbeachtet lassen
 fino||0dünn,fein
@@ -3513,17 +3513,17 @@ fiorde||1Fjord
 firma|f|1Firma
 firme||1fest,feststehend,gediegen,stabil
 fiscalizar||1beaufsichtigen,inspizieren,kontrollieren,mustern,nachsehen,überwachen
-fisionomia||1Gesicht,Miene,Physiognomie
+fisionomia|f|1Gesicht,Miene,Physiognomie
 fita-cola|f|0Klebeband
-fivela||1Spange
+fivela|f|1Spange
 fixar||1anberaumen,befestigen,definieren,determinieren,fixieren,bestimmen,festsetzen
 fixar a atenção em||2aufpassen,beachten,zusehen
 fixação|f|1Bestimmung
 fixo||1fest,fix
 flamejar||1brennen,flackern,glühen
-flanco||1Flanke,Seite
+flanco|m|1Flanke,Seite
 Flandres||1Flandern
-flanela||1Flanell
+flanela|f|1Flanell
 flecha|f|1Pfeil
 fleuma||1Phlegma
 flexível||1gefügig,geschmeidig
@@ -3537,7 +3537,7 @@ fluido|m|1dünnflüssig,flüssig,geläufig
 fluir||1fließen,rinnen,strömen
 flutuar||1flirten,schwimmen,tändeln
 fluxo|m|1Strömung
-focinho||1Rüssel
+focinho|m|1Rüssel
 foco|m|1Brennpunkt,Fokus
 fofo||1Bausch,Puff,weich
 fogo|m|0Feuer
@@ -3548,11 +3548,11 @@ fogão|m|0Herd
 fogão|m|1Ofen
 folha|f|1Blatt,Blech,Etat,Zeitung
 folha de lata|f|1Blech
-folhado||1Waffel
+folhado|m|1Waffel
 fonte|f|1Brunnen,Fontäne,Springbrunnen
 fontes|f|1Schläfe
-fonética||1Phonetik
-fonógrafo||1Phonograph
+fonética|f|1Phonetik
+fonógrafo|m|1Phonograph
 fora||1dahin,draußen,fort,heraus,hinweg,weg,äußerlich,ab,ausgenommen,außer
 fora de||2außer,außerhalb
 forma|f|1Form,Gestalt,Manier,Art
@@ -3563,13 +3563,13 @@ formigar||1jucken,wimmeln,schwärmen
 formigueiro|m|1Gewimmel
 formoso||1hübsch,schön
 formulário|m|0Formular
-fornada||1Gebäck
-fornalha||1Herd
+fornada|f|1Gebäck
+fornalha|f|1Herd
 fornecer||1liefern
 forno|m|0Ofen,Backofen
 forno|m|1Herd
 foro|m|1Forum,Tribunal
-forro||1Tapete
+forro|m|1Tapete
 fortaleza|f|1Befestigung,Blockhaus,Festung
 forte||0stark
 forte||1befestigt,haltbar,intensiv,kräftig,laut,fest
@@ -3584,17 +3584,17 @@ foz||1Mündung
 fraco||0schwach
 fraco||1flau,gelinde
 fragmento|m|1Bruch,Bruchstück,Fragment,Stück
-fragrância||1Aroma,Duft,Parfüm
+fragrância|f|1Aroma,Duft,Parfüm
 fralda|f|0Windel
 framboesa|f|0Himbeere
 franco|m|1aufrichtig
 francês|m|1Franzose,französisch
 frango|m|0Hähnchen
 frango|m|1Huhn
-franja||1Franse
+franja|f|1Franse
 franqueado||1franko
 franquear||1frankieren
-franqueza||1Aufrichtigkeit
+franqueza|f|1Aufrichtigkeit
 franquia|f|1Porto
 França||1Frankreich
 fraque||1Frack,Rock
@@ -3606,7 +3606,7 @@ freguês||1Gast,Klient,Kunde
 frei|m|1Mönch
 freio|m|1Zaum
 freira|f|1Nonne
-freixo||1Esche
+freixo|m|1Esche
 fremir||1schwirren,vibrieren
 frente|f|1Front,Vorderseite
 frequente||1häufig
@@ -3617,7 +3617,7 @@ fresta||1Loch,Öffnung
 fretar||1mieten
 friccionar||1abreiben,frottieren,reiben
 fricção|f|1Massage
-frigideira||1Pfanne
+frigideira|f|1Pfanne
 frigorífico|m|0Kühlschrank
 frio||0kalt
 frio|m|1Frost,lieblos
@@ -3625,13 +3625,13 @@ frisar||1frisieren
 fritar||1backen,braten
 fronte||1Front,Stirn,Vorderseite
 fronteira|f|1Schranke
-frontispício||1Fassade
+frontispício|m|1Fassade
 fruir||1besitzen,genießen,sich freuen an
 fruta|f|1Frucht
 frutífero||1ergiebig
 frágil||1baufällig,gebrechlich,hinfällig
 frívolo||1eitel,frivol,leichtfertig,hinfällig
-fuinho||1Specht
+fuinho|m|1Specht
 fulgir||1blinken,glänzen,scheinen,schimmern,strahlen
 fulgurar||1leuchten
 fuligem|f|1Ruß
@@ -3645,17 +3645,17 @@ fundamento|m|1Fundament,Grundlage
 fundar||1begründen,fundieren,gründen
 fundo|m|1Boden,Grund,tief
 fundão||1Abgrund
-fungo||1Pilz
+fungo|m|1Pilz
 funil|m|1Trichter
 função|f|1Funktion,Tätigkeit,Wirksamkeit
 furacão|m|1Orkan
 furar||1bohren
 furgão|m|1Gepäckwagen
 furioso||1rasend,stürmisch,toll,wütend
-furna||1Grotte,Grube,Höhle
-furor||1Begeisterung,Enthusiasmus,Wut
+furna|f|1Grotte,Grube,Höhle
+furor|m|1Begeisterung,Enthusiasmus,Wut
 furtar||1entwenden,stehlen
-furto||1Diebstahl
+furto|m|1Diebstahl
 fuso|m|1Spindel
 futebol|m|1Fußball
 futilidade|f|1Bagatelle,Kleinigkeit
@@ -3667,7 +3667,7 @@ fácil||0einfach,leicht
 fácil||1geläufig,mühelos,nicht schwierig
 fé|f|1Zuversicht
 fénix||1Phönix
-féretro||1Sarg
+féretro|m|1Sarg
 férias|f|0Urlaub,Ferien
 fértil||1fruchtbar
 fígado|m|1Leber
@@ -3680,50 +3680,50 @@ fósforo|m|1Phosphor,Zündholz
 fútil||1eitel,hinfällig
 gabar||1anpreisen,schmeicheln,loben,preisen
 gabinete|m|1Kabinett
-gado||1Herde,Vieh
-gafanhoto||1Heuschrecke
+gado|m|1Herde,Vieh
+gafanhoto|m|1Heuschrecke
 gaguejar||1stammeln,stottern
-gaio||1Gauner,Halunke,Schurke,Spitzbube
+gaio|m|1Gauner,Halunke,Schurke,Spitzbube
 gaita||1Ziehharmonika
 gaivota|f|0Möwe
 gala|f|1Pomp
 galantear||1den Hof machen,poussieren
 galeria|f|1Flur,Galerie,Gang,Korridor,Stollen,Wandelgang
 Gales||1Wales
-galho||1Ast,Zweig
+galho|m|1Ast,Zweig
 galinha|f|0Huhn
 galinha|f|1Henne
 Galiza||1Galizien
 galo|m|1Hahn
-galocha||1Überschuh
+galocha|f|1Überschuh
 galope||1Galopp
 gama|f|1Tonleiter
-gana||1Appetit
+gana|f|1Appetit
 ganhar||0gewinnen,verdienen
 ganhar||1erringen
 ganhar terreno||2Fortschritt machen,fortschreiten
-ganso||1Gans
+ganso|m|1Gans
 garagem|f|0Garage
-garanhão||1Hengst
+garanhão|m|1Hengst
 garantia|f|1Garantie,Gewähr
 garantir||1behaupten,bürgen,haften,verbürgen,versichern;2gewährleisten,Gewähr leisten
-garbo||1Grazie
+garbo|m|1Grazie
 garboso||1elegant,geschmackvoll
 garganta|f|1Kehle
 garota|f|1Dirne,Mädchen
 garotar||1mutwillig sein,tändeln,übermütig sein
 garrafa|f|1Flasche,Karaffe
-garupa||1After,Arsch,Gesäß
+garupa|f|1After,Arsch,Gesäß
 gasolina|f|0Benzin
 gastar||0ausgeben
 gastar||1abnutzen,auslegen,konsumieren,verausgaben,verbrauchen,verzehren,zehren,aufzehren
 gastos|m|1Aufwand,Ausgabe,Auslage,Spesen
 Gata Borralheira|f|2Aschenbrödel
-gatinho||1Kätzchen
+gatinho|m|1Kätzchen
 gato|m|0Katze
 gaveta|f|0Schublade
 gazeta||1Zeitung
-geada||1Frost
+geada|f|1Frost
 gelado|m|0Eis
 gelado||1eisig
 gelo|m|0Eis
@@ -3735,7 +3735,7 @@ genial||1genial
 genro|m|1Schwiegersohn
 gente|f|1Volk
 gentil||1artig,elegant,freundlich,galant,geschmackvoll,höflich
-gentileza||1Freundlichkeit,Gefälligkeit
+gentileza|f|1Freundlichkeit,Gefälligkeit
 gentio|m|1wild
 genérico||1allgemein
 geografia|f|1Erdkunde,Geographie
@@ -3757,20 +3757,20 @@ globo|m|1Globus
 globo terrestre|m|2Erdball,Erdkugel
 glorificar||1loben,preisen,rühmen,verherrlichen
 glorioso||1berühmt,glorreich
-gládio||1Schwert
+gládio|m|1Schwert
 glóbulo de granizo||1Hagelkorn
 glória|f|1Berühmtheit
-goela||1Maul,Rachen,Schlund
+goela|f|1Maul,Rachen,Schlund
 golfinho|m|0Delfin
 golfinho|m|1Delphin,Tümmler
 golpe|m|1Hieb,Streich
 golpear||1klopfen,schlagen
-goma||1Gummi
+goma|m|1Gummi
 goma elástica||2Gummi
-gomo||1Knospe,Sprössling
+gomo|m|1Knospe,Sprössling
 gorar||1faulen,verfaulen,vermodern,verwesen
 gordo||1fett,fettig,geil
-gorila||1Gorilla
+gorila|f|1Gorilla
 gorjear||1piepen,zwitschern
 gorjeta|f|0Trinkgeld
 gorjeta||1Bakschisch
@@ -3801,7 +3801,7 @@ gramática|f|1Grammatik,Sprachlehre
 granada|f|1Granate
 grande||1groß
 grandeza|f|1Ausdehnung,Bereich,Dimension,Fassung,Gehalt,Größe,Umfang
-granizo||1Hagel
+granizo|m|1Hagel
 granja|f|1Bauernhof,Besitzung,Gehöft,Landgut
 grasnar||1krächzen
 grato||1dankbar,erkenntlich
@@ -3811,21 +3811,21 @@ gravata|f|0Krawatte
 gravata||1Halsbinde,Schlips
 gravação|f|1Stahlstich
 grave||1arg,bedeutend,bedeutsam,beträchtlich,erheblich,ernst,ernsthaft,gesetzt,wichtig
-gravura||1Ansicht,Bild,Stahlstich
+gravura|f|1Ansicht,Bild,Stahlstich
 graça|f|1Anmut,Grazie,Gnade,Geist
 graças a||2dank
 grego|m|1Grieche,griechisch
 greve|f|1Streik
-grilo||1Heimchen
-grinalda||1Gewinde,Girlande
+grilo|m|1Heimchen
+grinalda|f|1Gewinde,Girlande
 gripe|f|0Grippe
 gritar||0schreien
-groselha||1Stachelbeere
+groselha|f|1Stachelbeere
 grosseiro||1arg,barsch,grob,ungezogen
 grosso||1dick
 grotesco||1grotesk,wunderlich
 grou||1Kranich
-grua||2Kranich
+grua|f|2Kranich
 grudar||1kleben,leimen
 grupo|m|1Gruppe;2Ar
 grupo não organizado|m|2Anhang
@@ -3842,10 +3842,10 @@ guarda-chuva|m|0Regenschirm
 guarda-chuva|m|1Schirm,Sonnenschirm
 guarda-livros|f|1Buchhalter
 guarda-roupa|f|1Garderobe
-guardanapo||1Serviette
+guardanapo|m|1Serviette
 guardar||0speichern,aufbewahren
 guardar||1behalten,behüten,bewachen,erhalten,hüten,konservieren,reservieren,vorbehalten,zurückbehalten,überwachen,bergen
-guarida||1Asyl
+guarida|f|1Asyl
 guarita||1Baracke,Bude,Hütte,Scheune
 guarnecer||1besetzen,einfassen,garnieren,verzieren
 guarnecer de armação||1drapieren,mit Tuch bekleiden,schmücken
@@ -3857,7 +3857,7 @@ guia|m|1Führer
 guiar||1dirigieren,führen,lenken,richten,steuern,leiten
 gémeos|m|1Zwilling
 género|m|1Abart,Art,Gattung,Sorte
-gíria||1Jargon
+gíria|f|1Jargon
 habilidade|f|1Fähigkeit,Gewalt
 habilitado||1kompetent,zuständig
 habilitar||1berechtigen,bevollmächtigen,ermächtigen
@@ -3867,7 +3867,7 @@ habitar||1hausen,wohnen
 habitação|f|1Haus,Wohnhaus,Wohnung
 habitual||1normal
 Haia||1Haag
-halo||1Aureole,Heiligenschein
+halo|m|1Aureole,Heiligenschein
 harmonia|f|1Eintracht,Harmonie,Wohlklang
 harpa|f|1Harfe
 harém||1Harem
@@ -3876,7 +3876,7 @@ haver||1bekommen,bestehen,da sein,existieren,vorhanden sein,empfangen,erhalten
 haver por bem||2beschließen,entscheiden,sich entschließen
 hei||1he
 helicóptero|m|0Hubschrauber
-hera||1Efeu
+hera|f|1Efeu
 herança|f|1Erbschaft,Vermächtnis
 herdar||1erben
 heresia|f|1Ketzerei;2Irrlehre
@@ -3927,7 +3927,7 @@ Hungria||1Ungarn
 hurra||2hurra
 hábil||1anstellig,begabt,fähig,geschickt,geübt,imstande,tüchtig,fix,gewandt;2behände
 hábito|m|1Angewohnheit,Gebrauch,Gepflogenheit,Gewohnheit,Tradition,Usus,Überlieferung
-hálito||1Geruch
+hálito|m|1Geruch
 hóspede|m|1Gast
 húngaro|m|1Ungar,ungarisch
 iate||1Jacht,Yacht
@@ -3988,7 +3988,7 @@ impossível de exprimir||1unsäglich
 imposto|m|0Steuer
 imposto|m|1Abgabe
 imposto de consumo|m|1Verbrauchssteuer
-impostor||1Quacksalber
+impostor|m|1Quacksalber
 impreciso||1verkehrt
 impressionar||1Eindruck machen
 impressionável||1empfänglich
@@ -4008,8 +4008,8 @@ inacessível||1unerschwinglich
 inaudito||1unerhört
 inauguração|f|1Einsetzung,Einweihung,Eröffnung
 incendiar||1verbrennen
-incendiário||1Brandstifter
-incenso||1Weihrauch
+incendiário|m|1Brandstifter
+incenso|m|1Weihrauch
 inchar||1bauschen,schwellen,strotzen
 incinerar||1verbrennen
 incitar||1anreizen,anspornen,antreiben,aufhetzen,aufreizen,reizen,herausfordern
@@ -4024,7 +4024,7 @@ incorporar a||2annektieren,einverleiben
 incorporara||2annektieren,einverleiben
 incorreto||1verkehrt
 incriminar||1Vorwürfe machen,schelten,vorwerfen
-incrédulo||1Zweifler
+incrédulo|m|1Zweifler
 incubar||1brüten
 inculpar||1anklagen,beschuldigen
 incumbir||1beauftragen,betrauen
@@ -4161,7 +4161,7 @@ investigar||1aufsuchen,ausforschen,ausschauen nach,erforschen,forschen,suchen,un
 investigação|f|1Enquete,Rundfrage,Umfrage,Untersuchung
 invitar||1einladen
 invocar||1anrufen,zurufen
-invólucro||1Briefumschlag,Kuvert,Umschlag
+invólucro|m|1Briefumschlag,Kuvert,Umschlag
 inédito||1beispiellos
 inútil||1Taugenichts,bedürfnislos,nutzlos,vergebens,vergeblich
 iodo|m|1Jod
@@ -4180,7 +4180,7 @@ isca|f|1Köder,Zunder
 islamismo|m|1Islam
 Islândia||1Island
 isolado||1abgesondert,alleinig,einzeln,einzig,allein,bloß;2separat
-isolador||1Isolator
+isolador|m|1Isolator
 isolar||1absondern,außer Verbindung setzen,isolieren
 isqueiro|m|0Feuerzeug
 Israel||1Israel
@@ -4193,7 +4193,7 @@ jaguar||1Jaguar
 jamais||1nie,niemals,nimmer
 Janeiro|m|1Januar
 janela|f|1Fenster
-jangada||1Floß
+jangada|f|1Floß
 janota||1Dandy,Geck,Stutzer
 jantar|m|0Abendessen
 jantar|m|1Mittagessen
@@ -4202,14 +4202,14 @@ jaqueta|f|1Jacke
 jardim|m|1Anlage,Garten
 jardineiro|m|1Gärtner
 jargão|m|1Jargon
-jarra||1Kanne,Karaffe,Krug
-jarro||1Behälter,Besteck,Krug
+jarra|f|1Kanne,Karaffe,Krug
+jarro|m|1Behälter,Besteck,Krug
 javali||1Eber,Wildschwein
-javardo||1Eber,Wildschwein
+javardo|m|1Eber,Wildschwein
 jazer||1gelegen sein,liegen
-jeito||1Form,Gestalt
+jeito|m|1Form,Gestalt
 jeitoso||1anstellig,fix,geschickt,gewandt,geübt;2behände
-joalheiro||1Juwelier
+joalheiro|m|1Juwelier
 joelho|m|0Knie
 jogar||0spielen
 jogar boxe||2boxen
@@ -4223,7 +4223,7 @@ jorrar||1spritzen
 jovem|m|1Jüngling,jugendlich,jung
 jovial||1fröhlich,heiter,lustig,vergnügt
 jubilado|m|1Emeritus
-jubileu||1Jubelfeier,Jubiläum
+jubileu|m|1Jubelfeier,Jubiläum
 judaico||1hebräisch,jüdisch
 judeu|m|1Hebräer,Jude,jüdisch
 judicioso||1gescheit,klug,vernünftig,verständig
@@ -4232,7 +4232,7 @@ juiz|m|1Richter
 julgamento|m|1Gericht,Gutachten,Spruch,Urteil
 julgar||1befinden,beimessen,beschließen,beurteilen,denken,entscheiden,meinen,sich entschließen,urteilen,zuschreiben,erachten,richten;2dafürhalten,dafür halten
 Julho|m|1Juli
-jumento||1Esel
+jumento|m|1Esel
 Junho|m|1Juni
 junta|f|1Ausschuss,Komitee
 juntamente||1aneinander,beiläufig,beisammen,dabei,daneben,gesamt,insgesamt,zugleich,zusammen,zuzüglich
@@ -4254,7 +4254,7 @@ justificar||1entschuldigen
 justiça|f|1Gerechtigkeit,Justiz
 justo||1billig,gerecht
 juventude|f|1Jugend
-juízo||1Gericht,Gutachten,Klugheit,Spruch,Urteil,Vernunft,Weisheit
+juízo|m|1Gericht,Gutachten,Klugheit,Spruch,Urteil,Vernunft,Weisheit
 já||0schon
 já||1bereits
 já não||2nicht mehr
@@ -4264,7 +4264,7 @@ laborioso||1arbeitsam,geschäftig
 lacrar||1siegeln,versiegeln
 lacrimejar||1tränen
 lacónico||1bündig,gedrängt,kurz
-ladeira||1Abhang,Halde
+ladeira|f|1Abhang,Halde
 ladino|m|1abgefeimt,arglistig,gerieben,gewiegt,listig,schlau
 lado|m|1Flanke,Seite
 ladrar||1bellen
@@ -4273,9 +4273,9 @@ ladrão|m|1Freibeuter,Wegelagerer
 lagarta||1Raupe
 lago|m|1Bassin,See,Teich,Tümpel,Weiher
 lagosta||1Hummer
-laguna||1Lagune
-laia||1Abart,Art,Gattung,Sorte
-laico||1Laie
+laguna|f|1Lagune
+laia|f|1Abart,Art,Gattung,Sorte
+laico|m|1Laie
 lama|f|1Dreck,Kot,Schlamm,Schmutz
 lamber||1lecken
 lambuzar||1schmieren
@@ -4285,9 +4285,9 @@ lamentavelmente||1bedauerlich,leider
 lamento|m|1Beschwerde
 lamentável||1bedauerlich,bedauernswert
 lanche|m|0Zwischenmahlzeit,Snack
-lantejoula||1Flitter
+lantejoula|f|1Flitter
 lanterna|f|0Taschenlampe,Laterne
-lanugem||1Daune,Flaum
+lanugem|f|1Daune,Flaum
 lançar||1schleudern,sich brechen,sich erbrechen,sich übergeben,werfen
 lar|m|1Herd
 laranja|f|0Orange
@@ -4296,14 +4296,14 @@ lareira|f|1Kamin
 largar||1lassen,unterlassen,zurücklassen,überlassen
 largo||1breit,weit
 laringe||1Kehlkopf
-larva||1Larve
-lasca||1Splitter
+larva|f|1Larve
+lasca|f|1Splitter
 lascar||1splittern
 lascivo||1ausgelassen
 lastimar||1Mitleid haben,bemitleiden,sich erbarmen
 lastimar-se||1klagen,sich beklagen,verklagen
 lastimável||1erbärmlich
-lastro||1Ballast
+lastro|m|1Ballast
 lata||1Blech
 latino|m|1lateinisch
 latir||1bellen
@@ -4312,7 +4312,7 @@ lava||1Lava
 lavar||0waschen
 lavar||1spülen
 lavrar||1meißeln,pflügen,sticken,ziselieren
-laçada||1Masche
+laçada|f|1Masche
 laço|m|1Masche
 leal||1brav,gläubig,harmlos,loyal,tapfer,treu,tüchtig,unumwunden,wacker,bieder
 lebre|f|1Hase
@@ -4324,9 +4324,9 @@ legião|f|1Legion
 legume|m|1Gemüse
 legível||1leserlich
 lei|f|1Gesetz
-leigo||1Laie
+leigo|m|1Laie
 leilão|m|1Auktion,Versteigerung
-leira||1Beet
+leira|f|1Beet
 leite|m|1Milch
 leito|m|1Bett
 lema|m|1Devise,Wahlspruch
@@ -4335,13 +4335,13 @@ lembrar-se||0sich erinnern
 lembrar-se||1behalten,gedenken
 leme|m|1Lenkrad
 lenda|f|1Märchen
-lentilha||1Linse
+lentilha|f|1Linse
 lento||0langsam
 lenço|m|1Taschentuch
 lençol|m|0Bettlaken
 lençol|m|1Betttuch,Laken,Scheibe,Schicht
 lençol de água|m|1Gewässer
-leopardo||1Leopard
+leopardo|m|1Leopard
 ler||1lesen
 lesma||1Schnecke
 leste|m|1Orient,Osten
@@ -4358,14 +4358,14 @@ levar consigo||2mitbringen,mitnehmen
 levar de rastos||1nachschleppen,schleppen
 leve||0leicht
 leão|m|1Löwe
-libelo||1Pamphlet
+libelo|m|1Pamphlet
 liberal|m|1freigebig,freisinnig,liberal
 liberdade|f|0Freiheit
 libertino|m|1ausschweifend
 libra|f|1Pfund,Pfund Sterling
 licenciado|m|1Magister
 licença|f|1Erlaubnis,Gewerbeschein,Lizenz,Urlaub
-licor||1Likör
+licor|m|1Likör
 lidar||1arbeiten,kämpfen
 liga|f|1Allianz,Bündnis,Legierung,Liga,Bund,Verbindung
 ligadura|f|1Bandage
@@ -4378,7 +4378,7 @@ limar||1feilen
 limitar||1begrenzen,beschränken,einschränken
 limite|m|1Schranke
 limite de velocidade|m|1Höchstgeschwindigkeit
-limonada||1Limonade
+limonada|f|1Limonade
 limpar||0putzen
 limpar||1harken,wischen
 limpeza|f|1Reinheit,Reinlichkeit,Sauberkeit
@@ -4386,7 +4386,7 @@ limpo||0sauber
 limpo||1blank,rein,reinlich
 limão|m|0Zitrone
 lindo||1hübsch
-linguado||1Seezunge
+linguado|m|1Seezunge
 linguagem|f|1Sprache
 linha|f|0Gleis,Linie
 linha|f|1Garn,Gesichtszug,Reihenfolge,Senkel,Tour,Zeile,Zug
@@ -4403,10 +4403,10 @@ liturgia|f|1Liturgie
 Lituânia||1Litauen
 lituânio||2litauisch
 livraria|f|0Buchhandlung
-livreiro||1Buchhändler
+livreiro|m|1Buchhändler
 livro|m|1Buch
 lixo|m|0Müll
-liça||1Arena,Kampfplatz
+liça|f|1Arena,Kampfplatz
 lição|f|1Lektion,Unterrichtsstunde
 lobo|m|0Wolf
 local|m|1Anstalt,Fleck,Gelass,Ort,Stätte,Terrain,lokal,örtlich
@@ -4419,26 +4419,26 @@ logo que||2kaum
 lograr||1Erfolg haben,betrügen,gelingen,hintergehen,täuschen,äffen
 loiro||1blond
 loja|f|1Firma,Geschäft,Kaufladen,Lagerhaus,Magazin,Warenhaus
-lombriga||2Spulwurm
+lombriga|f|2Spulwurm
 Londres||1London
 longe||1ab,dahin,fort,heraus,hinweg,weg
 longo||1lang
 loquaz||1beredsam
-losango||1Rhombus
+losango|m|1Rhombus
 lote||1Parzelle
 lotear||1verlosen
 loteria|f|1Lotterie,Lotto,Tombola
 louco||1irre,toll,verrückt,wahnsinnig
-loureiro||1Lorbeer,Lorbeerbaum
+loureiro|m|1Lorbeer,Lorbeerbaum
 louro||1Lorbeer,Lorbeerbaum,blond
 louvar||1Beifall spenden,anpreisen,applaudieren,loben,preisen
-louvor||1Lob
+louvor|m|1Lob
 lua|f|0Mond
 lucrar||1erringen,gewinnen,profitieren
 lucro|m|1Gewinn,Interesse,Vorteil,Überschuss
 ludibriar||1narren;2zum besten halten
 lugar|m|1Anstalt,Anstellung,Fleck,Gelass,Ort,Stätte,Terrain,Amt
-lula||1Tintenfisch
+lula|f|1Tintenfisch
 luminoso||1hell,licht
 luneta||1Fernrohr
 lustre|m|1Kronleuchter
@@ -4448,7 +4448,7 @@ luva|f|0Handschuh
 luxo|m|1Aufwand,Luxus
 luxuoso||1luxuriös
 luxuriante||1luxuriös
-luzeiro||1Glanz
+luzeiro|m|1Glanz
 luzente||1blank,hell,licht
 luzir||1blinken,glänzen,leuchten,scheinen,schimmern,strahlen
 lá dentro||0drinnen
@@ -4467,11 +4467,11 @@ líquido|m|1dünnflüssig,flüssig
 lírio|m|1Lilie
 lógica|f|1Logik
 lógico||1logisch
-lúcio||1Hecht
+lúcio|m|1Hecht
 macaco|m|0Affe
 macaco|m|1Heber
 machado|m|1Axt,Beil
-macieira||1Apfelbaum
+macieira|f|1Apfelbaum
 macio||1weich
 maciço|m|1massiv
 macular||1beflecken,flecken,sudeln
@@ -4491,7 +4491,7 @@ mais||1am liebsten,am meisten,ferner,lieber,mehr,meist,noch,noch einmal,und,weit
 mais adiante||2fort,weiter
 maiúsculo||1groß
 majestoso||1erhaben,majestätisch
-major||1Major
+major|m|1Major
 mal|m|1kaum
 mal-me-quer|m|1Gänseblümchen
 mala|f|0Koffer,Handtasche
@@ -4502,10 +4502,10 @@ maleta|f|1Handkoffer
 malha|f|1Masche
 malhar||1dreschen,hauen,schlagen
 malicioso||1arg,arglistig,boshaft,heimtückisch,hämisch,tückisch
-malogro||1Fiasko,Misserfolg
+malogro|m|1Fiasko,Misserfolg
 malta||1Bande,Horde,Tross
 malvado||1arg,arglistig,boshaft,heimtückisch,hämisch,tückisch
-malária||1Malaria
+malária|f|1Malaria
 mama||1Brust
 mamar||1lutschen,saugen
 mamilo|m|1Zitze
@@ -4525,14 +4525,14 @@ manifesto|m|1Manifest,augenscheinlich,ersichtlich,evident,offenbar;2anschaulich
 manipular||1handhaben,manipulieren
 manobra|f|1Manöver
 manobrar||1manövrieren
-mansarda||1Mansarde
+mansarda|f|1Mansarde
 manso||1zahm
 manta|f|0Decke
 manteiga|f|0Butter
 manter||1aufhalten,halten
 manto|m|1Schleier
 manuscrito|m|1Handschrift,Manuskript
-maometismo||1Islam
+maometismo|m|1Islam
 mapa|m|0Karte,Landkarte
 maquinaria|f|1Maschinerie
 mar|m|1Meer,See
@@ -4547,10 +4547,10 @@ margem|f|1Rand
 marido|m|0Ehemann
 marido|m|1Gatte,Gemahl
 marinheiro|m|1Seemann
-mariposa||1Falter,Schmetterling
-marmelo||1Quitte
-maroto||1Gauner,Halunke,Schurke,Spitzbube
-marreco||1Gans
+mariposa|f|1Falter,Schmetterling
+marmelo|m|1Quitte
+maroto|m|1Gauner,Halunke,Schurke,Spitzbube
+marreco|m|1Gans
 marreta||1Hammer
 Marrocos||1Marokko
 martelo|m|0Hammer
@@ -4563,24 +4563,24 @@ massa|f|0Nudeln,Teig
 massa|f|1Klotz,Masse,Pasta,Paste
 massacrar||1erschlagen,massakrieren,schlachten
 massacre|m|1Gemetzel
-massagem||1Massage
+massagem|f|1Massage
 mastigar||1kauen
-mastro||1Mast
+mastro|m|1Mast
 mata|f|1Forst,Wald
 mata virgem|f|2Urwald
 matança|f|1Gemetzel
 matar||1ermorden,erschlagen,schlachten,töten
-matemática||1Mathematik
+matemática|f|1Mathematik
 matemático||1mathematisch
 material|m|1Material,Zutat,materiell
 matiz|m|1Abstufung,Nuance,Schattierung,Ton
 matéria|f|1Materie
 mau||1böse,schlecht,Übeltäter,Bösewicht
-maxila||1Kiefer
+maxila|f|1Kiefer
 maçaneta||2Knopf
 maçar||1hauen,schlagen
 maçã|f|0Apfel
-mecha||1Docht
+mecha|f|1Docht
 mecânica|f|1Mechanik
 mecânico|m|1Mechaniker
 medalha|f|1Medaille
@@ -4594,7 +4594,7 @@ medir||1abmessen,messen
 Mediterrâneo||1Mittelmeer
 medo|m|0Angst
 medo|m|1Furcht
-megera||1Megäre,Weib
+megera|f|1Megäre,Weib
 meia|f|0Socke,Strumpf
 meigo||1delikat,fein,gelinde,süß,zart
 meio|m|1Element,Milieu,Mitte,Mittelpunkt,Zentrum,halb
@@ -4607,8 +4607,8 @@ melhorar||1bessern,veredeln,ausbessern,verbessern;2Tierzucht betreiben
 melindrar||1Anstoß erregen
 melodia|f|1Melodie
 melodrama||1Melodram,Singspiel
-meloeiro||1Melone
-melro||1Amsel
+meloeiro|m|1Melone
+melro|m|1Amsel
 melão|m|1Melone
 membrana|f|1Tunika
 membro|m|1Anhänger,Glied,Mitglied
@@ -4638,10 +4638,10 @@ mesmo||1gar,gleiche,gleicher,gleiches,selbe,selber,selbes,selbst,sogar;2ja
 mesquita|f|1Moschee
 mestra|f|1Lehrerin
 mestre|m|1Lehrer,Meister
-mesura||1Reverenz,Verbeugung
+mesura|f|1Reverenz,Verbeugung
 metade|f|1Hälfte,Mitte
 metal|m|1Metall
-meteoro||1Meteor
+meteoro|m|1Meteor
 meter||1legen,setzen,stecken,stellen
 meter a pique||2ertränken
 metro|m|0U-Bahn,Meter
@@ -4650,17 +4650,17 @@ metálico||1metallisch
 meu||1mein
 mexer||1anrühren,berühren,mengen,mischen,quirlen,schwingen,tangieren,bewegen,erregen,rühren,schlingen
 mexer-se||1sich bewegen
-mexilhão||1Miesmuschel
+mexilhão|m|1Miesmuschel
 micro-ondas|m|0Mikrowelle
 microfone|m|1Mikrophon
-microscópio||1Mikroskop
+microscópio|m|1Mikroskop
 mil||1tausend
 milagre|m|1Wundertat
 milha|f|1Meile
 milho|m|0Mais
 milhão|m|1Million
 milímetro|m|1Millimeter
-mimo||1Gabe,Geschenk,Vermächtnis
+mimo|m|1Gabe,Geschenk,Vermächtnis
 mimosear||1bewirten,hätscheln,traktieren,verhätscheln,verziehen,verzärteln
 mimoso||1delikat,fein,gelinde,zart
 mina|f|1Bergwerk
@@ -4681,7 +4681,7 @@ miríade||1Myriade
 miserável||1elend,erbärmlich,jämmerlich
 missa|f|1Gottesdienst
 missionário|m|1Missionar
-missiva||1Brief
+missiva|f|1Brief
 missão|f|1Mission
 mistificar||1narren;2zum besten halten
 mistura|f|1Gemisch
@@ -4691,10 +4691,10 @@ miséria|f|1Not
 mitigar||1abstumpfen
 mobilizar||1mobilisieren
 mobiliário|m|1Hausgerät
-mobília||1Hausgerät
+mobília|f|1Hausgerät
 mochila|f|0Rucksack
-mochila||1Tornister
-mocho||1Eule
+mochila|f|1Tornister
+mocho|m|1Eule
 moda|f|1Mode,Wut
 modelar||1ein Modell machen,formen,modellieren,typisch
 modelo|m|1Modell,Schablone
@@ -4705,15 +4705,15 @@ moderno||1modern
 modesto||1anspruchslos,bescheiden
 modificar||1modifizieren,tauschen,umwechseln,wechseln,ändern,umtauschen,umändern
 modo|m|1Art,Manier;2Mode
-modéstia||1Bescheidenheit
+modéstia|f|1Bescheidenheit
 moeda|f|0Münze,Währung
 moeda|f|1Geldstück
 moer||1mahlen
 mofar||1schimmeln,verschimmeln
 moinho|m|1Mühle
-mola||1Triebfeder
+mola|f|1Triebfeder
 moldar||1ein Modell machen,formen,modellieren
-moldura||1Einfassung,Rahmen
+moldura|f|1Einfassung,Rahmen
 mole||1weich
 molestar||1Kummer bereiten,beengen,bekümmern,belästigen,betrüben,genieren,kränken,lästig fallen,verdrießen,ärgern,behindern,stören
 molhado||0nass
@@ -4730,7 +4730,7 @@ montar||1montieren,reiten
 monte|m|1Berg
 monte de lenha|m|1Scheiterhaufen
 montão|m|1Haufen
-montículo||1Höhe
+montículo|m|1Höhe
 monumento|m|1Denkmal,Monument
 monótono||1eintönig,monoton
 morada||1Wohnhaus,Wohnung
@@ -4740,7 +4740,7 @@ moralidade|f|1Sittlichkeit
 morango|m|0Erdbeere
 morar||1hausen,wohnen
 morcego|m|1Fledermaus
-mordaça||1Maulkorb
+mordaça|f|1Maulkorb
 morder||1beißen
 mordomo-mor||1Kammerherr,Kämmerer
 moreno||1braun
@@ -4750,7 +4750,7 @@ mortal||1sterblich
 morte|f|1Tod
 morto|m|1Kadaver,Leiche,gestorben,tot,verstorben
 mosquito|m|1Moskito,Mücke,Stechmücke
-mostarda||1Senf
+mostarda|f|1Senf
 mosteiro|m|1Kloster
 mostrador de relógio|m|1Zifferblatt
 mostrar||0zeigen
@@ -4762,12 +4762,12 @@ motivo|m|1Beweggrund,Grund,Motiv,Thema
 motocicleta|f|1Moped,Motorrad
 motor|m|1Motor
 motorista|m|1Chauffeur,Fahrer
-mourão||1Pfeiler,Pfosten
+mourão|m|1Pfeiler,Pfosten
 mover||1bewegen,erregen
 mover-se||1sich bewegen
 movimento|m|1Bewegung
 moça|f|1Dirne,Mädchen
-muco||1Schleim
+muco|m|1Schleim
 mudança|f|1Tausch,Veränderung,Änderung,Abwechslung
 mudar||0ändern,wechseln
 mudar||1tauschen,umtauschen,umwechseln,umändern
@@ -4792,14 +4792,14 @@ munição|f|1Munition
 munição de guerra|f|1Munition
 muralha|f|1Wall
 murmurar||1murmeln,murren
-murmúrio||1Gemurmel
+murmúrio|m|1Gemurmel
 muscular||1muskulös
 museu|m|1Museum
 musgo|m|1Moos
 musical||1musikalisch
 musicar||1musizieren
-mácula||1Fleck,Flecken
-mágica||1Magie
+mácula|f|1Fleck,Flecken
+mágica|f|1Magie
 máquina|f|1Apparat,Maschine,Vorrichtung
 máquina de escrever|f|1Schreibmaschine
 máquina de lavar|f|0Waschmaschine
@@ -4807,9 +4807,9 @@ máquina de lavar loiça|f|0Spülmaschine
 mármore|m|1Marmor
 mártir|m|1Märtyrer
 máscara|f|1Maske
-máximo||1Maximum
+máximo|m|1Maximum
 mãe|f|1Mutter
-mãezinha||1Mama,Mütterchen
+mãezinha|f|1Mama,Mütterchen
 mão|f|1Hand
 médico|m|1Arzt;2Doktor,doktor
 médio|m|1mittlere,mittlerer,mittleres
@@ -4830,10 +4830,10 @@ na realidade||2fürwahr,wahrhaftig,wahrlich,wirklich
 na sua generalidade||2überhaupt
 na suposição de||2falls,insofern,wenn,wofern
 na verdade||2allerdings,bestimmt,freilich,gewiss,immerhin,wohl,zwar,ja,ja doch,fürwahr,wahrhaftig,wahrlich,wirklich
-nabo||1Kohlrübe
+nabo|m|1Kohlrübe
 nacional||1national
 nacionalidade|f|1Staatsangehörigkeit
-naco||1Fleck,Stück
+naco|m|1Fleck,Stück
 nada|m|1gar nichts,nichts
 nadar||0schwimmen
 naipe|m|1Abzeichen,Emblem,Sinnbild
@@ -4843,7 +4843,7 @@ namorar||1den Hof machen,poussieren
 narcotizar||1betäuben,narkotisieren
 nariz|m|1Nase
 narrar||1erzählen
-narrativa||1Erzählung,Geschichte
+narrativa|f|1Erzählung,Geschichte
 nascer||0geboren werden
 nascer||1entstehen
 nascimento|m|1Geburt
@@ -4857,7 +4857,7 @@ navegar||1fahren
 navio|m|0Schiff
 navio a vapor|m|2Dampfer
 nação|f|1Nation,Volk,Staat
-neblina||1Nebel
+neblina|f|1Nebel
 necessitar||1benötigen,brauchen,nötig haben
 necessário||1erforderlich,notwendig,nötig
 negar||1leugnen,verneinen
@@ -4889,7 +4889,7 @@ nevar||1schneien
 neve|f|1Schnee
 nevoeiro|m|0Nebel
 nicho|m|1Nische
-nimbo||1Nimbus
+nimbo|m|1Nimbus
 ninar||1wiegen
 ninguém||1keine,keiner,keines,niemand
 ninho|m|1Horst,Nest
@@ -4926,7 +4926,7 @@ novela|f|1Novelle
 Novembro|m|1November
 noventa||1neunzig
 novidade|f|1Neuheit
-novilho||1Kalb
+novilho|m|1Kalb
 novo||1frisch,neu,unberührt
 noz|f|1Nuss,Walnuss
 nu||1bloß,nackt
@@ -4949,7 +4949,7 @@ não tomar conhecimento||2ignorieren,nicht berücksichtigen,unbeachtet lassen
 não-te-esquece||1Vergissmeinnicht
 névoa|f|1Nebel
 nível|m|1Niveau
-nódoa||1Fleck,Flecken
+nódoa|f|1Fleck,Flecken
 nós|m|1uns,unser,wir
 núcleo|m|1Kern
 número|m|1Anzahl,Nummer,Ziffer
@@ -4963,7 +4963,7 @@ oboé||1Oboe
 obra|f|1Handlung,Werk
 obra de carpintaria|f|1Gebälk
 obrar||1agieren,handeln,verfahren,vorgehen,wirken
-obreiro||1Arbeiter
+obreiro|m|1Arbeiter
 obrigado||1danke
 obrigar||1aufdrängen,zwingen,dringen
 obrigação|f|1Gebühr
@@ -4975,7 +4975,7 @@ observação|f|1Bemerkung,Beobachtung
 obstinado||1eigensinnig,halsstarrig,hartnäckig,starrköpfig,trotzig
 obstinar-se||1sich eigensinnig in den Kopf setzen,trotzen
 obstáculo|m|1Schranke,Zaun
-obséquio||1Gefälligkeit
+obséquio|m|1Gefälligkeit
 obter||1anschaffen,bekommen,beschaffen,besorgen,erbeuten,erlangen,erreichen,erringen,erzielen,habhaft werden,reichen,sich erwerben,verschaffen,empfangen,erhalten
 obtuso||1stumpf
 ocasionar||1hervorrufen
@@ -5000,16 +5000,16 @@ oferecer||1beschenken,schenken,stiften,verschenken,weihen,widmen,zueignen,verehr
 oficial|m|1Beamter,Offizier,amtlich,offiziell
 oficina|f|1Atelier,Werkstatt
 oftalmologista|m|1Augenarzt
-ofício||1Anstellung,Beruf,Gewerbe,Handwerk,Amt
+ofício|m|1Anstellung,Beruf,Gewerbe,Handwerk,Amt
 ofício divino||2Gottesdienst
 oh||1ach,oh
 oitenta||1achtzig
 oito||1acht
 olha||1Bouillon,Fleischbrühe
-olhadela||1Einsicht
+olhadela|f|1Einsicht
 olho|m|1Auge,Knospe,Sprössling
-olimpo||1Himmel
-olmo||1Ulme
+olimpo|m|1Himmel
+olmo|m|1Ulme
 ombro|m|0Schulter
 ombro|m|1Achsel
 omitir||1verpassen
@@ -5020,7 +5020,7 @@ ondear||1wallen,wogen
 ondular||1wallen,wogen
 ontem||0gestern
 onze||1elf
-onça||1Jaguar,Unze
+onça|f|1Jaguar,Unze
 operar||1operieren
 operação|f|1Operation
 operoso||1arbeitsam,geschäftig
@@ -5029,9 +5029,9 @@ opinar||1befinden,erachten,meinen;2dafür halten,dafürhalten
 opinião|f|1Gesinnung,Gutdünken,Meinung,Äußerung
 oposição|f|1Opposition
 optar||1auslesen,auswählen,erwählen,wählen
-opúsculo||1Broschüre
+opúsculo|m|1Broschüre
 ora||1gegenwärtig,jetzt,nun
-orador||1Redner,Sprecher
+orador|m|1Redner,Sprecher
 orar||1beten
 oração|f|1Gebet
 ordem|f|1Dekoration,Orden,Anlass,Befehl,Weisung
@@ -5059,7 +5059,7 @@ orquestra|f|1Orchester
 orquídea|f|1Orchidee
 ortodoxo|m|1orthodox
 orvalhar||1besprengen
-orvalho||1Tau
+orvalho|m|1Tau
 orçamento|m|1Budget
 orçar||1abschätzen,berechnen,bewerten,einschätzen,erachten,kalkulieren,rechnen,schätzen
 os||1das,der,die
@@ -5067,10 +5067,10 @@ os dois||2beide
 osso|m|0Knochen
 osso|m|1Gebein
 ostentação|f|1Gala,Parade,Pomp,Staat
-ostra||1Auster
+ostra|f|1Auster
 otimismo|m|1Optimismus
 otimista|m|1Optimist
-otário||1Gans
+otário|m|1Gans
 ou||1oder
 ouriço|m|0Igel
 ouro|m|1Gold
@@ -5098,9 +5098,9 @@ pacote|m|1Paket,Päckchen
 pacto|m|1Akkord,Traktat
 pacífico||1friedlich,gemütlich
 padaria|f|0Bäckerei
-padaria||1Backstube
+padaria|f|1Backstube
 padecer||1aushalten,dulden,erdulden,erleiden,ertragen,leiden
-padeiro||1Bäcker
+padeiro|m|1Bäcker
 padre|m|1Priester,Pastor,Pfarrer
 padrinho|m|1Pate
 padrinho de batismo|m|1Pate
@@ -5123,32 +5123,32 @@ palavra-passe|f|0Passwort
 Palestina|f|1Palästina
 paletó|m|1Jacke,Überzieher,Mantel
 palha|f|1Stroh
-palhaço||1Narr
+palhaço|m|1Narr
 palito de fósforo||1Streichholz,Zündholz
-paliçada||1Palisade,Planke,Umzäunung
+paliçada|f|1Palisade,Planke,Umzäunung
 palma||1Handfläche,Palme
-palmeira||1Palme
+palmeira|f|1Palme
 palpar||1antasten,befühlen,betasten,fühlen,tappen,tasten
 palrar||1plaudern,schwatzen
 palácio|m|0Palast,Schloss
 palácio do bispo|m|1Bistum
-pancada||1Hieb,Streich
-panela||1Hafen,Kanne,Krug,Topf
+pancada|f|1Hieb,Streich
+panela|f|1Hafen,Kanne,Krug,Topf
 panfleto|m|1Pamphlet
-pano||1Leinwand,Linnen,Stoff,Tuch
+pano|m|1Leinwand,Linnen,Stoff,Tuch
 pano de chaminé||1Kapuze
 panorama|m|1Anblick,Ansicht,Übersicht
-pantufa||1Pantoffel
+pantufa|f|1Pantoffel
 papa|m|1Papst
 papagaio|m|1Papagei
 papai|m|1Väterchen
 papas|m|1Brei,Mus
 papel|m|1Papier
 papel higiénico|m|0Toilettenpapier
-papelaria||1Schreibwarenhandlung
+papelaria|f|1Schreibwarenhandlung
 papeleta||1Anschlag,Anschlagzettel
 papelão|m|1Karton
-papoula||1Mohn
+papoula|f|1Mohn
 par|m|1gepaart,paarweise
 para||1an,für,in,nach,um zu,zu,um
 para baixo||1herab;2unten,abwärts,herunter,hinab,hinunter
@@ -5172,7 +5172,7 @@ paralisar||1lähmen,paralysieren;2lahm legen,lahmlegen
 paralisia|f|1Lähmung
 parar||1anhalten,halten,stocken,stoppen
 parar de||2aufhören
-paraíso||1Paradies
+paraíso|m|1Paradies
 parcela|f|1Anteil,Parzelle
 parceria|f|1Assoziation,Verbindung,Vereinigung
 parcial||1parteiisch
@@ -5190,17 +5190,17 @@ parolar||1plaudern,schwatzen
 paroleiro||1geschwätzig,schwatzhaft
 parolice||1Geplauder
 parte|m|1Anteil,Partie,Stück
-parteira||1Hebamme
+parteira|f|1Hebamme
 participar||1Auskunft geben,anschließen,informieren,mitmachen,mitteilen,teilhaftig machen,teilnehmen,verbinden
 particular||1abgesondert,einzeln,gemütlich,innig,intim,privat,spezial,speziell,vertraulich,vertraut;2separat
-particípio||2Partizip
+particípio|m|2Partizip
 partida|f|1Abgang,Abzug,Anlasser,Partei,Fraktion
 partido|m|1Fraktion,Partei
 partir||0zerbrechen,abfahren
 partir||1abbrechen,abreisen,anlaufen,aufbrechen,brechen,fortgehen,spalten,schneiden
 partir em pedaços||2zerschlagen
 partir-se||1brechen
-parvo||1Idiot
+parvo|m|1Idiot
 parábola|f|1Allegorie,Sinnbild
 parágrafo|m|1Absatz,Paragraph
 paróquia|f|1Sprengel
@@ -5220,7 +5220,7 @@ pasta|f|1Pasta,Paste,Teig
 pasta de dentes|f|0Zahnpasta
 pastar||1grasen
 pastel||1Pastete
-pastelaria||1Gebäck
+pastelaria|f|1Gebäck
 pastor|m|1Pastor,Pfarrer,Senner
 pastorear||1weiden
 patente|f|1augenscheinlich,ersichtlich,evident,offenbar;2anschaulich
@@ -5239,8 +5239,8 @@ paus|m|1Treff
 pavilhão|m|1Banner,Fahne,Pavillon
 pavimentar||1pflastern
 pavimento|m|1Diele,Etage,Fußboden,Geschoss,Stock,Stockwerk,Boden
-pavio||1Docht
-pavor||1Schreck
+pavio|m|1Docht
+pavor|m|1Schreck
 pavão|m|1Pfau
 paz|f|0Frieden
 paz|f|1Friede
@@ -5271,15 +5271,15 @@ peito|m|1Brust,Busen
 peixe|m|1Fisch
 pele|f|0Haut
 pele|f|1Fell,Pelz
-peleja||1Kampf,Schlacht
+peleja|f|1Kampf,Schlacht
 pelejar||1kämpfen
-peliça||1Pelz
+peliça|f|1Pelz
 pelo contrário||2dagegen,entgegengesetzt,gegenteils,hingegen,im Gegensatz
 pelo menos||2wenigstens
 peludo||1haarig,zottig
 película|f|1Film
 pena|f|1Betrübnis,Verdruss
-penca||1Bund,Büschel
+penca|f|1Bund,Büschel
 pender||1hängen
 pendurar||1anhängen,anklammern,haken,häkeln
 pendão||1Banner,Fahne,Standarte
@@ -5294,7 +5294,7 @@ penso|m|1Bandage
 pensão|f|1Fremdenheim,Pension
 pente||1Kamm
 Pentecostes||1Pfingsten
-penugem||1Daune,Flaum
+penugem|f|1Daune,Flaum
 península|f|1Halbinsel
 pepino|m|0Gurke
 pequena face||2Facette
@@ -5305,7 +5305,7 @@ Pequim||1Peking
 pera|f|0Birne
 perante||1jüngst,vor
 percentagem|f|1Prozent,Zins
-percevejo||1Wanze
+percevejo|m|1Wanze
 percurso|m|1Kurs,Kursus
 percutir||1klopfen,schlagen
 perda|f|1Verlust
@@ -5314,10 +5314,10 @@ perdoar||1entschuldigen,verzeihen
 perdão|m|1Begnadigung,Vergebung,Verzeihung
 perecer||1umkommen,untergehen,zu Grunde gehen
 peregrinar||1pilgern;2wallfahren,wallfahrten
-pereira||1Birnbaum
+pereira|f|1Birnbaum
 perene||1ewig
 perfeito|m|1perfekt,trefflich,vollendet,vollkommen
-perfeição||1Vollendung,Vollkommenheit
+perfeição|f|1Vollendung,Vollkommenheit
 perfil|m|1Profil
 perfumar||2parfümieren
 perfume|m|1Parfüm
@@ -5339,7 +5339,7 @@ perplexidade|f|1Hemmnis,Verlegenheit
 perpétuo||1ewig
 perseguir||1fahnden,verfolgen
 perseverar||1aushalten,beharren,bestehen,verharren;2andauern
-persiana||1Jalousie;2Rollladen
+persiana|f|1Jalousie;2Rollladen
 persistente||1ausdauernd,beharrlich,zähe
 persistir||1aushalten,beharren,bestehen,verharren;2andauern
 personagem|f|1Person
@@ -5349,7 +5349,7 @@ pertencer||1angehören,gehören,zugehören
 perto de||2an,bei,neben,beinahe,fast,nahezu,schier,ungefähr
 perturbar||1in Unordnung bringen,in Verwirrung bringen,verwirren
 perturbação|f|1Gewirr,Trubel,Verwirrung,Wirrsal
-peruca||1Perücke
+peruca|f|1Perücke
 perverso||1arg,arglistig,boshaft,heimtückisch,hämisch,tückisch
 perímetro|m|1Umfassung,Umkreis,Umfang
 período|m|1Periode
@@ -5374,9 +5374,9 @@ peste|f|1Pest
 petição|f|1Bittschrift
 petróleo|m|1Petroleum
 peça|f|1Klotz
-peçonha||1Gift
-peúga||1Socke
-piada||1Jux,Scherz,Spaß
+peçonha|f|1Gift
+peúga|f|1Socke
+piada|f|1Jux,Scherz,Spaß
 piano|m|1Klavier
 piar||1piepen,zwitschern
 pica-pau||1Specht
@@ -5386,8 +5386,8 @@ pico|m|1Dorn,Grat,Stift,Zinke,Zipfel
 piedoso||1fromm,gottesfürchtig
 pijama||1Schlafanzug
 pilha|f|0Batterie
-pilha||1Haufen
-pilhagem||1Raub
+pilha|f|1Haufen
+pilhagem|f|1Raub
 pilhar||1berauben,plündern,rauben
 piloso||1haarig,zottig
 pilotar||1lotsen,steuern
@@ -5397,7 +5397,7 @@ pimenta|f|0Pfeffer
 pimenta-do-reino||1Pfeffer
 pimento|m|0Paprika
 pincelar||1malen
-pinga||1Branntwein,Schnaps
+pinga|f|1Branntwein,Schnaps
 pingar||1triefen,tropfen,träufeln
 pinguim|m|0Pinguin
 pinheiro|m|1Fichte,Föhre,Tanne,Kiefer
@@ -5407,7 +5407,7 @@ pintura|f|1Bild,Gemälde
 pio||1fromm,gottesfürchtig
 piolho|m|1Laus
 pioneiro|m|1Bahnbrecher,Pionier
-pipa||1Fass,Tonne
+pipa|f|1Fass,Tonne
 pipocar||1bersten,platzen,zerplatzen,zerspringen
 piquenique||1Picknick
 pirata|m|1Pirat
@@ -5430,14 +5430,14 @@ pleito|m|1Prozess
 pleno||1voll
 plástico|m|0Plastik
 pneu|m|0Reifen
-pneumático||1Pneumatik
+pneumático|m|1Pneumatik
 pobre|m|1arm
 pobreza|f|1Armut
 podar||1abscheren,abschneiden,scheren,schneiden
 poder|m|1Fähigkeit,dürfen,können,vermögen,Gewalt
 poderoso||1mächtig,vermögend;2gewaltig
 podre||1faul,faulig
-poeira||1Staub
+poeira|f|1Staub
 poema|m|1Gedicht
 poesia|f|1Dichtkunst,Dichtung,Poesie
 poesia erótica|f|2Erotik,Sinnlichkeit
@@ -5446,7 +5446,7 @@ pois||2also
 pois bem||2nun,nun wohl
 pois que||1da;2denn,weil
 polaco|m|1Pole,polnisch
-polegada||1Zoll
+polegada|f|1Zoll
 polegar|m|1Daumen
 polemizar||1polemisieren
 policial|m|1Polizist,Schutzmann
@@ -5461,7 +5461,7 @@ polícia|m|1Häscher,Polizist,Schutzmann
 política|f|1Politik
 político|m|1politisch
 Polónia||1Polen
-pompa||1Pomp
+pompa|f|1Pomp
 ponche||1Punsch
 ponta|f|1Stift,Zinke,Zipfel
 ponte|f|0Brücke
@@ -5473,8 +5473,8 @@ ponto de vista|m|1Standpunkt
 pontual||1akkurat,genau
 pontuação|f|1Interpunktion
 pontudo||1spitz
-popa||1Heck
-populacho||1Pöbel,Volksmenge
+popa|f|1Heck
+populacho|m|1Pöbel,Volksmenge
 popular||1populär,volkstümlich
 população|f|1Bevölkerung
 por||1anstatt,durch,hindurch,kraft,mittelst,quer mitten,statt,vermittels,mit,von
@@ -5512,7 +5512,7 @@ porque||1da,denn
 porta|f|1Ausgang,Tür
 portanto||1also,daher,darum,deshalb
 porte||1Porto
-porteiro||1Dienstmann,Gepäckträger,Hausmeister,Portier
+porteiro|m|1Dienstmann,Gepäckträger,Hausmeister,Portier
 porto|m|1Hafen
 Portugal|m|0Portugal
 português|m|1Portugiese
@@ -5548,10 +5548,10 @@ povoado||1Dorf,Ort
 poço|m|1Brunnen,Schacht
 prado|m|1Aue
 Praga||1Prag
-pragmática||1Etikette
+pragmática|f|1Etikette
 praguejar||1lästern
 praia|f|0Strand
-prancha||1Brett
+prancha|f|1Brett
 prata|f|1Silber
 prateleira|f|0Regal
 prateleira|f|1Brett
@@ -5562,9 +5562,9 @@ prazer|m|1Freude,Genuss,Wohlgefallen
 praça|f|1Auktion,Börse,Soldat,Versteigerung
 prece||1Gebet
 precedente|m|1vorig
-preceptor||1Gouverneur
+preceptor|m|1Gouverneur
 precioso||1selten
-precipício||1Abgrund
+precipício|m|1Abgrund
 precisamente||1bündig
 precisar||0brauchen
 precisar||1benötigen,nötig haben
@@ -5579,16 +5579,16 @@ prefeito|m|1Bürgermeister
 prefeitura|f|1Rathaus
 preferir||1bevorzugen,den Vorzug geben,vorziehen
 prefixo|m|1Präfix
-prefácio||1Vorrede,Vorwort
+prefácio|m|1Vorrede,Vorwort
 pregar||1nageln,predigen
 prego|m|0Nagel
 prego||1Stift
-pregoeiro||1Herold
+pregoeiro|m|1Herold
 preguiçoso||0faul
 preguiçoso||1träge
 prejudicar||1beeinträchtigen,behelligen,behindern,hindern,stören,verhindern
 prejuízo|m|1Vorurteil
-preleção||1Vortrag
+preleção|f|1Vortrag
 prematuro||1früh
 premiar||1belohnen,lohnen,prämiieren,vergelten
 prenda|f|0Geschenk
@@ -5602,14 +5602,14 @@ preparo||1Bereitung,Vorbereitung
 preposição|f|1Präposition,Verhältniswort
 presa|f|1Errungenschaft,Raub
 prescrever||1anordnen,befehlen,gebieten,verordnen,vorschreiben
-prescrição||1Anlass,Befehl,Rezept,Weisung
+prescrição|f|1Anlass,Befehl,Rezept,Weisung
 presenciar||1ansehen,sehen
 presente|m|0Geschenk
 presente|m|1Gabe,Gegenwart,Vermächtnis,anwesend,heutig,gegenwärtig
 presentear||1beschenken,schenken,stiften,verehren,verschenken
 presidir||1den Vorsitz haben,führen,präsidieren
 pressagiar||1prognostizieren
-presságio||1Vorbedeutung
+presságio|m|1Vorbedeutung
 prestar a atenção||2aufpassen,beachten,zusehen
 prestar juramento||2beschwören,schwören
 prestar serviço||2bedienen,dienen
@@ -5708,11 +5708,11 @@ proprietário|m|1Inhaber
 propício||1bequem,gelegen,gemächlich,gewogen,gnädig,günstig,hold
 prosa|f|1Prosa
 prosperar||1gedeihen,gelingen,geraten,glücken,prosperieren
-prosseguimento||1Fortsetzung
+prosseguimento|m|1Fortsetzung
 prosseguir||1fortfahren,fortführen
 prostituir||1huren,prostituieren
 proteger||1behaupten,beschützen,schirmen,schützen,verteidigen,begünstigen,bergen
-protelação||1Aufschub,Verzögerung
+protelação|f|1Aufschub,Verzögerung
 protestar||1Einspruch erheben,anfechten,beanstanden,protestieren
 protesto|m|1Einspruch
 protetor solar|m|0Sonnencreme
@@ -5722,7 +5722,7 @@ prova|f|1Ausweis,Beleg,Examen,Beweis
 provar||1beglaubigen,bescheinigen,bezeugen,erhärten,erproben,kosten,probieren,versuchen,begründen,beweisen,prüfen,schmecken
 provavelmente||1wohl,wahrscheinlich
 proveito|m|1Gewinn,Interesse,Vorteil,Überschuss
-provento||1Einkommen,Rente
+provento|m|1Einkommen,Rente
 prover||1anschaffen,ausstatten,versehen,versorgen
 prover de armas||1bewaffnen,rüsten,waffnen
 provir||1abstammen,entspringen,entstehen,herkommen,stammen
@@ -5756,13 +5756,13 @@ publicidade|f|1Reklame
 pudico||1keusch,züchtig
 pudim||1Pudding
 pugilista||1Boxer
-pugna||1Kampf,Schlacht
+pugna|f|1Kampf,Schlacht
 pugnar||1ringen
 pugnar por||2behaupten,beschützen,verteidigen
 pular||1springen
 pulmão|m|1Lunge
-pulo||1Sprung
-pulseira||1Armband
+pulo|m|1Sprung
+pulseira|f|1Armband
 pulso|m|1Handgelenk,Puls
 pulular||1schwärmen,wimmeln
 punhal||1Dolch
@@ -5770,7 +5770,7 @@ punho|m|1Faust
 punir||1ahnden,bestrafen,strafen,züchtigen
 punição|f|1Bestrafung
 pureza|f|1Reinheit,Reinlichkeit,Sauberkeit,Zucht
-purgatório||1Fegefeuer
+purgatório|m|1Fegefeuer
 puro||1keusch,rein,reinlich,sauber,züchtig,blank
 purpúreo||1purpurn
 pus|m|1Eiter
@@ -5786,16 +5786,16 @@ pátria|f|1Heimat,Vaterland
 pânico|m|1Panik
 pântano|m|1Sumpf
 pão|m|1Brot
-pãozinho||1Brötchen,Semmel
+pãozinho|m|1Brötchen,Semmel
 pé|m|1Fuß
 pé ante pé|m|2lautlos
-pêndulo||1Uhr
+pêndulo|m|1Uhr
 pêsames||1Beileid
 pêssego|m|0Pfirsich
-pílula||1Pille
+pílula|f|1Pille
 pó|m|1Staub,Pulver
 pódio|m|1Estrade,Podium,Tribüne
-pólvora||1Pulver,Schießpulver
+pólvora|f|1Pulver,Schießpulver
 pôr||1legen,setzen,stecken,stellen
 pôr carga em||2aufladen,beauftragen,beladen,belasten,laden
 pôr em fogo||2anfeuern
@@ -5805,7 +5805,7 @@ público|m|1Publikum,öffentlich
 pútrido||1faul,faulig
 quadra|f|1Beet,Epoche,Zeitabschnitt
 quadril||1Hüfte
-quadrilha||1Bande,Horde,Tross
+quadrilha|f|1Bande,Horde,Tross
 quadro|m|1Ansicht,Bild,Bühne,Einfassung,Etat,Rahmen,Szene,Tabelle,Verzeichnis
 qualidade|f|1Abart,Art,Beschaffenheit,Eigenschaft,Gattung,Qualität,Sorte,Güte
 qualquer||1ein,einige,einiger,einiges,irgendein
@@ -5851,10 +5851,10 @@ querido||1hold,lieb
 questionar||1anfragen,fragen
 questionário|m|1Formular
 questão|f|1Angelegenheit,Ding,Sache,Werk
-quezília||1Abneigung,Antipathie;2Widerwillen
+quezília|f|1Abneigung,Antipathie;2Widerwillen
 quieto||1fromm,gelassen,ruhig,sanft
 quilha|f|1Kiel
-quinhão||1Anteil
+quinhão|m|1Anteil
 quinta-feira|f|1Donnerstag
 quintal|m|1Hof
 quinze||1fünfzehn
@@ -5864,7 +5864,7 @@ quotidiano||1täglich
 química|f|1Chemie
 rabi||1Rabbiner
 rabino|m|1Rabbiner
-rabo||1Fahne,Lunte,Rute,Schwanz,Schweif
+rabo|m|1Fahne,Lunte,Rute,Schwanz,Schweif
 rabugento||1brummig
 rachar||1hacken,spalten,splittern,hauen
 rachar-se||1bersten,platzen,zerplatzen,zerspringen
@@ -5885,7 +5885,7 @@ rapar||1radieren,schaben,kratzen
 rapariga|f|1Dirne,Mädchen
 rapaz|m|1Knabe
 rapidez|f|1Geschwindigkeit,Tempo
-rapina||1Raub
+rapina|f|1Raub
 raposa|f|0Fuchs
 rapsódia||1Rhapsodie
 raquete||1Rakete
@@ -5914,8 +5914,8 @@ rebate||1Alarm
 rebelar-se||1rebellieren,revoltieren,sich empören
 rebelde|m|1aufrührerisch
 rebelião|f|1Aufruhr,Revolte
-rebento||1Knospe,Sprössling
-rebocador||1Schlepper
+rebento|m|1Knospe,Sprössling
+rebocador|m|1Schlepper
 rebocar||1schmieren
 rebolar||1rollen,wälzen
 rebuçado|m|0Bonbon
@@ -5924,9 +5924,9 @@ recatado em excesso||2prüde,zimperlich
 recear||1befürchten,fürchten,sich ängsten,sich ängstigen
 receber||0bekommen
 receber||1annehmen,empfangen,genehmigen,erhalten
-receio||1Furcht
+receio|m|1Furcht
 receita|f|0Rezept
-receito||1Einkünfte,Einnahme,Erlös
+receito|m|1Einkünfte,Einnahme,Erlös
 recente||1frisch,neu,unberührt
 rechaçar||1austreiben,ausweisen,fortjagen,vertreiben,wegjagen
 rechear||1besetzen,füllen,garnieren,stopfen,verzieren,einfassen
@@ -5962,7 +5962,7 @@ redondo||1rund
 redundar||1resultieren
 reduzir||1reduzieren
 reduzir a fio||2spinnen
-refeitório||1Speisesaal,Speisezimmer
+refeitório|m|1Speisesaal,Speisezimmer
 refeição|f|1Mahlzeit
 referir||1angeben,berichten,melden,referieren
 referir-se||1sich beziehen,verkehren
@@ -5971,7 +5971,7 @@ referências|f|1Referenz
 refinar||1raffinieren,verfeinern
 refletir||1bedenken,berücksichtigen,betrachten,erwägen,reflektieren,sich überlegen
 refletir muito||2erwägen,nachdenken,nachsinnen
-reflexo||1Widerschein
+reflexo|m|1Widerschein
 reforma|f|0Rente
 reformado||1Emeritus
 refrescar||1erfrischen,erquicken
@@ -5979,7 +5979,7 @@ refugiar-se||1seine Zuflucht nehmen zu,sich flüchten
 refém|m|1Geisel
 refúgio|m|1Asyl,Hospiz,Zuflucht
 regalar||1bewirten,traktieren
-regalo||1Bewirtung,Speisung
+regalo|m|1Bewirtung,Speisung
 regar||1besprengen
 regatear||1dingen,feilschen
 regente|m|1Direktor,Leiter,Vorsteher
@@ -6032,10 +6032,10 @@ repetir||1entgegnen,wiederholen
 replicar||1entgegnen
 reportagem|f|2Reportage
 reportar-se||1anspielen,anspielen auf
-reposteiro||1Gardine,Vorhang
+reposteiro|m|1Gardine,Vorhang
 repousar||1ruhen,sich ausruhen
 repreender||1Vorwürfe machen,anhalten,vorwerfen,zureden,schelten
-repreensão||1Ermahnung,Zuspruch
+repreensão|f|1Ermahnung,Zuspruch
 representante|m|1Stellvertreter,Vertreter
 representar||1abbilden,repräsentieren,spielen,vertreten,vorstellen
 reprimir||1anhalten,bremsen,sperren
@@ -6107,13 +6107,13 @@ revolução|f|1Revolution
 revolver||1graben,wühlen
 revólver||1Revolver
 rezar||1beten
-riacho||1Bach
+riacho|m|1Bach
 ribeiro|m|1Bach
 ribombar||1donnern
-ribombo||1Donner
+ribombo|m|1Donner
 rico|m|1ausgiebig,reich,vermögend
 ridículo||1lächerlich
-rifa||1Lotterie,Lotto,Tombola
+rifa|f|1Lotterie,Lotto,Tombola
 rigoroso||1exakt,genau,rigoros,streng
 rijo||1befestigt,fest,haltbar
 rilhar||1beißen
@@ -6121,7 +6121,7 @@ rim|m|1Niere
 rima||1Reim
 rimar||1reimen
 rio|m|1Fluss
-ripa||1Latte
+ripa|f|1Latte
 riqueza|f|1Reichtum
 rir||0lachen
 rir-se||1lachen
@@ -6135,7 +6135,7 @@ ritual|m|1Agenda,Notizbuch,rituell
 rival|m|1Nebenbuhler
 rivalizar||1konkurrieren,wetteifern
 rocha|f|1Fels,Felsen
-rochedo||1Fels,Felsen
+rochedo|m|1Fels,Felsen
 roda|f|1Kreis,Rad,Bezirk
 rodear||1umgehen,umringen,umzingeln
 rodovia|f|1Landstraße
@@ -6144,7 +6144,7 @@ rolar||1rollen,wälzen
 Roma||1Rom
 romance|m|2Roman
 romantismo|m|1Romantik
-rombo||1Rhombus
+rombo|m|1Rhombus
 romper||1abbrechen,aufbrechen,brechen,einreißen,reißen,splittern,zerreißen,zerren,zupfen
 romper do dia||1Tagesanbruch
 romântico||1romantisch
@@ -6163,12 +6163,12 @@ roupa de banho|f|1Badeanzug
 roupas|f|1Kleider
 rouxinol|m|1Nachtigall
 roxo||1purpurn
-roça||1Bauernhof,Besitzung,Gefilde,Land,Landgut
+roça|f|1Bauernhof,Besitzung,Gefilde,Land,Landgut
 roçar||1abmähen,mähen
 rua|f|1Allee,Straße
 rubi|m|1Rubin
-rublo||1Rubel
-rubrica||1Rubrik
+rublo|m|1Rubel
+rubrica|f|1Rubrik
 rubro||1rot
 rude||1barsch,brüsk,grob,roh,arg;2rau
 rudimentar||1elementar
@@ -6231,9 +6231,9 @@ salmo|m|1Psalm
 salmão||1Lachs,Salm
 salsa|f|1Petersilie
 salsicha|f|0Würstchen
-salsicha||1Wurst
+salsicha|f|1Wurst
 saltar||0springen
-salteador||1Freibeuter,Wegelagerer
+salteador|m|1Freibeuter,Wegelagerer
 saltear||1berauben,plündern,rauben
 saltitar||1hüpfen
 salto|m|1Sprung
@@ -6244,8 +6244,8 @@ salário|m|0Gehalt
 salário|m|1Gage
 salão|m|1Aula,Salon
 sancionar||1sanktionieren
-sandália||1Sandale
-sanfona||1Ziehharmonika
+sandália|f|1Sandale
+sanfona|f|1Ziehharmonika
 sangrar||1bluten
 sangue|m|0Blut
 sanguíneo||1blutig
@@ -6258,10 +6258,10 @@ sapato|m|0Schuh
 sapo|m|0Kröte
 saque|m|1Tratte
 sarar||1genesen,wiederherstellen
-sarcasmo||1Sarkasmus
+sarcasmo|m|1Sarkasmus
 sarcástico||1sarkastisch
 sarda|f|1Sommersprosse
-sardinha||1Sardelle
+sardinha|f|1Sardelle
 sargento|m|1Sergeant
 Satanás||1Teufel
 satisfazer||1ausreichen,befriedigen,genügen,hinreichen,zufriedenstellen,zureichen
@@ -6278,7 +6278,7 @@ saída fácil|f|2Absatz
 saúde|f|0Gesundheit
 saúde|f|1Trinkspruch,Wohlsein,Toast
 se||1falls,insofern,wenn,wofern
-sebo||1Schmalz,Talg
+sebo|m|1Schmalz,Talg
 secador|m|0Föhn
 secar||1austrocknen,dörren,trocknen
 seco||0trocken
@@ -6342,7 +6342,7 @@ sensatez|f|1Klugheit,Weisheit
 sensato||1gescheit,klug,vernünftig,verständig,weise
 sensação|f|1Eindruck,Empfindung,Sensation
 sensibilizar||1bewegen,erschüttern,rühren
-senso||1Klugheit,Weisheit
+senso|m|1Klugheit,Weisheit
 sensualidade|f|1Lust,Wollust,Wonne
 sensível||1empfänglich
 sentar-se||0sich setzen
@@ -6381,7 +6381,7 @@ ser ávido por|m|2gelüsten
 serenar||1zügeln
 serenata||1Serenade,Ständchen
 sereno||1heiter,still,ungetrübt,gelassen,gemütlich,ruhig
-seringa||1Ball
+seringa|f|1Ball
 serpear||1kriechen
 serpente|f|1Schlange
 serra|f|1Gebirge
@@ -6420,7 +6420,7 @@ silvar||1pfeifen
 sim||1doch,ja
 simetria|f|1Gleichmaß,Symmetrie
 similar||1ähnlich
-similaridade||1Ähnlichkeit
+similaridade|f|1Ähnlichkeit
 simpatia|f|1Sympathie
 simples||1einfach,einfältig
 simplicidade|f|1Bescheidenheit
@@ -6428,7 +6428,7 @@ simplificar||1vereinfachen
 simpático||0nett,sympathisch
 simultâneo||1gleichzeitig
 simétrico||1symmetrisch
-sina||1Fügung,Geschick,Schicksal,Verhängnis
+sina|f|1Fügung,Geschick,Schicksal,Verhängnis
 sinagoga|f|1Synagoge
 sinal|m|1Anzeichen,Kennzeichen,Merkzeichen,Signal,Zeichen,Abzeichen;2Mark,Marke
 sinceridade|f|1Aufrichtigkeit
@@ -6437,7 +6437,7 @@ sindicato|m|1Syndikat
 sinfonia|f|1Symphonie
 singelo||1einfach,einfältig
 singular||1kurios,merkwürdig,seltsam
-sinistro||1Unfall
+sinistro|m|1Unfall
 sino|m|1Glocke
 sintoma|m|1Symptom
 sintonizar||1stimmen
@@ -6447,7 +6447,7 @@ sisudo||1ernst,ernsthaft,gesetzt
 sitiar||1belagern
 situação|f|1Fassung,Lage,Situation
 smartphone|m|0Smartphone
-soalho||1Boden,Diele,Fußboden
+soalho|m|1Boden,Diele,Fußboden
 soar||1gellen,hallen,klingen,läuten,schallen,tönen
 sob||1unter,unterhalb
 soberano|m|1souverän
@@ -6458,7 +6458,7 @@ sobremesa|f|0Nachtisch
 sobremesa|f|1Dessert
 sobrescrito||1Adresse
 sobressaltar||1befremden,überfallen,überraschen
-sobressalto||1Überraschung
+sobressalto|m|1Überraschung
 sobretudo||1besonders,insbesondere,vornehmlich,zumal,zunächst,zuvörderst,Überzieher,Mantel,eigens,vorzüglich
 sobrinha|f|0Nichte
 sobrinho|m|0Neffe
@@ -6466,7 +6466,7 @@ socar||1zermalmen,zerstampfen,zerstoßen
 social||1sozial
 socialismo|m|1Sozialismus
 sociedade|f|1Assoziation,Verbindung,Vereinigung,Gesellschaft
-soco||1Sockel
+soco|m|1Sockel
 socorrer||1beispringen,beistehen,helfen
 socorro|m|1Beihilfe
 sofrer||1aushalten,dulden,erdulden,erleiden,ertragen,leiden
@@ -6493,17 +6493,17 @@ som|m|1Hall,Schall,Ton
 soma|f|1Betrag
 somar||1addieren
 sombra|f|1Schatten
-sombreiro||1Hut
+sombreiro|m|1Hut
 sombrio||1düster
 somente||1allein,bloß,erst,lediglich,nur
 sonata||1Sonate
 sonhar||0träumen
 sonhar||1schwärmen,wähnen
 sonho|m|0Traum
-sonido||1Hall,Schall,Ton
-sonância||1Ton
+sonido|m|1Hall,Schall,Ton
+sonância|f|1Ton
 sopa|f|0Suppe
-soprador||1Blasebalg
+soprador|m|1Blasebalg
 soprano|m|1Sopran
 soprar||1blasen,soufflieren,wehen
 sopro||1Atem,Wind
@@ -6511,12 +6511,12 @@ sorrir||0lächeln
 sorte|f|0Glück
 sorte|f|1Fügung,Geschick,Schicksal,Verhängnis
 sortear||1losen
-sorvedouro||1Abgrund
+sorvedouro|m|1Abgrund
 sorver||1aufsaugen,schlürfen,verschlingen
 sorvete||1Eis,Speiseeis
 sossegado||1fromm,gelassen,ruhig,sanft
 sossegar||1ruhen,sich ausruhen
-sovaco||1Achselhöhle
+sovaco|m|1Achselhöhle
 sovar||1dreschen
 sozinho||0allein
 sozinho||1alleinig,bloß,einzig
@@ -6540,7 +6540,7 @@ substituir||1ablösen,ersetzen,substituieren,vertauschen
 substituto|m|1Stellvertreter
 substância|f|1Substanz
 subsídio|m|1Subvention
-subterfúgio||1Ausflucht
+subterfúgio|m|1Ausflucht
 subterrâneo||1unterirdisch
 subtrair||1abziehen,subtrahieren
 subvenção|f|1Subvention
@@ -6566,7 +6566,7 @@ sujeito|m|1Individuum,Subjekt
 sujo||0schmutzig
 sujo||1unlauter
 sul|m|1Süden
-sulco||1Furche
+sulco|m|1Furche
 sulfuroso||1schwefelig
 sultão|m|1Sultan
 sumir-se||1entschwinden,verschwinden
@@ -6583,7 +6583,7 @@ suplantar||1bewältigen,überflügeln,überragen,übersteigen,übertreffen
 suplemento|m|1Anhang,Beilage,Zugabe,Zusatz,Zuschlag,Zuschuss
 suplicar||1beschwören,flehen
 supliciar||1martern,peinigen,quälen
-suplício||1Marter,Pein,Qual
+suplício|m|1Marter,Pein,Qual
 supor||1mutmaßen,vermuten,voraussetzen
 suportar||1aushalten,austragen,dulden,erdulden,erleiden,ertragen,leiden,stemmen,unterhalten,unterstützen
 suposição|f|1Voraussetzung
@@ -6609,10 +6609,10 @@ sábio|m|1gescheit,klug,weise
 são||1gesund,heil
 série|f|1Serie
 sério||1abstinent,arg,bedeutend,bedeutsam,beträchtlich,erheblich,ernst,ernsthaft,gesetzt,nüchtern,wichtig,mäßig
-sêmea||1Kleie
+sêmea|f|1Kleie
 sílaba|f|1Silbe
 símbolo|m|1Symbol
-símio||1Affe
+símio|m|1Affe
 sítio|m|0Ort,Stelle,Website
 sítio|m|1Anstalt,Belagerung,Fleck,Gehöft,Gelass,Stätte,Terrain
 só||1allein,alleinig,bloß,einzig,erst,lediglich,nur
@@ -6622,8 +6622,8 @@ sócio de clube|m|1Mitglied eines Klubs
 sólido|m|1befestigt,fest,haltbar,solide,gesetzt
 súbito||1plötzlich
 tabela|f|1Tabelle,Verzeichnis
-tabuada||1Tabelle,Verzeichnis
-tabuinha||1Schindel
+tabuada|f|1Tabelle,Verzeichnis
+tabuinha|f|1Schindel
 tabuleiro de xadrez|m|1Schachbrett
 tagarela||1geschwätzig,schwatzhaft
 tagarelar||1plaudern,schwatzen
@@ -6653,13 +6653,13 @@ tarde|f|1Abend,Nachmittag
 tardio||1spät
 tarefa|f|1Arbeit,Aufgabe,Pensum
 tarjar||1einfassen,umsäumen
-tarraxa||1Mutter
+tarraxa|f|1Mutter
 tartaruga|f|0Schildkröte
 tatear||1antasten,befühlen,betasten,fühlen,tappen,tasten
-tato||1Takt
+tato|m|1Takt
 taxa|f|1Prozent,Zins
 taxar||1abschätzen,bewerten,einschätzen,schätzen
-taça||1Becher,Kelch,Pokal
+taça|f|1Becher,Kelch,Pokal
 tear||1Webstuhl
 teatral||1theatralisch
 teatro|m|0Theater
@@ -6668,7 +6668,7 @@ tecido|m|1Gewebe,Stoff
 tecido de lã|m|2Tuch
 teclado|m|0Tastatur
 tecnologia|f|1Technologie
-teia||1Bildung,Struktur
+teia|f|1Bildung,Struktur
 teimar||1sich eigensinnig in den Kopf setzen,trotzen
 teimoso||0stur
 teimoso||1eigensinnig,halsstarrig,hartnäckig,starrköpfig,trotzig
@@ -6683,13 +6683,13 @@ televisor|m|1Fernsehapparat,Fernsehgerät
 televisão|f|0Fernseher,Fernsehen
 telha de madeira|f|1Schindel
 telhado|m|1Dach
-telégrafo||1Telegraph
+telégrafo|m|1Telegraph
 tema|m|1Thema
 temer||1befürchten,fürchten,sich ängsten,sich ängstigen
 temperamento|m|1Charakter,Gemüt,Temperament
 temperar||1abhärten,ermäßigen,hart machen,härten,würzen
 temperatura|f|1Temperatur,Witterung
-tempero||1Sauce,Soße
+tempero|m|1Sauce,Soße
 tempestade|f|1Orkan,Sturm
 templo|m|1Kirche,Tempel
 tempo|m|0Zeit,Wetter
@@ -6702,12 +6702,12 @@ tenda||1Baracke,Bude,Hütte,Scheune
 tender||1absehen,bezwecken,trachten nach,zielen
 tendência|f|1Tendenz
 tenente|m|1Leutnant
-tenor||1Tenor
+tenor|m|1Tenor
 tentar||0versuchen
 tentar||1in Versuchung führen
-tentação||1Versuchung
+tentação|f|1Versuchung
 teologia|f|1Theologie
-teor||1Text
+teor|m|1Text
 teorema|m|1Theorem
 teoria|f|1Theorie
 ter||1besitzen,entbinden,haben,innehaben,halten,aufhalten
@@ -6749,7 +6749,7 @@ terra|f|0Erde
 terra|f|1Gebiet,Gegend,Land,Region,Bereich,Terrain,Boden,Grund
 terra estrangeira|f|2Ausland
 terras|f|1Bauernhof,Besitzung,Landgut
-terraço||1Terrasse
+terraço|m|1Terrasse
 terreiro|m|1Hof
 terreno|m|1Gelände
 territorial||1territorial
@@ -6780,12 +6780,12 @@ tia|f|0Tante
 tigre|m|1Tiger
 tijolo|m|1Backstein,Ziegel,Ziegelstein
 tilintar||1klimpern,klirren
-tina||1Bottich,Wanne,Zuber
+tina|f|1Bottich,Wanne,Zuber
 tingir||1färben
 tinir||1klimpern,klirren
-tino||1Takt
+tino|m|1Takt
 tinta|f|1Tinte
-tintura||1Farbe,Tinktur
+tintura|f|1Farbe,Tinktur
 tio|m|1Onkel
 tipo|m|1Typus
 tira de couro||1Riemen
@@ -6797,10 +6797,10 @@ tirar conclusão de||2folgern,schließen
 tirar molde de||2ein Modell machen,formen,modellieren
 tirar proveito de||2profitieren
 tiritar||1beben,zittern,zucken
-tirocínio||1Praxis
+tirocínio|m|1Praxis
 titular|m|1betiteln,titulieren
 titânio|m|1Titan
-toada||1Melodie,Ton
+toada|f|1Melodie,Ton
 toalete||1Toilette
 toalha|f|1Handtuch
 toalha de mesa|f|1Tischtuch
@@ -6843,11 +6843,11 @@ torneio|m|1Turnier
 torneira|f|1Hahn,Kran
 tornozelo|m|1Knöchel
 torpedo|m|1Torpedo
-torrada||1Toast
+torrada|f|1Toast
 torrar||1braten,rösten
 torre|f|1Turm,Zwinger
 torrente|f|1Strom
-torrão||1Kloß,Klumpen
+torrão|m|1Kloß,Klumpen
 torta||1Torte
 torta de nata||1Fladen
 tortuoso||1gebogen,krumm
@@ -6861,7 +6861,7 @@ toste||1Toast,Trinkspruch
 total|m|1ganz,total
 totalizar||1addieren
 totalmente||1ganz,gar,gänzlich
-toucinho||1Speck
+toucinho|m|1Speck
 touro|m|1Stier
 trabalhador|m|1Arbeiter,arbeitsam,geschäftig
 trabalhar||1arbeiten
@@ -6879,10 +6879,10 @@ trair||1verraten
 traição|f|1Verrat
 traje|m|1Anzug,Gewand,Kostüm,Toilette,Tracht
 trama|f|1Komplott,Netz,Verschwörung,Garn
-tranca||1Verschluss
+tranca|f|1Verschluss
 trancar||1hindern,sperren,versperren
 tranquilo||1gelassen,gemütlich,ruhig,still
-transferidor||1Winkelmaß
+transferidor|m|1Winkelmaß
 transferir-se||1übersiedeln
 transformar||1umbilden,umgestalten,umändern
 transigir||1abtreten,nachgeben,weichen
@@ -6893,11 +6893,11 @@ transpor||1entern,übergeben,übertreten
 transportar||1befördern,übertragen,fahren
 transporte|m|1Transport
 trançar||1schlingen,winden;2flechten
-trapeira||1Mansarde
-trapo||1Fetzen,Lappen
+trapeira|f|1Mansarde
+trapo|m|1Fetzen,Lappen
 traquinar||1mutwillig sein,tändeln,übermütig sein
 traquinas||1ausgelassen,mutwillig,schalkhaft,schelmisch,übermütig
-traseira||1After,Arsch,Gesäß
+traseira|f|1After,Arsch,Gesäß
 traste||1Bandit,Kanaille,Möbel,Schurke
 tratado|m|1Abhandlung,Traktat
 tratamento|m|1Behandlung,Unterhandlung,Verhandlung
@@ -6914,30 +6914,30 @@ traçado|m|1Entwurf,Projekt
 traçar||1abzeichnen,streichen,zeichnen
 traço|m|1Gesichtszug,Zug
 treinar||1einüben,exerzieren,üben
-trejeito||1Fratze,Grimasse
+trejeito|m|1Fratze,Grimasse
 trem|m|1Zug
 tremer||1beben,zittern,zucken
 tremor de terra|m|1Erdbeben
-trepadeira||1Efeu
+trepadeira|f|1Efeu
 trepar||1klettern
 trevo|m|1Treff
 treze||1dreizehn
 tribo|f|1Abkunft,Geschlecht,Sippe,Stamm
-tribuna||1Tribüne
+tribuna|f|1Tribüne
 tribunal|m|1Gericht,Tribunal
 tribuno|m|1Demagoge
 tributo|m|1Tribut
-triciclo||1Dreirad
+triciclo|m|1Dreirad
 trigo|m|1Weizen
 trigonometria|f|1Trigonometrie
 trigueiro||1braun
 trilhar||1dreschen
 trilho cavado|m|2Straßenbahn
 trinar||1trillern
-trincheira||1Wall
-trinco||1Handgriff,Henkel,Türklinke
+trincheira|f|1Wall
+trinco|m|1Handgriff,Henkel,Türklinke
 trinta||1dreißig
-trio||1Trio
+trio|m|1Trio
 tripulação|f|1Mannschaft
 triste||1düster,traurig
 tristeza|f|1Betrübnis
@@ -6947,7 +6947,7 @@ triângulo|m|1Dreieck
 trocar||1austauschen,auswechseln,umtauschen,vertauschen,verwechseln
 troco|m|0Wechselgeld
 troco||1Kleingeld
-tromba||1Rüssel
+tromba|f|1Rüssel
 tronco|m|1Baumstamm,Stamm,Strunk
 trono|m|1Thron
 tropa|f|1Truppe
@@ -6958,12 +6958,12 @@ trovejar||1donnern
 trovoada|f|0Gewitter
 trovão|m|1Donner
 trucidar||1erschlagen,schlachten
-trunfo||1Trumpf
+trunfo|m|1Trumpf
 truta|f|1Forelle
 trágico||1tragisch
 trânsito|m|0Verkehr
 três||1drei
-trópico||1Wendekreis
+trópico|m|1Wendekreis
 tu||2ihr,sie
 tua||1dein
 tubarão|m|0Hai
@@ -6971,7 +6971,7 @@ tubarão|m|1Haifisch
 tuberculose|f|1Tuberkulose
 tubo|m|1Rohr,Schlauch
 tudo||1alles
-tulipa||1Tulpe
+tulipa|f|1Tulpe
 tumba|f|1Grab,Gruft
 tumulto|m|1Aufruhr,Getümmel,Krawall,Tumult
 turco|m|1Türke,türkisch
@@ -6980,24 +6980,24 @@ turma||1Gruppe,Abteilung
 turno|m|1Abteilung,Reihenfolge,Tour
 Turquia||1Türkei,die Türkei
 tutelar||1sorgen
-tábua||1Tabelle,Verzeichnis,Brett
+tábua|f|1Tabelle,Verzeichnis,Brett
 tábua de mira||1Zielscheibe
 tática|f|1Taktik
 táxi|m|0Taxi
-tâmara||1Dattel
+tâmara|f|1Dattel
 tão||1insofern,sofern,sosehr,soviel,soweit;2ebenso sehr,ebenso viel
 técnica|f|1Technik
 técnico|m|1technisch
-térreo||1Erdgeschoss
-têmpora||1Schläfe
+térreo|m|1Erdgeschoss
+têmpora|f|1Schläfe
 tímido||1bang,zaghaft
 típico||1typisch
 título geral de cortesia|m|2Eminenz,Exzellenz,Hoheit,Majestät
 tórax|m|1Brust,Busen
-tóxico||1Gift
-túmulo||1Grab,Gruft
+tóxico|m|1Gift
+túmulo|m|1Grab,Gruft
 túnel|m|1Tunnel
-túnica||1Tunika
+túnica|f|1Tunika
 ultimato|m|1Ultimatum
 ultrajar||1ein Anschlag ausführen,ein Attentat ausführen,kränken,beleidigen,verletzen
 ultrapassar||1entern,übergeben,übertreten
@@ -7011,7 +7011,7 @@ uma||1ein,eine,eins
 uma e outra||2beide
 uma pessoa||2ein gewisser,einer,irgend einer,irgendwer,jemand
 uma vez||2eines Tages,einmal,mal,ehemals,einst,einstmals,irgendwann,je,jemals
-umbigo||1Nabel
+umbigo|m|1Nabel
 unanimemente||1einhellig
 ungir||1schmieren
 unha|f|0Fingernagel
@@ -7030,7 +7030,7 @@ urdir||1weben,wirken
 urina|f|1Harn,Urin
 urrar||1heulen,zetern
 urso|m|0Bär
-urtiga||2Brennnessel
+urtiga|f|2Brennnessel
 urze||1Heidekraut
 usar||1anwenden,benutzen,brauchen,gebrauchen,verwenden,verwerten
 uso|m|1Benutzung,Sitte,Gebrauch
@@ -7047,7 +7047,7 @@ vadiar||1bummeln,irren,streifen,umherstreifen
 vadio|m|1faul,träge
 vaga|f|1Woge
 vagabundear||1bummeln,irren,streifen,umherstreifen
-vagalhão||1Woge
+vagalhão|m|1Woge
 vagar||1leerstehen,offen sein,vakant sein
 vago||1verstört
 vagão|m|1Waggon,Wagon
@@ -7059,7 +7059,7 @@ valer||1aufwiegen,gelten,verdienen,wert sein
 valioso||1rechtsgültig
 valor|m|1Bedeutung,Geltung
 valoroso||1brav,tapfer,tüchtig,wacker
-valsa||1Walzer
+valsa|f|1Walzer
 valsar||1walzen
 vanguarda|f|1Front,Vorderseite
 vantagem|f|1Gewinn,Interesse,Vorteil,Überschuss
@@ -7073,9 +7073,9 @@ varrer||1abkehren,fegen,kehren
 Varsóvia||1Warschau
 varão|m|1Mann
 vasculhar||1abkehren,fegen,kehren
-vaselina||1Vaseline
-vasilha||1Behälter,Besteck,Krug,Vase,Gefäß
-vaso||1Hafen,Kanne,Krug,Topf,Vase,Behälter,Besteck,Gefäß
+vaselina|f|1Vaseline
+vasilha|f|1Behälter,Besteck,Krug,Vase,Gefäß
+vaso|m|1Hafen,Kanne,Krug,Topf,Vase,Behälter,Besteck,Gefäß
 vassoura|f|0Besen
 vassourar||1abkehren,fegen,kehren
 vasto||1ausgedehnt,geräumig,weit
@@ -7097,7 +7097,7 @@ vencer||0gewinnen,siegen
 vencer||1besiegen,bewältigen,meistern,überwinden
 vencida||1Sieg
 venda|f|1Bandage,Geschäft
-vendedor||1Verkäufer
+vendedor|m|1Verkäufer
 vender||0verkaufen
 vender||1veräußern
 veneno|m|1Gift
@@ -7118,12 +7118,12 @@ verde||1grün
 verdejante||1grün
 veredicto|m|1Wahrspruch
 veredito|m|1Wahrspruch
-verga||1Gerte,Rute
+verga|f|1Gerte,Rute
 vergastar||1kasteien,peitschen
 verificar||1als Tatsache feststellen,konstatieren
 vermelho||1rot
 verniz||1Lack
-verruga||1Warze
+verruga|f|1Warze
 versado||1bewandert,erfahren,gewiegt,kundig
 verso|m|1Vers
 vertente|f|1Abhang,Halde
@@ -7149,12 +7149,12 @@ viagem|f|0Reise
 viagem|f|1Tour
 viajar||0reisen
 viajar||1fahren
-vianda||1Fleisch
-viatura||1Gefährt
+vianda|f|1Fleisch
+viatura|f|1Gefährt
 vibrar||1hallen,klingen,läuten,schallen,schwingen,schwirren,tönen,vibrieren,schlingen
 viciar||1verderben,verschlechtern,verschlimmern
 vida|f|1Begeisterung,Enthusiasmus
-videira||1Rebe,Weinstock
+videira|f|1Rebe,Weinstock
 vidente|m|1Prophet
 vidro|m|1Glasur,Glas
 Viena||1Wien
@@ -7198,11 +7198,11 @@ visto que||1da;2denn,weil
 vistoriar||1beaufsichtigen,inspizieren,mustern
 visão|f|1Erscheinung,Vision,Gesicht
 visível||1augenscheinlich,bemerkbar,ersichtlich
-vitelo||1Kalb
+vitelo|m|1Kalb
 vitória|f|1Sieg,Triumph
 viva||2hurra
 vivacidade|f|1Begeisterung,Schwung
-vivenda||1Haus
+vivenda|f|1Haus
 viver||0leben
 viver em farra||1liederlich leben;2ausschweifend leben
 viver no deboche||1liederlich leben;2ausschweifend leben
@@ -7215,9 +7215,9 @@ viúvo|m|1Witwer
 voar||1fliegen,huschen
 vocabulário|m|0Wortschatz
 vocabulário|m|1Wörterbuch
-vocábulo||1Ausdruck,Terminus,Wort
+vocábulo|m|1Ausdruck,Terminus,Wort
 você||2du,ihr,sie
-voga||1Wut
+voga|f|1Wut
 vogal|f|1Vokal
 volante|m|1Lenkrad,Steuerrad
 voltar||0zurückkommen
@@ -7227,7 +7227,7 @@ volumoso||1dick
 voluntariamente||1bereit,bereitwillig,gern
 voluntário|m|1freiwillig
 volver||1drehen,kehren,umdrehen,umwenden,umwälzen,wenden
-volúpia||1Lust,Wollust,Wonne
+volúpia|f|1Lust,Wollust,Wonne
 vomitar||1sich brechen,sich erbrechen,sich übergeben
 vontade|f|1Wille
 voo|m|0Flug
@@ -7242,11 +7242,11 @@ válvula|f|1Ventil
 vário||1divers,verschieden
 vários||1ein paar,einige,einiger,einiges,etliche,manche
 vão||1Loch,bedürfnislos,vergebens,vergeblich,wertlos,Öffnung
-vértebra||1Wirbelknochen
+vértebra|f|1Wirbelknochen
 vértice|m|1First,Gipfel,Scheitel,Wipfel
 véspera|f|1Abend
-véu||1Schleier
-víbora||1Natter
+véu|m|1Schleier
+víbora|f|1Natter
 vós||2du,ihr,sie
 xadrez|m|1Schach,Schachspiel
 xale||1Umschlagetuch
@@ -7263,7 +7263,7 @@ zeloso||1eifrig
 ziguezague||1Zickzack
 ziguezaguear||1im Zickzack gehen,im Zickzack verlaufen
 zinco|m|1Zink
-zodíaco||1Tierkreis
+zodíaco|m|1Tierkreis
 zombar||1foppen,spotten,verspotten,äffen
 zona|f|1Zone
 zoologia|f|1Zoologie
@@ -7275,8 +7275,8 @@ zumbir||1summen
 à volta||2annähernd,etwa,gegen,umher,ungefähr,zirka
 às cegas||2blindlings
 às vezes||0manchmal
-ábaco||2Abakus,Rechenmaschine
-ácaro||1Milbe
+ábaco|m|2Abakus,Rechenmaschine
+ácaro|m|1Milbe
 ácido|m|1herb,sauer
 África||1Afrika
 África do Sul||2Südafrika
@@ -7309,19 +7309,19 @@ zumbir||1summen
 áureo||1golden
 Áustria||1Österreich
 ávido||1begierig,habgierig,lüstern
-âmago||1Kern
+âmago|m|1Kern
 âmbito|m|1Gelass,Raum
-âncora||1Anker
+âncora|f|1Anker
 ânimo|m|1Gemüt,Mut,Seele
 ânsia|f|1Agonie,Todeskampf
 ânus|m|1After
-ébano||1Ebenholz
+ébano|m|1Ebenholz
 ébrio|m|1berauscht,betrunken,trunken
 égua|f|1Stute
 época|f|1Epoche,Zeitabschnitt
 éter||1Äther
 ética|f|1Ethik,Sittenlehre
-êmbolo||1Kolben
+êmbolo|m|1Kolben
 ênfase|f|1Begeisterung,Schwung
 êxtase|m|1Ekstase,Entzückung
 ídolo|m|1Abgott,Götze,Idol
@@ -7342,12 +7342,12 @@ zumbir||1summen
 óleo|m|0Öl
 óleo de linhaça|m|1Linoleum
 ópera|f|1Oper
-ópio||1Opium
+ópio|m|1Opium
 órfão|m|1Waise,Waisenknabe,verwaist
 órgão|m|1Organ,Orgel
 ótimo||1ausgezeichnet,gediegen,trefflich,vortrefflich,vorzüglich
-úlcera||1Geschwür
+úlcera|f|1Geschwür
 último||1letzte,letzter,letztes
 único||1allein,alleinig,bloß,einzig
-útero||1Gebärmutter
+útero|m|1Gebärmutter
 útil||1nützlich,vorteilhaft,zweckdienlich`;

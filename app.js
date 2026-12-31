@@ -49,7 +49,7 @@ const woerter = v => uebersetzungen(v).map(w => w[0]);
    In GROSS stehen Übersetzungen, bei denen nicht einfach der erste Buchstabe groß wird. */
 const GROSS = { 'guten morgen':'guten Morgen', 'guten tag':'guten Tag', 'guten nachmittag':'guten Nachmittag', 'gute nacht':'gute Nacht', 'guten abend':'guten Abend',
   'auf wiedersehen':'auf Wiedersehen', 'entschuldigung':'Entschuldigung', 'bemaltes bild':'bemaltes Bild', 'hno-arzt':'HNO-Arzt', 'u-bahn':'U-Bahn', 'ent doctor':'ENT doctor' };
-const istNomen = v => !!v.g && !v.p && !v.keinNomen;
+const istNomen = v => (!!v.g || !!v.nomen) && !v.p && !v.keinNomen;
 const gross = (wort, v) => istNomen(v) ? wort[0].toUpperCase() + wort.slice(1) : wort;
 const deGross = (w, v) => (v.schreib || [])[v.de.indexOf(w)] || GROSS[w] || gross(w, v); // schreib = eigene Vokabeln, siehe dort
 const anzeigeDe = v => woerter(v).map(w => deGross(w, v)).join(', ');
@@ -1841,7 +1841,7 @@ function viewProgress(){
 
 /* ---------- EIGENE VOKABELN (Stufe 39 und 40) ----------
    Stufen mit „eigene: true“ in vokabeln.js sind leer, jeder Nutzer trägt dort selbst bis zu 15 Vokabeln ein:
-     d.eigene["Stufe 39"] = [{ id, pt, g, schreib }]   schreib = Übersetzungen, so geschrieben wie eingetippt (höchstens EIGEN_MAX_DE), g = Geschlecht, nur bei Nomen
+     d.eigene["Stufe 39"] = [{ id, pt, g, schreib }]   schreib = Übersetzungen, so geschrieben wie eingetippt (höchstens EIGEN_MAX_DE), g = Geschlecht, immer aus dem Wörterbuch ('' = steht dort nicht), nie von Hand (Jupiters Wunsch)
    id = Stufe*100 + Platz (1 bis 15). setzeEigene legt sie beim Anmelden in STUFEN und VOCAB, danach sind sie Vokabeln wie alle anderen:
    Lernen, Abstände, Fehler-Speicher, Silber und Gold. Es gibt zu ihnen nur keine Beispiel- und Lückensätze.
    Den Stufentest gibt es erst mit allen 15 (stufeVoll). Eintragen kann man, sobald die Seite der Stufe offen ist, abgefragt wird ab der erreichten Stufe. */
@@ -1852,7 +1852,8 @@ const wortGut = s => s.length <= EIGEN_LAENGE && WORT_OK.test(s);
 const stufeVoll = st => st.vokabeln.length >= (st.eigene ? EIGEN_ZAHL : 1);
 const stufenZiel = st => st.eigene ? EIGEN_ZAHL : st.vokabeln.length;
 const eigeneOffen = d => STUFEN.map((_, i) => i).filter(i => STUFEN[i].eigene && letzteSeite(d) >= seiteVon(i));
-const alsVokabel = e => ({ id:e.id, pt:e.pt, de:e.schreib.map(norm), schreib:e.schreib, ...(e.g && { g:e.g }) });
+const grossW = w => w[0] !== w[0].toLowerCase(); // im Deutschen ein Nomen
+const alsVokabel = e => ({ id:e.id, pt:e.pt, de:e.schreib.map(norm), schreib:e.schreib, ...(e.g && { g:e.g }), ...(e.schreib.some(grossW) && { nomen:true }) });
 /* Prüft das Gespeicherte, füllt die eigenen Stufen damit und gibt es sauber zurück */
 function setzeEigene(alt){
   const neu = {};
@@ -1875,7 +1876,7 @@ function eigeneGeaendert(st){
 }
 /* WÖRTERBUCH: liegt in woerterbuch.js (Deutsch) und woerterbuch-en.js (Englisch) und wird erst hier geladen. Gesucht wird auf dem Gerät, es geht nichts an einen fremden Dienst.
    Jeder Eintrag: { pt, g, worte:[{ w, guete, n }] }, n = Suchformen. Güte 0 ist am besten */
-const WB_NUMMER = 1; // erhöhen, wenn sich eine der beiden Dateien ändert
+const WB_NUMMER = 2; // erhöhen, wenn sich eine der beiden Dateien ändert
 const WB = {}; // je Sprache: fertige Liste, 'laedt' oder 'fehler'
 function ladeWoerterbuch(){
   const s = SPRACHE; if(Array.isArray(WB[s]) || WB[s] === 'laedt') return;
@@ -1888,7 +1889,7 @@ function ladeWoerterbuch(){
       alle.set(pt + '|' + g, x);
     });
     WB[s] = [...alle.values()]; delete window[name];
-  }).catch(e => { console.error(e); WB[s] = 'fehler'; }).then(() => { if(S.view === 'eigene' && SPRACHE === s) erneuereEigenSuche(); });
+  }).catch(e => { console.error(e); WB[s] = 'fehler'; }).then(() => { if(S.view === 'eigene' && SPRACHE === s){ erneuereEigenSuche(); if(S.eigen.form) eigenAbgleich(); } });
 }
 /* Sucht in beiden Richtungen zugleich, man muss die Sprache nicht wählen. Genaue Treffer zuerst, sonst Wörter, die so anfangen */
 function sucheImWoerterbuch(text){
@@ -1910,10 +1911,22 @@ function schonDa(pt, id){
 }
 const zeigeEigene = i => { S.eigen = { i, such:'', form:null, treffer:[], err:'', info:'', loesch:0 }; S.view = 'eigene'; S.err = ''; render(); scrollTo(0, 0); };
 const eigenListe = () => data().eigene[STUFEN[S.eigen.i].name];
-/* Ohne Vorschlag geraten: Wörter auf -a, -ção, -dade und -gem sind meistens feminin. Man kann es im Formular ändern */
-const rateG = pt => /(a|ã|[çs]ão|dade|gem)$/i.test(pt.split(' ')[0]) ? 'f' : 'm';
-/* Im Deutschen verrät der große Anfangsbuchstabe das Nomen, im Englischen nur das Wörterbuch */
-const passendesG = (pt, worte, g) => SPRACHE === 'en' ? g || '' : worte.some(w => w && w[0] !== w[0].toLowerCase()) ? g || rateG(pt) : '';
+/* GESCHLECHT: wird immer im Wörterbuch nachgeschlagen, nie gefragt und nie geraten. Zuerst der Eintrag, in dem auch die gewählte Übersetzung steht (o jantar, jantar).
+   Fehlt ein Ausdruck wie „pato de borracha“, gilt das Geschlecht des ersten Worts. Steht gar nichts da, bleibt es leer und die Vokabel hat kein m/f.
+   Nomen erkennt man im Deutschen am großen Anfangsbuchstaben, im Englischen ist alles mit „to“ ein Verb. */
+function findeG(pt, worte){
+  if(!pt || !worte.length || !Array.isArray(WB[SPRACHE]) || (SPRACHE === 'en' ? worte.every(w => /^to /i.test(w)) : !worte.some(grossW))) return '';
+  const genau = WB[SPRACHE].filter(x => norm(x.pt) === norm(pt)), passt = genau.find(x => x.worte.some(y => worte.some(w => norm(w) === norm(y.w))));
+  if(genau.length) return ((SPRACHE === 'en' && passt) || (passt && passt.g ? passt : genau.find(x => x.g)) || { g:'' }).g;
+  const kopf = /^(\S+) (?:de|do|da|dos|das|com|para|em) /i.exec(pt), x = kopf && WB[SPRACHE].find(y => y.g && norm(y.pt) === norm(kopf[1]));
+  return x ? x.g : '';
+}
+function gText(pt, worte){
+  if(!pt || !worte.length || !Array.isArray(WB[SPRACHE])) return '';
+  const g = findeG(pt, worte);
+  return g ? T(`Geschlecht laut Wörterbuch: ${g === 'f' ? 'feminin' : 'maskulin'}`, `Gender according to the dictionary: ${g === 'f' ? 'feminine' : 'masculine'}`)
+    : SPRACHE === 'de' && worte.some(grossW) ? 'Zu diesem Nomen kennt das Wörterbuch kein Geschlecht. Es wird ohne m/f eingetragen.' : '';
+}
 function eigenTreffer(){
   const E = S.eigen, stand = WB[SPRACHE], selbst = `<button class="btn ghost" type="button" data-act="eigenselbst">${T('Selbst eintragen, ohne Wörterbuch', 'Enter it yourself, without the dictionary')}</button>`;
   E.treffer = [];
@@ -1941,7 +1954,7 @@ function eigenFormular(f){
       <div class="field"><label for="eDe">${T('Deutsch', 'English')}</label><input class="bar" id="eDe" name="de" maxlength="${EIGEN_MAX_DE * (EIGEN_LAENGE + 2)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(f.de)}">
         <p class="small muted">${T(`Höchstens ${EIGEN_MAX_DE}, mit Komma getrennt. Bei der Abfrage musst du jede davon wissen. Nomen bitte groß schreiben.`, `At most ${EIGEN_MAX_DE}, separated by commas. You will need to know every one of them.`)}</p></div>
       ${f.worte.length ? `<div class="field"><p class="small muted">${T('Vorschläge zum Antippen:', 'Tap a suggestion:')}</p><div class="chips">${f.worte.map(w => `<button class="chip wortwahl" type="button" data-act="eigenwort" data-wort="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('')}</div></div>` : ''}
-      <div class="field"><label for="eG">${T('Geschlecht des portugiesischen Worts', 'Gender of the Portuguese word')}</label><select class="bar" id="eG" name="g">${[['', T('keins (kein Nomen)', 'none (not a noun)')], ['m', T('maskulin', 'masculine')], ['f', T('feminin', 'feminine')]].map(([w, t]) => `<option value="${w}"${f.g === w ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+      <p class="small muted" id="eG" aria-live="polite"></p>
       <div class="err" id="eigenErr" role="alert"></div>
       <button class="btn" type="submit">${f.id ? T('Speichern', 'Save') : T('Eintragen', 'Add')}</button>
       <button class="btn ghost" type="button" data-act="eigenzu">${T('Abbrechen', 'Cancel')}</button>
@@ -1972,18 +1985,18 @@ function viewEigene(){
   </div>`;
 }
 const deWorte = text => { const da = new Set(); return text.split(/[,;]/).map(wortSauber).filter(w => w && !da.has(norm(w)) && da.add(norm(w))); };
-function oeffneEigenForm(form){ S.eigen.form = { id:0, g:'', worte:[], wbG:'', gFest:false, ...form }; S.eigen.info = ''; S.eigen.loesch = 0; render(); eigenAbgleich(); document.getElementById('eigenForm').scrollIntoView({ block:'nearest' }); }
-/* Angetippte Vorschläge und das Geschlecht passen immer zu dem, was in den Feldern steht. Selbst gewähltes Geschlecht bleibt */
+function oeffneEigenForm(form){ S.eigen.form = { id:0, worte:[], ...form }; S.eigen.info = ''; S.eigen.loesch = 0; render(); eigenAbgleich(); document.getElementById('eigenForm').scrollIntoView({ block:'nearest' }); }
+/* Angetippte Vorschläge und das Geschlecht passen immer zu dem, was in den Feldern steht */
 function eigenAbgleich(){
-  const f = document.getElementById('eigenForm'), F = S.eigen.form, da = deWorte(f.de.value);
+  const f = document.getElementById('eigenForm'), da = deWorte(f.de.value);
   $app.querySelectorAll('.wortwahl').forEach(b => b.setAttribute('aria-pressed', String(da.some(w => norm(w) === norm(b.dataset.wort)))));
-  if(!F.gFest) f.g.value = passendesG(wortSauber(f.pt.value), da, F.wbG);
+  document.getElementById('eG').textContent = gText(wortSauber(f.pt.value), da);
 }
 function eigenKlick(act, t){
   const E = S.eigen, st = STUFEN[E.i], id = Number(t.dataset.id);
   if(act === 'eigenwahl'){
     const x = E.treffer[Number(t.dataset.nr)], formen = suchformen(E.such), genau = x.worte.find(w => formen.includes(suchform(w))) || x.worte[0];
-    oeffneEigenForm({ pt:x.pt, de:genau, worte:x.worte.slice(0, 12), wbG:x.g });
+    oeffneEigenForm({ pt:x.pt, de:genau, worte:x.worte.slice(0, 12) });
   }
   else if(act === 'eigenselbst'){
     // das Getippte mitnehmen: groß oder mit Umlaut ist es wohl Deutsch, das andere Feld bekommt den Cursor
@@ -1997,7 +2010,7 @@ function eigenKlick(act, t){
   }
   else if(act === 'eigenzu'){ E.form = null; render(); }
   else if(act === 'eigensucheweg'){ E.such = ''; const f = document.getElementById('eigenSuche'); f.value = ''; erneuereEigenSuche(); f.focus(); }
-  else if(act === 'eigenaendern'){ const e = eigenListe().find(x => x.id === id); oeffneEigenForm({ id, pt:e.pt, de:e.schreib.join(', '), g:e.g, gFest:true }); }
+  else if(act === 'eigenaendern'){ const e = eigenListe().find(x => x.id === id); oeffneEigenForm({ id, pt:e.pt, de:e.schreib.join(', ') }); }
   else if(act === 'eigenfrage' || act === 'eigenwegnein'){ E.loesch = act === 'eigenfrage' ? id : 0; E.info = ''; render(); $app.querySelector(`[data-act=${E.loesch ? 'eigenwegnein' : 'eigenfrage'}][data-id="${id}"]`).focus(); }
   else if(act === 'eigenweg'){
     const d = data(), e = eigenListe().find(x => x.id === id);
@@ -2013,7 +2026,9 @@ function speichereEigene(f){
   if(schreib.length > EIGEN_MAX_DE) return err(T(`Höchstens ${EIGEN_MAX_DE} Übersetzungen.`, `At most ${EIGEN_MAX_DE} translations.`));
   if(falsch) return err(T(`„${falsch}“ geht nicht. Erlaubt sind Buchstaben, Leerzeichen, Bindestrich und Apostroph, höchstens ${EIGEN_LAENGE} Zeichen.`, `“${falsch}” does not work. Letters, spaces, hyphens and apostrophes are allowed, at most ${EIGEN_LAENGE} characters.`));
   const da = schonDa(pt, F.id); if(da) return err(T(`„${pt}“ gibt es schon in ${da}.`, `“${pt}” is already in ${da}.`));
-  const liste = eigenListe(), e = { id:F.id, pt, g:f.g.value, schreib };
+  const liste = eigenListe(), alt = liste.find(x => x.id === F.id);
+  /* Ohne geladenes Wörterbuch bleibt beim Ändern das bisherige Geschlecht, solange das portugiesische Wort gleich ist */
+  const e = { id:F.id, pt, g:!Array.isArray(WB[SPRACHE]) && alt && norm(alt.pt) === norm(pt) ? alt.g : findeG(pt, schreib), schreib };
   if(F.id) d.eigene[st.name] = liste.map(x => x.id === F.id ? e : x);
   else{
     if(liste.length >= EIGEN_ZAHL) return err(T('Diese Stufe ist voll.', 'This level is full.'));
@@ -2789,7 +2804,6 @@ $app.addEventListener('keydown', e => {
 function setBusy(on){ S.busy = on; document.querySelectorAll('form button[type=submit]').forEach(b => b.disabled = on); }
 function showErr(id, text){ S.err = text; const el = document.getElementById(id); if(el) el.textContent = text; }
 $app.addEventListener('change', e => {
-  if(e.target.id === 'eG') S.eigen.form.gFest = true;
   if(e.target.id === 'sexSel'){ S.data.sex = e.target.value === 'f' ? 'f' : 'm'; persist(); }
   if(e.target.id === 'erinnerungStunde') speichereErinnerung(S.profile.id, { stunde:Number(e.target.value) }).catch(err => { console.error(err); erneuereErinnerungFeld(T('Die Uhrzeit konnte nicht gespeichert werden. Versuche es noch einmal.', 'The time could not be saved. Please try again.')); });
   if(e.target.id === 'bildDatei' && e.target.files[0]) nimmBild(e.target.files[0]);
