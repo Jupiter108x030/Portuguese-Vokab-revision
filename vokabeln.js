@@ -5,6 +5,8 @@
 // auchPt = anderes portugiesisches Wort (männliche, weibliche Form), das dasselbe bedeutet (nur „encarnado“ bei „vermelho“). Aus dem Deutschen gibt es dann zwei Felder,
 //     und beide Wörter müssen hinein, egal in welches. Im Lückensatz zählt eines von beiden.
 // g = Geschlecht (m = maskulin, f = feminin), nur bei Wörtern, die eines haben.
+// beide = dasselbe Wort gilt für Mann und Frau (o dentista, a dentista). g ist dann das Geschlecht der deutschen Übersetzung („Zahnarzt“). Nur für das Üben der Artikel.
+// mz = steht nur in der Mehrzahl (z. B. férias, óculos). Der Artikel ist dann „os“ oder „as“.
 // keinNomen = hat zwar ein Geschlecht, ist aber hier ein Gruß und kein Nomen (nur „adeus“). Nomen stehen in Frage und Lösung groß, auch wenn sie hier klein geschrieben sind.
 // p = Person und Zahl, nur bei Personalpronomen (z. B. "1. P. Sg."). você/vocês zählen als 2. Person (Anrede).
 // hoeflich = hinter dem Wort steht „Höflichkeitsform“, nur bei „você“ und „vocês“ (heißen nur „sie“, nicht „du“ oder „ihr“).
@@ -163,7 +165,7 @@ const VOCAB_DATA = {
       { id: 903, pt: "carregador",        de: ["ladegerät"], en: ["charger"], g: "m" },
       { id: 904, pt: "dinheiro",          de: ["geld"], en: ["money"], g: "m" },
       { id: 905, pt: "mochila",           de: ["rucksack"], en: ["backpack|rucksack"], g: "f" },
-      { id: 906, pt: "óculos",            de: ["brille"], en: ["glasses"], g: "m" },
+      { id: 906, pt: "óculos",            de: ["brille"], en: ["glasses"], g: "m", mz: true },
       { id: 907, pt: "relógio",           de: ["uhr"], en: ["clock", "watch"], g: "m" },
       { id: 908, pt: "guarda-chuva",      de: ["regenschirm"], en: ["umbrella"], g: "m" },
       { id: 909, pt: "garrafa",           de: ["flasche"], en: ["bottle"], g: "f" },
@@ -178,7 +180,7 @@ const VOCAB_DATA = {
       { id: 1001, pt: "roupa",             de: ["kleidung"], en: ["clothes|clothing"], g: "f" },
       { id: 1002, pt: "casaco",            de: ["jacke"], en: ["jacket"], g: "m" },
       { id: 1003, pt: "camisa",            de: ["hemd"], en: ["shirt"], g: "f" },
-      { id: 1004, pt: "calças",            de: ["hose"], en: ["trousers|pants"], g: "f" },
+      { id: 1004, pt: "calças",            de: ["hose"], en: ["trousers|pants"], g: "f", mz: true },
       { id: 1005, pt: "sapato",            de: ["schuh"], en: ["shoe"], g: "m" },
       { id: 1006, pt: "saco",              de: ["sack", "tüte", "beutel"], en: ["bag", "sack"], g: "m" },
       { id: 1007, pt: "tesoura",           de: ["schere"], en: ["scissors"], g: "f" },
@@ -294,13 +296,13 @@ const VOCAB_DATA = {
       { id: 1615, pt: "boxe",             de: ["boxen"], en: ["boxing"], g: "m" }
     ] },
     { name: "Stufe 17", nurAusPt: true, vokabeln: [
-      { id: 1701, pt: "otorrinolaringologista", de: ["hno-arzt|hno arzt|hno-ärztin|hno ärztin|hals-nasen-ohren-arzt|hals-nasen-ohren-ärztin"], en: ["ent doctor|ent specialist|ear, nose and throat doctor|otolaryngologist|otorhinolaryngologist"], g: "m" },
+      { id: 1701, pt: "otorrinolaringologista", de: ["hno-arzt|hno arzt|hno-ärztin|hno ärztin|hals-nasen-ohren-arzt|hals-nasen-ohren-ärztin"], en: ["ent doctor|ent specialist|ear, nose and throat doctor|otolaryngologist|otorhinolaryngologist"], g: "m", beide: true },
       { id: 1702, pt: "desassossego",           de: ["unruhe|ruhelosigkeit|rastlosigkeit"], en: ["restlessness|unrest|disquiet|unease"], g: "m" },
       { id: 1703, pt: "constrangimento",        de: ["verlegenheit|peinlichkeit"], en: ["embarrassment|awkwardness"], g: "m" },
       { id: 1704, pt: "verosimilhança",         de: ["plausibilität|glaubwürdigkeit|wahrscheinlichkeit"], en: ["plausibility|verisimilitude|likelihood"], g: "f" },
       { id: 1705, pt: "redemoinho",             de: ["strudel|wirbel"], en: ["whirlpool|swirl|whirlwind|eddy"], g: "m" },
       { id: 1706, pt: "penhasco",               de: ["klippe|felsklippe|steilklippe|fels|felsen"], en: ["cliff|crag"], g: "m" },
-      { id: 1707, pt: "ourives",                de: ["goldschmied|goldschmiedin"], en: ["goldsmith"], g: "m" },
+      { id: 1707, pt: "ourives",                de: ["goldschmied|goldschmiedin"], en: ["goldsmith"], g: "m", beide: true },
       { id: 1708, pt: "ferrugem",               de: ["rost"], en: ["rust"], g: "f" },
       { id: 1709, pt: "sobrancelha",            de: ["augenbraue|braue"], en: ["eyebrow|brow"], g: "f" },
       { id: 1710, pt: "alfândega",              de: ["zoll|zollamt"], en: ["customs|customs office"], g: "f" },
@@ -316,15 +318,15 @@ const VOCAB_DATA = {
       { id: 1803, pt: "cozinheiro",         de: ["koch"], en: ["cook|chef"], g: "m" },
       { id: 1804, pt: "padeiro",            de: ["bäcker"], en: ["baker"], g: "m" },
       { id: 1805, pt: "bombeiro",           de: ["feuerwehrmann"], en: ["firefighter|fireman"], g: "m" },
-      { id: 1806, pt: "polícia",            de: ["polizist|polizistin"], en: ["police officer|policeman|policewoman"], g: "m" },
+      { id: 1806, pt: "polícia",            de: ["polizist|polizistin"], en: ["police officer|policeman|policewoman"], g: "m", beide: true },
       { id: 1807, pt: "advogado",           de: ["anwalt|rechtsanwalt"], en: ["lawyer|attorney|solicitor"], g: "m" },
       { id: 1808, pt: "cabeleireiro",       de: ["friseur|frisör"], en: ["hairdresser|hair stylist|hairstylist"], g: "m" },
       { id: 1809, pt: "vendedor",           de: ["verkäufer"], en: ["salesperson|salesman|shop assistant|sales assistant|seller"], g: "m" },
       { id: 1810, pt: "agricultor",         de: ["landwirt|bauer"], en: ["farmer"], g: "m" },
-      { id: 1811, pt: "motorista",          de: ["fahrer|fahrerin"], en: ["driver"], g: "m" },
+      { id: 1811, pt: "motorista",          de: ["fahrer|fahrerin"], en: ["driver"], g: "m", beide: true },
       { id: 1812, pt: "empregado de mesa",  de: ["kellner"], en: ["waiter|server"], g: "m" },
       { id: 1813, pt: "engenheiro",         de: ["ingenieur"], en: ["engineer"], g: "m" },
-      { id: 1814, pt: "dentista",           de: ["zahnarzt|zahnärztin"], en: ["dentist"], g: "m" },
+      { id: 1814, pt: "dentista",           de: ["zahnarzt|zahnärztin"], en: ["dentist"], g: "m", beide: true },
       { id: 1815, pt: "carpinteiro",        de: ["tischler|schreiner"], en: ["carpenter|joiner"], g: "m" }
     ] },
     { name: "Stufe 19", vokabeln: [
@@ -595,7 +597,7 @@ const VOCAB_DATA = {
       { id: 3410, pt: "gravata",       de: ["krawatte|schlips"], en: ["tie|necktie"], g: "f" },
       { id: 3411, pt: "fato",          de: ["anzug"], en: ["suit"], g: "m" },
       { id: 3412, pt: "bota",          de: ["stiefel"], en: ["boot"], g: "f" },
-      { id: 3413, pt: "cuecas",        de: ["unterhose|unterhosen|slip"], en: ["underpants|briefs|pants|knickers|underwear"], g: "f" },
+      { id: 3413, pt: "cuecas",        de: ["unterhose|unterhosen|slip"], en: ["underpants|briefs|pants|knickers|underwear"], g: "f", mz: true },
       { id: 3414, pt: "bolso",         de: ["hosentasche|tasche|jackentasche"], en: ["pocket"], g: "m" },
       { id: 3415, pt: "vestir",        de: ["anziehen"], en: ["to put on|to wear|to dress|to get dressed"] }
     ] },
@@ -618,7 +620,7 @@ const VOCAB_DATA = {
     ] },
     { name: "Stufe 36", vokabeln: [
       { id: 3601, pt: "viagem",        de: ["reise"], en: ["trip|journey|voyage"], g: "f" },
-      { id: 3602, pt: "férias",        de: ["urlaub|ferien"], en: ["holiday|holidays|vacation"], g: "f" },
+      { id: 3602, pt: "férias",        de: ["urlaub|ferien"], en: ["holiday|holidays|vacation"], g: "f", mz: true },
       { id: 3603, pt: "mala",          de: ["koffer"], en: ["suitcase|case"], g: "f" },
       { id: 3604, pt: "bagagem",       de: ["gepäck"], en: ["luggage|baggage"], g: "f" },
       { id: 3605, pt: "passaporte",    de: ["reisepass|pass"], en: ["passport"], g: "m" },
