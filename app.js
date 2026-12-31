@@ -543,9 +543,10 @@ function tagesserie(d){
      - für 10 richtige Antworten hintereinander 1, bei 20 noch 2 dazu, bei 30 noch 3 dazu und immer so weiter. Ein Fehler setzt die Reihe auf 0
      - für je PASTEL_FRAGEN beantwortete Fragen 1, egal ob richtig oder falsch
      - für jeden bestandenen Silber-Test PASTEL_SILBER und für jeden bestandenen Gold-Test PASTEL_GOLD (jeden Test kann man nur einmal bestehen)
+     - in der Blitzrunde für je PASTEL_BLITZ richtige Wörter einer Runde 1, sobald die Zeit um ist (Jupiters Wunsch). Der Rest verfällt, abgebrochene Runden bringen nichts
    Gespeichert wird nur, was sich nicht aus den anderen Zahlen berechnen lässt:
      d.richtigFolge              so viele Antworten waren zuletzt hintereinander richtig
-     d.folgePasteis              alle Pastéis aus solchen Reihen zusammen
+     d.folgePasteis              alle Pastéis aus solchen Reihen und aus Blitzrunden zusammen
      d.flammenkauf["2026-12-24"] = so viele Rettungsflammen wurden an diesem Tag gekauft
      d.flammenkosten["2026-12-24"] = so viele Pastéis wurden an diesem Tag dafür bezahlt
      d.kaeufe["lissabon"]        = Preis, der für dieses Hintergrundbild bezahlt wurde (gilt für Handy und PC)
@@ -553,7 +554,7 @@ function tagesserie(d){
      d.kaeufe["lisboeta"]        = Preis, der für diesen Rang bezahlt wurde (siehe RANG_PREIS)
      d.stufenfrei                = so viele Tests waren schon bestanden, als die Stufen-Preise dazukamen. Was damit schon erreicht war, bleibt ohne Bezahlen offen
    Das Guthaben wird immer neu berechnet: alles Verdiente minus alles Ausgegebene. */
-const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5;
+const PASTEL_FOLGE = 10, PASTEL_FRAGEN = 50, PASTEL_SILBER = 2, PASTEL_GOLD = 5, PASTEL_BLITZ = 20;
 /* Neue Preise gelten nur für neue Käufe. Käufe ohne Eintrag in d.flammenkosten stammen aus der Zeit, als eine Flamme FLAMME_PREIS_FRUEHER kostete */
 const FLAMME_PREIS = 35, FLAMME_PREIS_FRUEHER = 10, BILD_PREIS = { seide:20, saturn:25, lissabon:75, azulejo:150 };
 /* Diese Stufen kosten einmal Pastéis, zusätzlich zum Test der Stufe davor. index zählt ab 0 (10 = Stufe 11).
@@ -2494,6 +2495,7 @@ function viewPasteis(){
     <ul class="verdienen">
       ${zeile(stufe, T(`${stufe * PASTEL_FOLGE} richtige Antworten hintereinander`, `${stufe * PASTEL_FOLGE} right answers in a row`), T(`Gerade ${folge} hintereinander, noch ${rest}. Alle ${PASTEL_FOLGE} gibt es einen Pastel mehr als beim Mal davor. Nach einem Fehler geht es wieder bei 0 los.`, `Currently ${folge} in a row, ${rest} to go. Every ${PASTEL_FOLGE} you get one more than the time before. A mistake takes you back to 0.`))}
       ${zeile(1, T(`Je ${PASTEL_FRAGEN} beantwortete Fragen`, `Every ${PASTEL_FRAGEN} questions answered`), T(`Noch ${fragen} bis zum nächsten.`, `${fragen} to go until the next one.`))}
+      ${zeile(1, T(`Je ${PASTEL_BLITZ} richtige Wörter in einer Blitzrunde`, `Every ${PASTEL_BLITZ} right words in one lightning round`), T(`Zum Beispiel ${pastelText(3)} für 65 Wörter.`, `For example ${pastelText(3)} for 65 words.`))}
       ${zeile(PASTEL_SILBER, T('Silber-Test bestanden', 'Pass a silver test'))}
       ${zeile(PASTEL_GOLD, T('Gold-Test bestanden', 'Pass a gold test'))}
     </ul>
@@ -2676,9 +2678,9 @@ function render(){
    Zeit (Jupiters Wunsch): Start mit BLITZ_ZEIT, richtig bringt BLITZ_PLUS dazu, falsch und „Weiß ich nicht“ kosten BLITZ_MINUS. Nach BLITZ_MAX ist spätestens Schluss.
    Es kommen nur schon abgefragte Wörter aus den Stufen bis zur erreichten, ohne Verb-Endungen, und jedes erst dann zum zweiten Mal, wenn alle dran waren.
    Zuerst die, die beim Lernen nicht gleich dran sind, sonst würde die Runde dort die Lösung verraten.
-   Die Runde zählt nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter.
+   Die Runde zählt nicht als Frage: Status, Abstände und Fehler-Speicher bleiben, wie sie sind. Nur die Lernzeit läuft weiter, und am Ende gibt es Pastéis (PASTEL_BLITZ).
    Der Rekord steht in d.rekorde.blitz. Wer vorher beendet oder die Seite wechselt, bricht die Runde ab, sie zählt dann nicht.
-   blitz = { phase:'start' | 'laeuft' | 'ende', stapel:[ids], id, bis:Uhrzeit des Endes, spaetestens:Uhrzeit, zu der BLITZ_MAX um ist, richtig, offen:[{ id, antwort }] = falsch oder übersprungen, alt:Rekord davor, neu } */
+   blitz = { phase:'start' | 'laeuft' | 'ende', stapel:[ids], id, bis:Uhrzeit des Endes, spaetestens:Uhrzeit, zu der BLITZ_MAX um ist, richtig, offen:[{ id, antwort }] = falsch oder übersprungen, alt:Rekord davor, neu, pasteis:Verdienst dieser Runde } */
 const BLITZ_ZEIT = 60000, BLITZ_PLUS = 2000, BLITZ_MINUS = 3000, BLITZ_MAX = 5 * 60000, BLITZ_MIN = 10, BLITZ_KNAPP = 10, BLITZ_SPERRE = 800; // Knapp = letzte Sekunden in Rot; Sperre: so lange startet nach dem Ende kein versehentlicher Tipp die nächste Runde
 let blitz = null, blitzTimer = 0;
 const blitzLaeuft = () => !!blitz && blitz.phase === 'laeuft' && S.view === 'blitz';
@@ -2740,7 +2742,8 @@ function blitzEnde(){
   clearInterval(blitzTimer);
   if(blitzStimmt(document.getElementById('blitzFeld').value)) blitz.richtig++; // beim Abpfiff schon richtig getippt
   const d = data(), alt = blitzRekord(d);
-  Object.assign(blitz, { phase:'ende', alt, neu:blitz.richtig > alt });
+  Object.assign(blitz, { phase:'ende', alt, neu:blitz.richtig > alt, pasteis:Math.floor(blitz.richtig / PASTEL_BLITZ) });
+  d.folgePasteis += blitz.pasteis;
   if(blitz.neu) d.rekorde.blitz = { wert:blitz.richtig, tag:heutigerTag() };
   persist(); render(); scrollTo(0, 0);
 }
@@ -2765,15 +2768,16 @@ function viewBlitz(){
     ${blitz.neu ? `<div class="result ok">${blitz.alt ? T('Neuer Rekord!', 'New record!') : T('Dein erster Rekord!', 'Your first record!')}${blitz.alt ? `<small>${T(`Bisher waren es ${blitz.alt}.`, `It was ${blitz.alt} before.`)}</small>` : ''}</div>`
       : n ? `<p class="muted">${n === blitz.alt ? T(`Genau so viele wie bei deinem Rekord (${blitz.alt}).`, `Exactly as many as your record (${blitz.alt}).`) : T(`Dein Rekord: ${blitz.alt}`, `Your record: ${blitz.alt}`)}</p>`
       : `<p class="muted">${T('Diesmal hat es nicht geklappt. Versuch es gleich noch einmal!', 'It did not work out this time. Try again!')}</p>`}
+    ${blitz.pasteis ? neuePasteisFeld([[blitz.pasteis, T(`${blitz.pasteis * PASTEL_BLITZ} richtige Wörter in einer Blitzrunde`, `${blitz.pasteis * PASTEL_BLITZ} right words in one lightning round`)]]) : ''}
     ${blitz.offen.length ? `<div class="field"><h3>${T('Das war noch offen', 'Still to practise')}</h3><div class="list">${blitz.offen.map(({ id, antwort }) => { const v = vokabel(id); return `<div class="item"><div><div class="pt">${esc(anzeigePt(v))}${gen(v)}${person(v)} ${laut(v, true)}</div><div class="small">${esc(anzeigeDe(v))}</div>${antwort ? `<div class="small muted">${T('Deine Antwort:', 'Your answer:')} ${esc(antwort)}</div>` : ''}</div></div>`; }).join('')}</div></div>` : ''}
     <div class="actions"><button class="btn" data-act="blitzlos">${T('Noch einmal', 'Play again')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
-    <p class="note">${T('Nur zum Üben: Die Blitzrunde ändert nichts an deinem Lernstand.', 'Just for practice: the lightning round does not change your learning progress.')}</p>
+    <p class="note">${T('Die Blitzrunde ändert nichts an deinem Lernstand.', 'The lightning round does not change your learning progress.')}</p>
   </div>`;
   return `${topbar()}
   <div class="card">
     <div><h2>${T('Blitzrunde', 'Lightning round')}</h2><p class="muted">${T(`Du startest mit ${BLITZ_ZEIT / 1000} Sekunden. Tippe so viele Übersetzungen ein, wie du schaffst.`, `You start with ${BLITZ_ZEIT / 1000} seconds. Type in as many translations as you can.`)}</p></div>
     <p class="blitzergebnis">${blitzSymbol}<b>${rekord || '–'}</b><span>${rekord ? T('Dein Rekord', 'Your record') : T('Noch kein Rekord', 'No record yet')}</span></p>
-    <ul class="blitzregeln"><li>${T(`Richtig: ${BLITZ_PLUS / 1000} Sekunden dazu.`, `Right: ${BLITZ_PLUS / 1000} extra seconds.`)}</li><li>${T(`Falsch oder „Weiß ich nicht“: ${BLITZ_MINUS / 1000} Sekunden weniger.`, `Wrong or “Don’t know”: ${BLITZ_MINUS / 1000} seconds less.`)}</li><li>${T(`Nach ${BLITZ_MAX / 60000} Minuten ist spätestens Schluss.`, `The round ends after ${BLITZ_MAX / 60000} minutes at the latest.`)}</li><li>${T('Es kommen nur Vokabeln, die du schon gelernt hast.', 'Only words you have already learned come up.')}</li><li>${T('Hat ein Wort mehrere Übersetzungen, reicht eine.', 'If a word has several translations, one is enough.')}</li><li>${T('An deinem Lernstand ändert die Runde nichts.', 'The round does not change your learning progress.')}</li></ul>
+    <ul class="blitzregeln"><li>${T(`Richtig: ${BLITZ_PLUS / 1000} Sekunden dazu.`, `Right: ${BLITZ_PLUS / 1000} extra seconds.`)}</li><li>${T(`Falsch oder „Weiß ich nicht“: ${BLITZ_MINUS / 1000} Sekunden weniger.`, `Wrong or “Don’t know”: ${BLITZ_MINUS / 1000} seconds less.`)}</li><li>${T(`Je ${PASTEL_BLITZ} richtige Wörter bekommst du am Ende ${pastelText(1)}.`, `For every ${PASTEL_BLITZ} right words you get ${pastelText(1)} at the end.`)}</li><li>${T(`Nach ${BLITZ_MAX / 60000} Minuten ist spätestens Schluss.`, `The round ends after ${BLITZ_MAX / 60000} minutes at the latest.`)}</li><li>${T('Es kommen nur Vokabeln, die du schon gelernt hast.', 'Only words you have already learned come up.')}</li><li>${T('Hat ein Wort mehrere Übersetzungen, reicht eine.', 'If a word has several translations, one is enough.')}</li><li>${T('An deinem Lernstand ändert die Runde nichts.', 'The round does not change your learning progress.')}</li></ul>
     <div class="actions"><button class="btn" data-act="blitzlos">${T('Los geht’s', 'Let’s go')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
   </div>`;
 }
@@ -2841,7 +2845,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Das Besondere an Gold', 'What makes gold special'], text:[`Bei Gold-Stufen siehst du in der Vokabelliste, in der Suche und im Fehler-Speicher auch die Übersetzungen. Du bekommst ${pastelText(PASTEL_GOLD)}, und für höhere Ränge brauchst du Gold-Stufen.`, `For gold levels, the word list, the search and the mistake list also show the translations. You get ${pastelText(PASTEL_GOLD)}, and you need gold levels to reach higher ranks.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
-  { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! It does not change your learning progress.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! Je ${PASTEL_BLITZ} richtige Wörter gibt es ${pastelText(1)}. An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! Every ${PASTEL_BLITZ} right words earn you ${pastelText(1)}. It does not change your learning progress.`] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
