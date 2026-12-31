@@ -51,7 +51,8 @@ const GROSS = { 'guten morgen':'guten Morgen', 'guten tag':'guten Tag', 'guten n
   'auf wiedersehen':'auf Wiedersehen', 'entschuldigung':'Entschuldigung', 'bemaltes bild':'bemaltes Bild', 'hno-arzt':'HNO-Arzt', 'u-bahn':'U-Bahn', 'ent doctor':'ENT doctor' };
 const istNomen = v => !!v.g && !v.p && !v.keinNomen;
 const gross = (wort, v) => istNomen(v) ? wort[0].toUpperCase() + wort.slice(1) : wort;
-const anzeigeDe = v => woerter(v).map(w => GROSS[w] || gross(w, v)).join(', ');
+const deGross = (w, v) => (v.schreib || [])[v.de.indexOf(w)] || GROSS[w] || gross(w, v); // schreib = eigene Vokabeln, siehe dort
+const anzeigeDe = v => woerter(v).map(w => deGross(w, v)).join(', ');
 const anzeigePt = v => gross(ptBeide(v), v);
 /* Das Geschlecht steht bei einer Übersetzung nur, wenn man es zum Unterscheiden braucht: bei Pronomen und z. B. bei „friend“ (amigo, amiga) */
 const zeigtG = v => !!v.p || VOCAB.some(x => x.g && v.g && x.g !== v.g && woerter(x).join() === woerter(v).join());
@@ -371,9 +372,10 @@ const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
 function blankData(){ return { ...fixData(null), sprache:SPRACHE, tutorialOffen:true }; } // ein neues Konto behält die Sprache, in der es erstellt wurde, und zeigt einmal das Tutorial
 function fixData(d){
   d = d || {};
+  const eigene = setzeEigene(d.eigene); // zuerst, denn alles andere geht die Vokabeln durch
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
    d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
@@ -396,6 +398,7 @@ function baueEselsbruecken(d){
      paare         wie oft sie beim Paare finden schon richtig zugeordnet wurde
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
+const neuerEintrag = v => ({ id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 });
 function baueOrdner(d){
   const alt = {}; Object.values(d.stufen || {}).forEach(l => (l || []).forEach(e => { if(e && e.status in STATUS_TEXT) alt[e.id] = e; }));
   const ordner = {}, frage = d.frage || 0;
@@ -406,7 +409,7 @@ function baueOrdner(d){
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
-    const e = { id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 };
+    const e = neuerEintrag(v);
     if((d.done || []).includes(v.id)){ // Fortschritt aus der früheren Version übernehmen
       const w = (d.wrong || {})[v.id];
       e.status = w != null ? (w > 0 ? 'falsch1' : 'falsch') : 'richtig' + Math.max(1, Math.min(5, (d.streak || {})[v.id] || 1));
@@ -735,7 +738,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', sucheAus:'de', saveErr:false };
+const S = { eigen:null, paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', sucheAus:'de', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -989,11 +992,13 @@ const knownIn = (st, d) => (d.stufen[st.name] || []).filter(e => e.status.starts
 /* AUFSTIEG: d.passed = Anzahl bestandener Stufentests, d.level = erreichte Stufe (0 = Stufe 1).
    Eine bestandene Stufe bleibt bestanden. Ist die nächste Stufe noch leer, bleibt man, bis sie Vokabeln hat.
    Kostet sie Pastéis, bleibt man, bis sie bezahlt ist. */
-function checkAufstieg(d){ d.level = Math.max(0, Math.min(d.passed, STUFEN.filter(st => st.vokabeln.length).length - 1) - (wartetAufKauf(d) ? 1 : 0)); }
+function checkAufstieg(d){ d.level = Math.max(0, Math.min(d.passed, LETZTE_STUFE) - (wartetAufKauf(d) ? 1 : 0)); }
+/* Die letzte Stufe vor der ersten leeren. Stufen mit eigenen Vokabeln zählen nie als leer, sonst käme man nicht hin, um sie zu füllen */
+const LETZTE_STUFE = STUFEN.findIndex((st, i) => !STUFEN[i + 1] || !(STUFEN[i + 1].vokabeln.length || STUFEN[i + 1].eigene));
 /* Die Stufe, die als Nächstes dran wäre, aber noch nicht bezahlt ist: ihr Name in STUFEN_PREIS, sonst '' */
 const wartetAufKauf = d => STUFEN[d.passed] && STUFEN[d.passed].vokabeln.length && !stufeBezahlt(d, d.passed) ? stufenWare(d.passed) : '';
 /* Der Test ist nur frei, wenn der Ring um die erreichte Stufe ganz voll ist */
-function testReady(d){ const st = STUFEN[d.level]; return d.passed <= d.level && st.vokabeln.length > 0 && knownIn(st, d) === st.vokabeln.length; }
+function testReady(d){ const st = STUFEN[d.level]; return d.passed <= d.level && stufeVoll(st) && knownIn(st, d) === st.vokabeln.length; }
 const vocabUpTo = level => STUFEN.slice(0, level + 1).flatMap(st => st.vokabeln);
 /* Vokabeln, mit denen gerade gelernt wird: die eigene Stufe und alle vorherigen, nie höhere.
    S.level = angeklickte frühere Stufe, null = erreichte Stufe.
@@ -1088,7 +1093,7 @@ function startQuiz(mode){
    2. Fehler im Test, egal bei welcher Vokabel: Der Test wird sofort abgebrochen. */
 const TEST_RUNDEN = 2, GOLD_RUNDEN = 3, TEST_EXTRA = 2, TEST_MAX_FEHLER = 2;
 const TEST_DAZU = 10; // Silber-Test: so viele Stufen weiter unten liegt die zusätzlich abgefragte Stufe
-const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && STUFEN[l].vokabeln.length > 0;
+const goldReady = (d, l) => l < d.passed && !d.gold[l] && !!STUFEN[l] && stufeVoll(STUFEN[l]);
 const mischen = liste => { const l = [...liste]; for(let i = l.length - 1; i > 0; i--){ const j = rnd(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 /* Richtungen für n Fragen zu einer Vokabel im Test: abwechselnd ab der ersten. Eine überzählige letzte (nur im Gold-Test) ist ein Lückensatz oder wird 50/50 ausgelost */
 function testRichtungen(id, n, erste){
@@ -1301,7 +1306,7 @@ function loesungsFormen(v){
   if(S.luecke) return wahlWoerter(v, S.luecke) ? [] : [v.gruppe ? verb : [ptOf(v), ...(v.auchPt || []).slice(0, 1), ...(S.luecke.auch || [])]];
   if(v.gruppe) return [[endungVon(v), ...verb]];
   if(S.richtung === 'de') return v.auchPt ? [formen(v), paare(v.auchPt)] : [auchMoeglich(v).flatMap(formen)];
-  return uebersetzungen(v).map(l => l.flatMap(w => { const x = GROSS[w] || gross(w, v); return T([x], [x, x.replace(/^to /, '')]); }));
+  return uebersetzungen(v).map(l => l.flatMap(w => { const x = deGross(w, v); return T([x], [x, x.replace(/^to /, '')]); }));
 }
 /* Zu jeder falschen Antwort die ähnlichste Lösung, die noch in keinem anderen Feld steht: [[Getipptes, Lösung, Unterschied], …] */
 function vergleiche(v){
@@ -1477,6 +1482,10 @@ function pathNode(i, d){
   const empty = !st.vokabeln.length, silver = i < d.passed && !empty, fade = silver && S.fade === i, gold = silver && !!d.gold[i], kaufbar = wartetAufKauf(d) && i === d.passed;
   const state = gold ? 'gold' + (fade ? ' vergoldet' : '') : silver ? 'silber' + (fade ? ' verblasst' : '') : empty || i > d.level ? 'gesperrt' : 'aktuell';
   const label = gold ? 'Gold' : silver ? T('Silber, Test bestanden', 'Silver, test passed') : empty ? T('noch leer', 'still empty') : kaufbar ? T(`für ${pastelText(preisVon(stufenWare(i)))} freischalten`, `unlock for ${pastelText(preisVon(stufenWare(i)))}`) : i > d.level ? T('noch nicht erreicht', 'not reached yet') : T(`${rightN} von ${SEGMENTE} richtig, einzeln übbar ab Silber`, `${rightN} of ${SEGMENTE} right, can be practised separately from silver on`);
+  if(st.eigene && !silver){ // hier trägt man selbst ein, auch schon bevor die Stufe erreicht ist
+    const text = `${esc(stufenName(st))}: ${T(`eigene Vokabeln, ${st.vokabeln.length} von ${EIGEN_ZAHL} eingetragen`, `your own words, ${st.vokabeln.length} of ${EIGEN_ZAHL} added`)}`;
+    return `<button class="node ${i === d.level ? 'aktuell' : 'gesperrt'} eigen" type="button" data-act="eigene" data-level="${i}" title="${text}" aria-label="${text}">${ringSvg(rightN)}<span class="core">${n}</span><i class="plus" aria-hidden="true">+</i></button>`;
+  }
   return `<button class="node ${state}" type="button" ${kaufbar ? 'data-act="pasteis"' : !silver ? 'disabled' : /* nur silberne und goldene Stufen sind anklickbar */ `data-act="learnlevel" data-level="${i}"`} title="${esc(stufenName(st))}: ${label}" aria-label="${esc(stufenName(st))}: ${label}">${ringSvg(silver ? (fade && !gold ? SEGMENTE : 0) : rightN)}<span class="core">${n}</span></button>`;
 }
 /* ---------- Bildchen aus Portugal um die Stufen ----------
@@ -1638,7 +1647,7 @@ $app.addEventListener('toggle', e => { if(e.target.matches('.heutefeld')) save(H
 /* Eine Seite der Übersicht: Die Karte in der Mitte ist überall gleich, nur die Stufen sind andere */
 function homeSeite(seite){
   const d = data(), total = VOCAB.length, done = eintraege(d).filter(e => e.status !== 'neu').length, wrongN = wrongIds(d).length;
-  const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = cur.vokabeln.length;
+  const cur = STUFEN[d.level], known = knownIn(cur, d), curTotal = stufenZiel(cur);
   const pct = Math.round(known/curTotal*100);
   const finished = done >= total;
   const nd = i => pathNode(seite*STUFEN_PRO_SEITE + i, d), letzte = letzteSeite(d), zuKaufen = seite === letzte ? kaufSeite(d) : 0, wartet = wartetAufKauf(d);
@@ -1655,6 +1664,7 @@ function homeSeite(seite){
       <div class="progress" role="progressbar" aria-label="${T('Fortschritt', 'Progress')} ${esc(stufenName(cur))}" aria-valuenow="${known}" aria-valuemin="0" aria-valuemax="${curTotal}"><i style="width:${pct}%"></i></div>
     </div>
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
+    ${cur.eigene && !stufeVoll(cur) ? `<button class="testbar" type="button" data-act="eigene" data-level="${d.level}"><span>${T('Eigene Vokabeln eintragen', 'Add your own words')}<small>${T(`${cur.vokabeln.length} von ${EIGEN_ZAHL} eingetragen. Mit allen ${EIGEN_ZAHL} gibt es den Test.`, `${cur.vokabeln.length} of ${EIGEN_ZAHL} added. The test needs all ${EIGEN_ZAHL}.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
     ${wartet ? `<button class="testbar" type="button" data-act="pasteis"><span>${T(`Stufe ${d.passed + 1} freischalten`, `Unlock level ${d.passed + 1}`)}<small>${T(`Kostet einmal ${pastelText(preisVon(wartet))}.`, `Costs ${pastelText(preisVon(wartet))} once.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
     <div class="actions">
       <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
@@ -1803,7 +1813,7 @@ function erneuereSuche(){
    Übersetzungen stehen nur bei Stufen mit bestandenem Gold-Test, egal wie weit man insgesamt ist */
 function viewProgress(){
   const d = data();
-  const levels = STUFEN.filter(st => st.vokabeln.length);
+  const eigene = eigeneOffen(d), levels = STUFEN.filter((st, i) => st.vokabeln.length || eigene.includes(i));
   const chips = (list, got, gold) => list.length
     ? `<div class="chips">${list.map(v => got
         ? `<span class="chip got"><b>${esc(ptBeide(v))}</b>${gen(v)}${person(v)} ${gold ? esc(woerter(v).join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${statusText(eintrag(d, v.id).status)}</small> ${laut(v, true)}</span>`
@@ -1812,7 +1822,8 @@ function viewProgress(){
   const sections = levels.map(st => {
     const got = st.vokabeln.filter(v => !istNeu(d, v.id)), miss = st.vokabeln.filter(v => istNeu(d, v.id)), gold = !!d.gold[STUFEN.indexOf(st)];
     return `<section class="lvl${gold ? ' goldlvl' : ''}">
-      <div class="lvlhead"><h3>${esc(stufenName(st))}</h3><span class="small muted">${T(`${knownIn(st, d)} von ${st.vokabeln.length} richtig`, `${knownIn(st, d)} of ${st.vokabeln.length} right`)}</span></div>
+      <div class="lvlhead"><h3>${esc(stufenName(st))}</h3><span class="small muted">${T(`${knownIn(st, d)} von ${stufenZiel(st)} richtig`, `${knownIn(st, d)} of ${stufenZiel(st)} right`)}</span></div>
+      ${st.eigene && eigene.includes(STUFEN.indexOf(st)) ? `<button class="linkbtn" type="button" data-act="eigene" data-level="${STUFEN.indexOf(st)}">${T(`Eigene Vokabeln: ${st.vokabeln.length} von ${EIGEN_ZAHL} eingetragen`, `Your own words: ${st.vokabeln.length} of ${EIGEN_ZAHL} added`)} ›</button>` : ''}
       ${gold ? '' : `<p class="small muted">${T('Die Übersetzungen siehst du hier, sobald diese Stufe Gold ist.', 'You will see the translations here once this level is gold.')}</p>`}
       <p class="eyebrow">${T('Gelernt', 'Learned')}</p>${chips(got, true, gold)}
       <p class="eyebrow">${T('Noch offen', 'Still to learn')}</p>${chips(miss, false)}
@@ -1826,6 +1837,191 @@ function viewProgress(){
     <div id="sucheTreffer" aria-live="polite">${S.suche.trim() ? sucheTreffer() : ''}</div>
     <div id="alleVokabeln"${S.suche.trim() ? ' hidden' : ''}>${sections || `<p class="empty">${T('Noch keine Vokabeln vorhanden.', 'No words yet.')}</p>`}</div>
   </div>`;
+}
+
+/* ---------- EIGENE VOKABELN (Stufe 39 und 40) ----------
+   Stufen mit „eigene: true“ in vokabeln.js sind leer, jeder Nutzer trägt dort selbst bis zu 15 Vokabeln ein:
+     d.eigene["Stufe 39"] = [{ id, pt, g, schreib }]   schreib = Übersetzungen, so geschrieben wie eingetippt (höchstens EIGEN_MAX_DE), g = Geschlecht, nur bei Nomen
+   id = Stufe*100 + Platz (1 bis 15). setzeEigene legt sie beim Anmelden in STUFEN und VOCAB, danach sind sie Vokabeln wie alle anderen:
+   Lernen, Abstände, Fehler-Speicher, Silber und Gold. Es gibt zu ihnen nur keine Beispiel- und Lückensätze.
+   Den Stufentest gibt es erst mit allen 15 (stufeVoll). Eintragen kann man, sobald die Seite der Stufe offen ist, abgefragt wird ab der erreichten Stufe. */
+const EIGEN_ZAHL = 15, EIGEN_MAX_DE = 3, EIGEN_LAENGE = 40;
+const WORT_OK = /^\p{L}+(?:[ '-]\p{L}+)*$/u;
+const wortSauber = s => String(s).normalize('NFC').replace(/[’‘`´]/g, "'").replace(/[‐‑–]/g, '-').trim().replace(/\s+/g, ' ');
+const wortGut = s => s.length <= EIGEN_LAENGE && WORT_OK.test(s);
+const stufeVoll = st => st.vokabeln.length >= (st.eigene ? EIGEN_ZAHL : 1);
+const stufenZiel = st => st.eigene ? EIGEN_ZAHL : st.vokabeln.length;
+const eigeneOffen = d => STUFEN.map((_, i) => i).filter(i => STUFEN[i].eigene && letzteSeite(d) >= seiteVon(i));
+const alsVokabel = e => ({ id:e.id, pt:e.pt, de:e.schreib.map(norm), schreib:e.schreib, ...(e.g && { g:e.g }) });
+/* Prüft das Gespeicherte, füllt die eigenen Stufen damit und gibt es sauber zurück */
+function setzeEigene(alt){
+  const neu = {};
+  STUFEN.forEach((st, i) => {
+    if(!st.eigene) return;
+    const liste = Array.isArray((alt || {})[st.name]) ? alt[st.name] : [], da = new Set();
+    neu[st.name] = liste.map(e => ({ id:Number((e || {}).id), pt:wortSauber((e || {}).pt || ''), g:['m', 'f'].includes((e || {}).g) ? e.g : '', schreib:(Array.isArray((e || {}).schreib) ? e.schreib : []).map(wortSauber).filter(wortGut).slice(0, EIGEN_MAX_DE) }))
+      .filter(e => e.id > (i + 1) * 100 && e.id <= (i + 1) * 100 + EIGEN_ZAHL && wortGut(e.pt) && e.schreib.length && !da.has(e.id) && da.add(e.id));
+    st.vokabeln = neu[st.name].map(alsVokabel);
+  });
+  VOCAB.splice(0, VOCAB.length, ...STUFEN.flatMap(st => st.vokabeln));
+  return neu;
+}
+/* Nach jeder Änderung: Vokabeln neu legen und den Lernstand anpassen. Neue Wörter beginnen bei „neu“, gelöschte verlieren ihren Stand */
+function eigeneGeaendert(st){
+  const d = data(), alt = d.stufen[st.name];
+  d.eigene = setzeEigene(d.eigene);
+  d.stufen[st.name] = st.vokabeln.map(v => ({ ...(alt.find(e => e.id === v.id) || neuerEintrag(v)), pt:v.pt, de:v.de }));
+  checkAufstieg(d); persist();
+}
+/* WÖRTERBUCH: liegt in woerterbuch.js (Deutsch) und woerterbuch-en.js (Englisch) und wird erst hier geladen. Gesucht wird auf dem Gerät, es geht nichts an einen fremden Dienst.
+   Jeder Eintrag: { pt, g, worte:[{ w, guete, n }] }, n = Suchformen. Güte 0 ist am besten */
+const WB_NUMMER = 1; // erhöhen, wenn sich eine der beiden Dateien ändert
+const WB = {}; // je Sprache: fertige Liste, 'laedt' oder 'fehler'
+function ladeWoerterbuch(){
+  const s = SPRACHE; if(Array.isArray(WB[s]) || WB[s] === 'laedt') return;
+  WB[s] = 'laedt';
+  loadScript(`woerterbuch${s === 'en' ? '-en' : ''}.js?v=${WB_NUMMER}`).then(() => {
+    const name = 'WOERTERBUCH_' + s.toUpperCase(), alle = new Map();
+    window[name].split('\n').forEach(z => {
+      const [pt, g, rest] = z.split('|'), x = alle.get(pt + '|' + g) || { pt, g, n:[suchform(pt)], worte:[] };
+      rest.split(';').forEach(t => t.slice(1).split(',').forEach(w => x.worte.push({ w, guete:Number(t[0]), n:[...new Set(suchformen(w))].map(n => n.replace(/^to /, '')) })));
+      alle.set(pt + '|' + g, x);
+    });
+    WB[s] = [...alle.values()]; delete window[name];
+  }).catch(e => { console.error(e); WB[s] = 'fehler'; }).then(() => { if(S.view === 'eigene' && SPRACHE === s) erneuereEigenSuche(); });
+}
+/* Sucht in beiden Richtungen zugleich, man muss die Sprache nicht wählen. Genaue Treffer zuerst, sonst Wörter, die so anfangen */
+function sucheImWoerterbuch(text){
+  const formen = suchformen(text).map(n => T(n, n.replace(/^to (?=.)/, ''))), rang = liste => liste.some(n => formen.includes(n)) ? 0 : liste.some(n => formen.some(f => f.length > 1 && n.startsWith(f))) ? 1 : 9;
+  const treffer = [];
+  WB[SPRACHE].forEach(x => {
+    const pt = rang(x.n), de = x.worte.map((y, i) => ({ ...y, i, r:rang(y.n) })).filter(y => y.r < 9).sort((a, b) => a.r - b.r || a.guete - b.guete || a.i - b.i);
+    if(pt === 9 && !de.length) return;
+    const ausPt = !de.length || pt <= de[0].r, b = ausPt ? x.worte[0] : de[0];
+    treffer.push({ pt:x.pt, g:x.g, worte:[...new Set([...(ausPt ? [] : de.map(y => y.w)), ...x.worte.map(y => y.w)])], r:Math.min(pt, de.length ? de[0].r : 9), guete:b.guete, i:ausPt ? 0 : b.i });
+  });
+  treffer.sort((a, b) => a.r - b.r || a.guete - b.guete || a.i - b.i || a.pt.length - b.pt.length);
+  return treffer.slice(0, Math.max(8, Math.min(16, treffer.filter(t => !t.r).length)));
+}
+/* Gibt es das portugiesische Wort schon? Keine Vokabel soll doppelt vorkommen */
+function schonDa(pt, id){
+  const n = norm(pt), v = VOCAB.find(x => !x.gruppe && x.id !== id && [x.pt, x.pt_f, x.w, ...(x.auchPt || [])].some(w => w && norm(w) === n));
+  return v ? stufenName(STUFEN[stufeVon(v)]) : '';
+}
+const zeigeEigene = i => { S.eigen = { i, such:'', form:null, treffer:[], err:'', info:'', loesch:0 }; S.view = 'eigene'; S.err = ''; render(); scrollTo(0, 0); };
+const eigenListe = () => data().eigene[STUFEN[S.eigen.i].name];
+/* Ohne Vorschlag geraten: Wörter auf -a, -ção, -dade und -gem sind meistens feminin. Man kann es im Formular ändern */
+const rateG = pt => /(a|ã|[çs]ão|dade|gem)$/i.test(pt.split(' ')[0]) ? 'f' : 'm';
+/* Im Deutschen verrät der große Anfangsbuchstabe das Nomen, im Englischen nur das Wörterbuch */
+const passendesG = (pt, worte, g) => SPRACHE === 'en' ? g || '' : worte.some(w => w && w[0] !== w[0].toLowerCase()) ? g || rateG(pt) : '';
+function eigenTreffer(){
+  const E = S.eigen, stand = WB[SPRACHE], selbst = `<button class="btn ghost" type="button" data-act="eigenselbst">${T('Selbst eintragen, ohne Wörterbuch', 'Enter it yourself, without the dictionary')}</button>`;
+  E.treffer = [];
+  if(!E.such.trim()) return '';
+  if(stand === 'fehler') return `<p class="err">${T('Das Wörterbuch konnte nicht geladen werden. Prüfe dein Internet oder trage beides selbst ein.', 'The dictionary could not be loaded. Check your internet or enter both words yourself.')}</p>${selbst}`;
+  if(!Array.isArray(stand)) return `<p class="empty">${T('Wörterbuch wird geladen …', 'Loading the dictionary …')}</p>`;
+  E.treffer = sucheImWoerterbuch(E.such);
+  if(!E.treffer.length) return `<p class="empty">${T('Dieses Wort steht nicht im Wörterbuch. Du kannst es mit deiner eigenen Übersetzung eintragen.', 'This word is not in the dictionary. You can enter it with your own translation.')}</p>${selbst}`;
+  return `<div class="treffer">${E.treffer.map((t, i) => { const da = schonDa(t.pt); return `<div class="fund eigenfund">
+      <div class="fundkopf"><span><b lang="pt">${esc(t.pt)}</b>${gen(t)}</span>${lautKnopf(esc(t.pt), true)}</div>
+      <p>${esc(t.worte.slice(0, 8).join(', '))}</p>
+      ${da ? `<p class="small muted">${T(`Gibt es schon in ${esc(da)}.`, `Already in ${esc(da)}.`)}</p>` : `<button class="btn small" type="button" data-act="eigenwahl" data-nr="${i}" aria-label="${T(`„${esc(t.pt)}“ auswählen`, `Choose “${esc(t.pt)}”`)}">${T('Auswählen', 'Choose')}</button>`}
+    </div>`; }).join('')}</div>${selbst}`;
+}
+function erneuereEigenSuche(){
+  const feld = document.getElementById('eigenTreffer'); if(!feld) return;
+  feld.innerHTML = eigenTreffer();
+  document.querySelector('.sucheweg').hidden = !S.eigen.such;
+}
+function eigenFormular(f){
+  return `<form id="eigenForm" class="bars eigenform" novalidate>
+      <h3>${f.id ? T('Vokabel ändern', 'Change word') : T('Vokabel eintragen', 'Add word')}</h3>
+      <div class="field"><label for="ePt">${T('Portugiesisch', 'Portuguese')}</label><input class="bar" id="ePt" name="pt" lang="pt" maxlength="${EIGEN_LAENGE}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(f.pt)}"></div>
+      <div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>
+      <div class="field"><label for="eDe">${T('Deutsch', 'English')}</label><input class="bar" id="eDe" name="de" maxlength="${EIGEN_MAX_DE * (EIGEN_LAENGE + 2)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(f.de)}">
+        <p class="small muted">${T(`Höchstens ${EIGEN_MAX_DE}, mit Komma getrennt. Bei der Abfrage musst du jede davon wissen. Nomen bitte groß schreiben.`, `At most ${EIGEN_MAX_DE}, separated by commas. You will need to know every one of them.`)}</p></div>
+      ${f.worte.length ? `<div class="field"><p class="small muted">${T('Vorschläge zum Antippen:', 'Tap a suggestion:')}</p><div class="chips">${f.worte.map(w => `<button class="chip wortwahl" type="button" data-act="eigenwort" data-wort="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('')}</div></div>` : ''}
+      <div class="field"><label for="eG">${T('Geschlecht des portugiesischen Worts', 'Gender of the Portuguese word')}</label><select class="bar" id="eG" name="g">${[['', T('keins (kein Nomen)', 'none (not a noun)')], ['m', T('maskulin', 'masculine')], ['f', T('feminin', 'feminine')]].map(([w, t]) => `<option value="${w}"${f.g === w ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="err" id="eigenErr" role="alert"></div>
+      <button class="btn" type="submit">${f.id ? T('Speichern', 'Save') : T('Eintragen', 'Add')}</button>
+      <button class="btn ghost" type="button" data-act="eigenzu">${T('Abbrechen', 'Cancel')}</button>
+    </form>`;
+}
+function viewEigene(){
+  const d = data(), E = S.eigen, st = STUFEN[E.i], liste = eigenListe(), voll = liste.length >= EIGEN_ZAHL, offen = eigeneOffen(d), name = esc(stufenName(st));
+  const zeilen = liste.map(e => { const v = st.vokabeln.find(x => x.id === e.id), s = eintrag(d, e.id); return `<div class="fund">
+      <div class="fundkopf"><span><b lang="pt">${esc(v.pt)}</b>${gen(v)}</span>${laut(v, true)}</div>
+      <p>${esc(e.schreib.join(', '))}</p>
+      <p class="small muted"><span class="${istFehler(s) ? 'st bad' : 'st'}">${statusText(s.status)}</span></p>
+      ${E.loesch === e.id ? `<p class="small">${T('Wirklich löschen? Auch der Lernstand dieser Vokabel geht verloren.', 'Really delete it? The learning progress of this word will be lost too.')}</p><div class="row"><button class="btn danger solid small" type="button" data-act="eigenweg" data-id="${e.id}">${T('Löschen', 'Delete')}</button><button class="btn ghost small" type="button" data-act="eigenwegnein" data-id="${e.id}">${T('Abbrechen', 'Cancel')}</button></div>`
+        : `<div class="row"><button class="btn ghost small" type="button" data-act="eigenaendern" data-id="${e.id}" aria-label="${T(`„${esc(v.pt)}“ ändern`, `Change “${esc(v.pt)}”`)}">${T('Ändern', 'Change')}</button><button class="btn ghost small" type="button" data-act="eigenfrage" data-id="${e.id}" aria-label="${T(`„${esc(v.pt)}“ löschen`, `Delete “${esc(v.pt)}”`)}">${T('Löschen', 'Delete')}</button></div>`}
+    </div>`; }).join('');
+  const suche = voll ? `<p class="result ok">${T(`Alle ${EIGEN_ZAHL} Plätze sind belegt.`, `All ${EIGEN_ZAHL} places are taken.`)}</p>` : `<div class="field"><label for="eigenSuche">${T('Wort auf Deutsch oder Portugiesisch', 'Word in English or Portuguese')}</label>
+      <div class="suchfeld"><label for="eigenSuche" aria-hidden="true">${LUPE}</label><input class="bar" id="eigenSuche" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="${EIGEN_LAENGE}" placeholder="${T('z. B. Koffer oder mala', 'e.g. suitcase or mala')}" value="${esc(E.such)}"><button class="sucheweg" type="button" data-act="eigensucheweg" aria-label="${T('Suche leeren', 'Clear search')}"${E.such ? '' : ' hidden'}>×</button></div></div>
+      <div id="eigenTreffer" aria-live="polite">${eigenTreffer()}</div>`;
+  return `${topbar()}
+  <div class="card">
+    <button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
+    <div><h2>${T('Eigene Vokabeln', 'Your own words')}</h2><p class="muted">${T(`Hier füllst du ${name} selbst. Gib ein Wort ein, die passende Übersetzung wird für dich gesucht.`, `You fill ${name} yourself. Enter a word and the matching translation is looked up for you.`)}</p></div>
+    ${offen.length > 1 ? `<div class="tabs" role="tablist" aria-label="${T('Stufe', 'Level')}">${offen.map(i => `<button class="tab" role="tab" type="button" data-act="eigene" data-level="${i}" aria-selected="${i === E.i}">${esc(stufenName(STUFEN[i]))}</button>`).join('')}</div>` : ''}
+    <p><b>${T(`${liste.length} von ${EIGEN_ZAHL} eingetragen`, `${liste.length} of ${EIGEN_ZAHL} added`)}</b><span class="small muted" style="display:block">${E.i > d.level ? T(`Abgefragt werden sie, sobald du ${name} erreicht hast.`, `They will come up once you reach ${name}.`) : voll ? T('Den Stufentest gibt es, sobald du alle richtig beantwortet hast.', 'The level test opens once you have answered all of them correctly.') : T(`Du kannst sofort damit lernen. Den Stufentest gibt es erst mit allen ${EIGEN_ZAHL}.`, `You can start learning them right away. The level test needs all ${EIGEN_ZAHL}.`)}</span></p>
+    ${E.info ? `<p class="info" role="status">${esc(E.info)}</p>` : ''}
+    ${E.form ? eigenFormular(E.form) : suche}
+    ${E.form || !liste.length ? '' : `<h3>${T('Eingetragen', 'Added')}</h3><div class="treffer">${zeilen}</div>`}
+    <p class="note">${T('Wörterbuch: FreeDict, ergänzt für VerbaGo. Es kennt nicht jedes Wort und kann Fehler enthalten.', 'Dictionary: FreeDict, extended for VerbaGo. It does not know every word and may contain mistakes.')}</p>
+  </div>`;
+}
+const deWorte = text => { const da = new Set(); return text.split(/[,;]/).map(wortSauber).filter(w => w && !da.has(norm(w)) && da.add(norm(w))); };
+function oeffneEigenForm(form){ S.eigen.form = { id:0, g:'', worte:[], wbG:'', gFest:false, ...form }; S.eigen.info = ''; S.eigen.loesch = 0; render(); eigenAbgleich(); document.getElementById('eigenForm').scrollIntoView({ block:'nearest' }); }
+/* Angetippte Vorschläge und das Geschlecht passen immer zu dem, was in den Feldern steht. Selbst gewähltes Geschlecht bleibt */
+function eigenAbgleich(){
+  const f = document.getElementById('eigenForm'), F = S.eigen.form, da = deWorte(f.de.value);
+  $app.querySelectorAll('.wortwahl').forEach(b => b.setAttribute('aria-pressed', String(da.some(w => norm(w) === norm(b.dataset.wort)))));
+  if(!F.gFest) f.g.value = passendesG(wortSauber(f.pt.value), da, F.wbG);
+}
+function eigenKlick(act, t){
+  const E = S.eigen, st = STUFEN[E.i], id = Number(t.dataset.id);
+  if(act === 'eigenwahl'){
+    const x = E.treffer[Number(t.dataset.nr)], formen = suchformen(E.such), genau = x.worte.find(w => formen.includes(suchform(w))) || x.worte[0];
+    oeffneEigenForm({ pt:x.pt, de:genau, worte:x.worte.slice(0, 12), wbG:x.g });
+  }
+  else if(act === 'eigenselbst'){
+    // das Getippte mitnehmen: groß oder mit Umlaut ist es wohl Deutsch, das andere Feld bekommt den Cursor
+    const w = wortSauber(E.such), de = !!w && T(w[0] !== w[0].toLowerCase() || /[äöüß]/i.test(w), !/[áâãàéêíóôõúç]/i.test(w));
+    oeffneEigenForm({ pt:de ? '' : w, de:de ? w : '' }); document.getElementById(de ? 'ePt' : 'eDe').focus();
+  }
+  else if(act === 'eigenwort'){
+    const feld = document.getElementById('eDe'), w = t.dataset.wort, da = deWorte(feld.value), ohne = da.filter(x => norm(x) !== norm(w));
+    if(ohne.length === da.length && da.length >= EIGEN_MAX_DE) return showErr('eigenErr', T(`Höchstens ${EIGEN_MAX_DE} Übersetzungen. Tippe zuerst eine andere weg.`, `At most ${EIGEN_MAX_DE} translations. Remove another one first.`));
+    feld.value = (ohne.length < da.length ? ohne : [...da, w]).join(', '); showErr('eigenErr', ''); eigenAbgleich();
+  }
+  else if(act === 'eigenzu'){ E.form = null; render(); }
+  else if(act === 'eigensucheweg'){ E.such = ''; const f = document.getElementById('eigenSuche'); f.value = ''; erneuereEigenSuche(); f.focus(); }
+  else if(act === 'eigenaendern'){ const e = eigenListe().find(x => x.id === id); oeffneEigenForm({ id, pt:e.pt, de:e.schreib.join(', '), g:e.g, gFest:true }); }
+  else if(act === 'eigenfrage' || act === 'eigenwegnein'){ E.loesch = act === 'eigenfrage' ? id : 0; E.info = ''; render(); $app.querySelector(`[data-act=${E.loesch ? 'eigenwegnein' : 'eigenfrage'}][data-id="${id}"]`).focus(); }
+  else if(act === 'eigenweg'){
+    const d = data(), e = eigenListe().find(x => x.id === id);
+    d.eigene[st.name] = eigenListe().filter(x => x.id !== id); if(d.eselsbruecken[id]) d.eselsbruecken[id] = '';
+    eigeneGeaendert(st); E.loesch = 0; E.info = T(`„${e.pt}“ ist gelöscht.`, `“${e.pt}” has been deleted.`); render();
+  }
+}
+function speichereEigene(f){
+  const d = data(), E = S.eigen, st = STUFEN[E.i], F = E.form, pt = wortSauber(f.pt.value), schreib = deWorte(f.de.value), falsch = [pt, ...schreib].find(w => w && !wortGut(w));
+  const err = text => showErr('eigenErr', text);
+  if(!pt) return err(T('Trage das portugiesische Wort ein.', 'Enter the Portuguese word.'));
+  if(!schreib.length) return err(T('Trage mindestens eine Übersetzung ein.', 'Enter at least one translation.'));
+  if(schreib.length > EIGEN_MAX_DE) return err(T(`Höchstens ${EIGEN_MAX_DE} Übersetzungen.`, `At most ${EIGEN_MAX_DE} translations.`));
+  if(falsch) return err(T(`„${falsch}“ geht nicht. Erlaubt sind Buchstaben, Leerzeichen, Bindestrich und Apostroph, höchstens ${EIGEN_LAENGE} Zeichen.`, `“${falsch}” does not work. Letters, spaces, hyphens and apostrophes are allowed, at most ${EIGEN_LAENGE} characters.`));
+  const da = schonDa(pt, F.id); if(da) return err(T(`„${pt}“ gibt es schon in ${da}.`, `“${pt}” is already in ${da}.`));
+  const liste = eigenListe(), e = { id:F.id, pt, g:f.g.value, schreib };
+  if(F.id) d.eigene[st.name] = liste.map(x => x.id === F.id ? e : x);
+  else{
+    if(liste.length >= EIGEN_ZAHL) return err(T('Diese Stufe ist voll.', 'This level is full.'));
+    for(e.id = (E.i + 1) * 100 + 1; liste.some(x => x.id === e.id);) e.id++;
+    d.eigene[st.name] = [...liste, e];
+  }
+  eigeneGeaendert(st); E.form = null; E.such = ''; E.info = F.id ? T(`„${pt}“ ist gespeichert.`, `“${pt}” has been saved.`) : T(`„${pt}“ ist eingetragen.`, `“${pt}” has been added.`);
+  render(); const s = document.getElementById('eigenSuche'); if(s && !F.id) s.focus();
 }
 
 /* ---------- ALS APP INSTALLIEREN ----------
@@ -2211,6 +2407,7 @@ function viewChoice(){
     <div class="actions">
       <button class="testbar" type="button" data-act="learnstufe" data-level="${l}"><span>${T('Nur diese Stufe lernen', 'Only learn this level')}<small>${T(`Üben ohne Test, nur mit den ${nomen(STUFEN[l], true)} dieser Stufe.`, `Practise without a test, only with the ${nomen(STUFEN[l], true)} of this level.`)}</small></span><span aria-hidden="true">›</span></button>
       <button class="testbar goldbar" type="button" data-act="goldtest" data-level="${l}" ${frei ? '' : 'disabled'}><span>${T('Stufe „Gold“ freischalten', 'Unlock “Gold” level')}<small>${frei ? T(`Test: jede ${nomen(STUFEN[l])} ${GOLD_RUNDEN}×, beim ${TEST_MAX_FEHLER}. Fehler ist er vorbei.`, `Test: each ${nomen(STUFEN[l])} ${GOLD_RUNDEN}×. It ends after ${TEST_MAX_FEHLER} mistakes.`) : T(`Erst 24 Stunden nach dem Silber-Test möglich. Frei ab ${zeitText(ab)} (noch ${restText(ab - Date.now())})`, `Only possible 24 hours after the silver test. Opens on ${zeitText(ab)} (${restText(ab - Date.now())} left)`)}</small></span>${frei ? '<span aria-hidden="true">›</span>' : ''}</button>
+      ${STUFEN[l].eigene ? `<button class="btn ghost" type="button" data-act="eigene" data-level="${l}">${T('Eigene Vokabeln ansehen und ändern', 'View and change your own words')}</button>` : ''}
     </div>
     <button class="btn ghost" data-act="home">${T('Zurück', 'Back')}</button>
   </div>`;
@@ -2227,7 +2424,7 @@ function viewTestEnd(){
   if(t.passed) return `${topbar()}
   <div class="card">
     <div><h2>${T('Bestanden!', 'Passed!')}</h2><p class="muted">${T(`Du hast den Test für ${name} geschafft.`, `You passed the test for ${name}.`)}</p></div>
-    <div class="result ok">${wartetAufKauf(data()) ? T(`${esc(next.name)} kannst du jetzt für ${pastelText(preisVon(wartetAufKauf(data())))} freischalten.`, `You can now unlock ${esc(stufenName(next))} for ${pastelText(preisVon(wartetAufKauf(data())))}.`) : next && next.vokabeln.length ? T(`${esc(next.name)} ist jetzt frei.`, `${esc(stufenName(next))} is now open.`) : T('Das war die letzte Stufe, die es bisher gibt.', 'That was the last level available so far.')}</div>
+    <div class="result ok">${wartetAufKauf(data()) ? T(`${esc(next.name)} kannst du jetzt für ${pastelText(preisVon(wartetAufKauf(data())))} freischalten.`, `You can now unlock ${esc(stufenName(next))} for ${pastelText(preisVon(wartetAufKauf(data())))}.`) : next && next.eigene ? T(`${esc(next.name)} ist jetzt frei. Dort trägst du deine eigenen Vokabeln ein.`, `${esc(stufenName(next))} is now open. You add your own words there.`) : next && next.vokabeln.length ? T(`${esc(next.name)} ist jetzt frei.`, `${esc(stufenName(next))} is now open.`) : T('Das war die letzte Stufe, die es bisher gibt.', 'That was the last level available so far.')}</div>
     ${neuePasteisFeld([[PASTEL_SILBER, T('Silber-Test bestanden', 'Silver test passed')]])}
     <button class="btn" id="nextBtn" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
   </div>`;
@@ -2266,9 +2463,10 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
+  if(S.view === 'eigene') ladeWoerterbuch();
   $app.innerHTML = views[S.view]();
   richteHinweis();
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
@@ -2526,6 +2724,9 @@ $app.addEventListener('click', e => {
   else if(act==='home'){ S.view='home'; render(); }
   else if(act==='seite') blaettern(Number(t.dataset.seite));
   else if(act==='learn'){ S.level = null; S.nurStufe = false; S.answers=[]; startQuiz('learn'); }
+  else if(act==='eigene') zeigeEigene(Number(t.dataset.level));
+  else if(act.startsWith('eigen')) eigenKlick(act, t);
+  else if(act==='learnlevel' && STUFEN[t.dataset.level].eigene && !stufeVoll(STUFEN[t.dataset.level])) zeigeEigene(Number(t.dataset.level)); // seit dem Test wurde etwas gelöscht
   else if(act==='learnlevel' && goldReady(S.data, Number(t.dataset.level))){ S.choice = Number(t.dataset.level); S.view = 'choice'; render(); }
   else if(act==='goldtest') startTest(Number(t.dataset.level));
   else if(act==='learnlevel' || act==='learnstufe'){ const l = Number(t.dataset.level); if(!(l < S.data.passed)) return; S.level = l < S.data.level ? l : null; S.nurStufe = true; S.answers=[]; startQuiz('learn'); }
@@ -2536,7 +2737,7 @@ $app.addEventListener('click', e => {
   else if(act==='sucheaus'){ S.sucheAus = t.dataset.aus; erneuereSuche(); }
   else if(act==='sucheweg'){ const f = document.getElementById('suche'); S.suche = f.value = ''; erneuereSuche(); f.focus(); }
   else if(act==='hilfe') zeigeHilfe(t);
-  else if(act==='zeichen'){ const f = document.getElementById(letztesFeld) || document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
+  else if(act==='zeichen'){ const f = document.getElementById(S.view === 'eigene' ? 'ePt' : letztesFeld) || document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
   else if(act==='laut') vorlesen(t.dataset.text, t);
   else if(act==='eselok') speichereEsel();
   else if(act==='eselauf'){ S.esel.offen = true; erneuereEsel('#eselInput'); }
@@ -2550,12 +2751,15 @@ $app.addEventListener('click', e => {
   else if(act==='paareweg') pickNext();
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
-$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg]')) e.preventDefault(); });
-$app.addEventListener('input', e => { if(e.target.id === 'suche'){ S.suche = e.target.value; erneuereSuche(); } });
+$app.addEventListener('mousedown', e => { if(e.target.closest('[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
+$app.addEventListener('input', e => { if(e.target.id === 'suche'){ S.suche = e.target.value; erneuereSuche(); }
+  else if(e.target.id === 'eigenSuche'){ S.eigen.such = e.target.value; erneuereEigenSuche(); }
+  else if(e.target.id === 'ePt' || e.target.id === 'eDe') eigenAbgleich();
+});
 document.addEventListener('click', e => { if(!e.target.closest('.hilfe')) hilfeWeg(); });
 $app.addEventListener('keydown', e => {
   if(e.target.id === 'eselInput'){ if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); speichereEsel(); } return; }
-  if(e.target.id === 'suche' && e.key === 'Enter' && !e.isComposing){ e.target.blur(); return; } // Handy-Tastatur zu, damit man die Treffer sieht
+  if(['suche', 'eigenSuche'].includes(e.target.id) && e.key === 'Enter' && !e.isComposing){ e.target.blur(); return; } // Handy-Tastatur zu, damit man die Treffer sieht
   if(e.target.classList.contains('hilfe') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); zeigeHilfe(e.target); return; }
   if(e.target.tagName === 'SELECT' && e.key === 'Enter' && S.view === 'quiz'){ // Enter in der geschlossenen Box prüft
     if(!e.target.value || S.checked) return;
@@ -2585,6 +2789,7 @@ $app.addEventListener('keydown', e => {
 function setBusy(on){ S.busy = on; document.querySelectorAll('form button[type=submit]').forEach(b => b.disabled = on); }
 function showErr(id, text){ S.err = text; const el = document.getElementById(id); if(el) el.textContent = text; }
 $app.addEventListener('change', e => {
+  if(e.target.id === 'eG') S.eigen.form.gFest = true;
   if(e.target.id === 'sexSel'){ S.data.sex = e.target.value === 'f' ? 'f' : 'm'; persist(); }
   if(e.target.id === 'erinnerungStunde') speichereErinnerung(S.profile.id, { stunde:Number(e.target.value) }).catch(err => { console.error(err); erneuereErinnerungFeld(T('Die Uhrzeit konnte nicht gespeichert werden. Versuche es noch einmal.', 'The time could not be saved. Please try again.')); });
   if(e.target.id === 'bildDatei' && e.target.files[0]) nimmBild(e.target.files[0]);
@@ -2593,6 +2798,7 @@ $app.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target;
   if(S.busy) return;
+  if(f.id === 'eigenForm') return speichereEigene(f);
   if(f.id === 'authForm'){
     const email = f.email.value.trim(), pw = f.password.value;
     if(!EMAIL_RE.test(email)) return showErr('authErr', T('Gib eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de.', 'Enter a valid email address, for example name@example.com.'));

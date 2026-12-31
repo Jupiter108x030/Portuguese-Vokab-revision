@@ -181,6 +181,15 @@ body.wischt{overflow-x:hidden}
 .node.gesperrt{cursor:not-allowed}
 .node.aktuell{cursor:default}
 .node.gesperrt .core{border:3px dashed #b9c8de;color:#9fb0c7}
+/* Eigene Vokabeln (Stufe 39 und 40): anklickbar, mit kleinem Plus */
+.node.eigen{cursor:pointer}
+.node.eigen.gesperrt .core{border-color:var(--blue);color:var(--blue-dark)}
+.node.eigen .plus{position:absolute;right:0;bottom:0;width:36%;height:36%;min-width:18px;min-height:18px;border-radius:50%;background:var(--blue-dark);color:#fff;border:2px solid #fff;display:grid;place-items:center;font:700 .95rem/1 var(--font-body)}
+.eigenfund .btn{align-self:flex-start}
+.eigenform .btn{width:100%}
+.wortwahl{appearance:none;background:#fff;color:var(--blue-dark);font-family:var(--font-body);font-weight:600;min-height:38px;cursor:pointer}
+.wortwahl[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#eigenTreffer .btn.ghost{width:100%;margin-top:10px}
 .pw{position:relative}
 .pw .bar{padding-right:6.4rem}
 .pwtoggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);appearance:none;border:0;background:var(--blue-soft);color:var(--blue-dark);font:600 .8rem var(--font-body);padding:7px 10px;border-radius:8px;cursor:pointer}
@@ -554,6 +563,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=54"></script>
-<script src="app.js?v=54"></script>
+<script src="vokabeln.js?v=56"></script>
+<script src="app.js?v=56"></script>
 </body></html>
