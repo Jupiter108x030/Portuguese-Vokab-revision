@@ -18,6 +18,7 @@
 // nurAusPt = steht bei einer Stufe, deren Vokabeln nur vom Portugiesischen ins Deutsche abgefragt werden, beim Lernen und in Tests (nur Stufe 17, schwere Vokabeln).
 // eigeneSaetze = steht bei einer Stufe, deren Wörter in fast jedem Satz vorkommen (nur Stufe 21, Präpositionen). Als Beispiel gelten für sie nur Sätze,
 //      bei denen das Wort unter „fuer“ steht. In allen anderen Sätzen zählen sie nicht mit.
+// eigene = die Stufe bleibt hier leer, jeder Nutzer trägt dort selbst 15 Vokabeln ein (nur Stufe 39 und 40, ids 3901–3915 und 4001–4015, siehe EIGENE VOKABELN in app.js).
 const VOCAB_DATA = {
   stufen: [
     { name: "Stufe 1", vokabeln: [
@@ -666,8 +667,8 @@ const VOCAB_DATA = {
       { id: 3814, pt: "fome",          de: ["hunger"], en: ["hunger"], g: "f" },
       { id: 3815, pt: "pagar",         de: ["bezahlen|zahlen"], en: ["to pay"] }
     ] },
-    { name: "Stufe 39", vokabeln: [] },
-    { name: "Stufe 40", vokabeln: [] }
+    { name: "Stufe 39", eigene: true, vokabeln: [] },
+    { name: "Stufe 40", eigene: true, vokabeln: [] }
   ],
   // Verben für die Endungen der Stufen 12, 13, 31 und 32: nur Verben, die schon als Vokabel in einer früheren Stufe vorkommen und deren Präsens-Endungen regelmäßig sind.
   // formen = deutsche Formen für ich, du, er/sie, wir, ihr, sie. en = englische Form ohne und mit „he/she“.
