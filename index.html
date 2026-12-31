@@ -447,9 +447,9 @@ body.wischt{overflow-x:hidden}
 .fund .st{color:var(--blue-dark);font-weight:600}
 .fund .st.bad{color:var(--bad)}
 @media (max-width:560px){.suche{gap:8px}.suchsprache{flex-direction:column;gap:6px}.suchsprache .tab{height:44px;padding:0 8px;font-size:.8rem}.suchfeld label{width:34px}.suchfeld .bar{padding:0 4px 0 34px}.suchfeld .bar:not(:placeholder-shown){padding-right:38px}.suchfeld .bar::placeholder{font-size:.8rem}}
-/* Kleine Spiele auf der Übersicht (Wort des Tages, Blitzrunde): links ein Symbol, rechts Name und Stand */
-.spielreihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.spiel{appearance:none;display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:8px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:600 .9rem/1.25 var(--font-body);text-align:left;cursor:pointer;transition:background .15s}
+/* Kleine Spiele auf der Übersicht (Wort des Tages, Blitzrunde, Galgenmännchen): links ein Symbol, rechts Name und Stand */
+.spielreihe{display:flex;flex-wrap:wrap;gap:10px}
+.spiel{appearance:none;flex:1 1 190px;display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:8px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:600 .9rem/1.25 var(--font-body);text-align:left;cursor:pointer;transition:background .15s}
 .spiel:hover:not(:disabled){background:var(--blue-soft)}
 .spiel:disabled{cursor:not-allowed}
 .spiel:disabled svg{opacity:.45}
@@ -481,6 +481,19 @@ body.wischt{overflow-x:hidden}
 @media (max-width:480px){.wortkarte{gap:10px}.wortkarte>.row .btn{white-space:nowrap}.wortkarte h2{font-size:1.25rem}.wortzeile span{height:42px}.wortlegende{font-size:min(.75rem,13px);gap:2px 10px}.wortlegende i{width:11px;height:11px}.wortlegende span{gap:4px}.wortmeldung{margin-top:-6px}.worttasten .breit{flex-grow:2;font-size:min(.72rem,11.5px);letter-spacing:-.01em}}
 @media (max-width:420px){.worttasten{margin-inline:-8px}.worttasten div{gap:4px}.wortgitter,.wortzeile{gap:5px}}
 @media (max-height:760px){.wortzeile span{height:38px}.worttasten button{height:44px}}
+/* Galgenmännchen: Pastel de Nata mit Bissen, darunter die Lücken (--l = Länge des Worts). Karte und Tasten wie beim Wort des Tages */
+.galgenbild{display:block;width:min(100%,260px);margin:0 auto}
+.galgenbild .kante,.galgenbild .kruemel{fill:#2a5fae}
+.galgenbild.biss{animation:biss .4s ease-out}
+@keyframes biss{0%{transform:none}25%{transform:translateX(7px) rotate(2.5deg)}60%{transform:translateX(-4px) rotate(-1.5deg)}100%{transform:none}}
+.galgenwort{display:grid;grid-template-columns:repeat(var(--l),minmax(0,1fr));gap:6px;width:100%;max-width:calc(var(--l)*46px);margin:0 auto}
+.galgenwort span{height:42px;display:grid;place-items:center;border-bottom:3px solid var(--blue);font:700 min(1.6rem,6.5vw)/1 var(--font-head);text-transform:uppercase}
+.galgenwort .verpasst{color:var(--bad);border-color:var(--bad)}
+.galgentipp{text-align:center}
+#galgenEnde:focus{outline:none}
+@media (max-width:480px){.galgenbild{width:min(100%,200px)}.galgenwort{gap:4px}}
+@media (max-width:350px){.wortkarte h2{font-size:1.08rem}}
+@media (max-height:760px){.galgenbild{width:min(100%,170px)}.galgenwort span{height:36px}}
 /* Eigenes Hintergrundbild (Konto): liegt fest hinter der Seite und ist leicht abgedunkelt, --dunkel ist die Stärke (0 = gar nicht, 1 = schwarz).
    Was sonst direkt auf dem weißen Hintergrund steht, bekommt dann eine weiße Fläche, damit es auf jedem Bild lesbar bleibt */
 .hintergrund{--dunkel:.3;position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;background:var(--schwarz) center/cover no-repeat;pointer-events:none}
@@ -650,6 +663,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=65"></script>
-<script src="app.js?v=65"></script>
+<script src="vokabeln.js?v=66"></script>
+<script src="app.js?v=66"></script>
 </body></html>

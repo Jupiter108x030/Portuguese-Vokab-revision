@@ -1864,6 +1864,7 @@ function homeSeite(seite){
     <div class="spielreihe">
       ${wortFeld(d)}
       ${blitzKnopf(d)}
+      ${galgenFeld(d)}
     </div>
     ${heuteFeld(d)}
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
@@ -2297,12 +2298,13 @@ function wortGitter(){
     return `<div class="wortzeile${jetzt ? ' jetzt' : ''}"${jetzt ? ` role="img" aria-label="${T('Deine Eingabe', 'Your input')}: ${text.toUpperCase() || T('leer', 'empty')}"` : ' aria-hidden="true"'}>${zeichen.map((_, i) => `<span${text[i] ? ' class="getippt"' : ''}>${text[i] || ''}</span>`).join('')}</div>`;
   }).join('');
 }
+const TASTEN = () => T('qwertzuiop asdfghjkl yxcvbnm', 'qwertyuiop asdfghjkl zxcvbnm').split(' ');
 /* Eigene Tastatur, damit am Handy nichts aufklappt. Jede Taste trägt die beste Farbe, die ihr Buchstabe bisher hatte */
 function wortTasten(){
   const w = S.data.wort, loesung = grundform(ptOf(wortVon(w))), art = {};
   w.versuche.forEach(x => wortFarben(x, loesung).forEach((f, i) => { if(f === 'da' || !art[x[i]] || (f === 'woanders' && art[x[i]] === 'nicht')) art[x[i]] = f; }));
   const taste = z => `<button type="button" data-act="worttaste" data-z="${z}" class="${art[z] || ''}" aria-label="${z.toUpperCase()}${art[z] ? ', ' + T(...WORT_ART[art[z]]) : ''}">${z}</button>`;
-  return T('qwertzuiop asdfghjkl yxcvbnm', 'qwertyuiop asdfghjkl zxcvbnm').split(' ').map((reihe, i) => `<div>${i === 2 ? `<button type="button" class="breit" data-act="wortok">${T('Prüfen', 'Check')}</button>` : ''}${[...reihe].map(taste).join('')}${i === 2 ? `<button type="button" class="breit" data-act="wortweg" aria-label="${T('Letzten Buchstaben löschen', 'Delete last letter')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg></button>` : ''}</div>`).join('');
+  return TASTEN().map((reihe, i) => `<div>${i === 2 ? `<button type="button" class="breit" data-act="wortok">${T('Prüfen', 'Check')}</button>` : ''}${[...reihe].map(taste).join('')}${i === 2 ? `<button type="button" class="breit" data-act="wortweg" aria-label="${T('Letzten Buchstaben löschen', 'Delete last letter')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg></button>` : ''}</div>`).join('');
 }
 /* Die Übersetzung. Bei Wörtern mit zwei Formen (vermelho, vermelha) ist immer die männliche gesucht */
 const wortSinn = v => esc(anzeigeDe(v)) + (v.w ? ` <span class="muted">${T('(männliche Form)', '(masculine form)')}</span>` : '');
@@ -2356,6 +2358,112 @@ document.addEventListener('keydown', e => {
   if(e.key === 'Backspace'){ e.preventDefault(); wortTippe(''); }
   else if(e.key === 'Enter'){ if(e.target.closest('button') || e.repeat) return; e.preventDefault(); wortPruefe(); } // auf einem ausgewählten Knopf drückt Enter diesen Knopf
   else if([...e.key].length === 1 && /^[a-z]$/.test(grundform(e.key))) wortTippe(grundform(e.key));
+});
+
+/* ---------- GALGENMÄNNCHEN ----------
+   Ein schon gelerntes portugiesisches Wort Buchstabe für Buchstabe erraten, so oft man will. Statt eines Galgens gibt es ein Pastel de Nata (Jupiters Wunsch):
+   Jeder falsche Buchstabe beißt ein Stück davon ab, nach GALGEN_BISSE Fehlern ist es aufgegessen und die Runde verloren.
+   Zur Auswahl stehen abgefragte Vokabeln aus einem einzigen Wort mit GALGEN_MIN bis GALGEN_MAX Buchstaben, ohne Pronomen, Endungen und eigene Vokabeln. Das noch offene Wort des Tages fehlt, damit es nicht verraten wird.
+   Akzente und ç muss man nicht eigens raten: „a“ deckt auch á, à, â und ã auf, „c“ auch ç.
+   Das Spiel zählt nicht als Frage und wird nirgends gespeichert: Status, Abstände, Fehler-Speicher, Lernzeit und Pastéis bleiben, wie sie sind.
+     galgen = { id, geraten:["a", …], tipp:true, alt:[ids der letzten Runden] } */
+const GALGEN_BISSE = 6, GALGEN_TIPP_NACH = 3, GALGEN_MIN = 4, GALGEN_MAX = 12, GALGEN_AB = 5; // GALGEN_TIPP_NACH = nach so vielen Fehlern gibt es den Tipp, GALGEN_AB = so viele passende Wörter braucht es mindestens
+const GALGEN_RE = new RegExp(`^\\p{L}{${GALGEN_MIN},${GALGEN_MAX}}$`, 'u');
+let galgen = null;
+function galgenWoerter(d){
+  const heute = wortHeute(d), geheim = heute && !wortFertig(heute) ? heute.id : 0;
+  return STUFEN.filter(st => !st.eigene).flatMap(st => st.vokabeln).filter(v => !v.gruppe && !v.p && v.id !== geheim && GALGEN_RE.test(ptOf(v).normalize('NFC')) && !istNeu(d, v.id));
+}
+const galgenWort = () => ptOf(vokabel(galgen.id)).toLowerCase().normalize('NFC');
+const galgenFehler = () => { const w = grundform(galgenWort()); return galgen.geraten.filter(z => !w.includes(z)).length; };
+const galgenGeloest = () => [...grundform(galgenWort())].every(z => galgen.geraten.includes(z));
+const galgenFertig = () => galgenGeloest() || galgenFehler() >= GALGEN_BISSE;
+/* Das Pastel ist das Bild vom Logo. Die Bisse schneiden Löcher hinein, für jeden Biss ein paar Kreise [x, y, Radius] wie Zahnabdrücke.
+   Dahinter liegt der Umriss in Dunkelblau mit etwas kleineren Löchern, das ergibt die Kante am Biss. Beim letzten Biss bleiben nur Krümel */
+const GALGEN_UMRISS = 'M460 219L459 230L459 247L454 257L447 272L443 283L437 298L430 313L424 323L415 337L410 347L401 361L389 372L380 379L366 387L355 392L340 398L324 404L313 407L297 410L286 411L269 413L252 413L241 413L225 411L213 410L197 406L186 403L170 400L154 395L144 390L130 381L121 374L109 363L103 347L98 337L90 323L84 313L76 299L69 283L64 273L59 257L56 247L53 230ZM479 211L476 233L458 251L445 269L426 289L408 302L382 312L361 318L333 320L307 327L285 332L258 336L235 338L208 336L186 332L162 319L137 309L116 301L90 291L69 283L48 266L42 248L32 222L36 195L45 175L63 153L83 145L105 129L125 119L151 109L178 102L200 99L227 96L249 98L277 97L299 97L326 101L353 107L375 113L401 123L420 134L437 153L454 167L472 188Z';
+const GALGEN_KREISE = [
+  [[466, 128, 54], [418, 92, 42], [468, 196, 44], [446, 150, 46]],
+  [[478, 262, 54], [424, 306, 44], [436, 366, 60], [500, 216, 44], [476, 320, 50]],
+  [[384, 112, 48], [340, 88, 42], [398, 176, 44], [436, 216, 48], [440, 150, 44]],
+  [[380, 250, 46], [346, 312, 46], [350, 380, 54], [306, 424, 40], [400, 300, 60], [420, 230, 40], [400, 380, 60]],
+  [[312, 116, 44], [266, 88, 40], [316, 184, 48], [284, 246, 48], [268, 320, 48], [240, 396, 52], [360, 150, 60], [352, 230, 60], [326, 300, 60], [300, 380, 60]],
+  [[256, 256, 300]]
+];
+function galgenBild(n){
+  const loecher = weniger => GALGEN_KREISE.map((k, i) => `<g data-biss="${i}"${i < n ? '' : ' display="none"'}>${k.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r - weniger}"/>`).join('')}</g>`).join('');
+  const maske = (id, weniger) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="80" width="512" height="350"><path fill="#fff" d="M0 80h512v350H0z"/>${loecher(weniger)}</mask>`;
+  return `<svg class="galgenbild" id="galgenBild" viewBox="14 84 484 340" aria-hidden="true"><defs>${maske('bissAussen', 0)}${maske('bissInnen', 7)}</defs>
+    <path class="kante" mask="url(#bissInnen)" d="${GALGEN_UMRISS}"/><g mask="url(#bissAussen)"><image href="symbole/logo.svg" width="512" height="512"/></g>
+    <g class="kruemel" data-kruemel${n < GALGEN_BISSE ? ' display="none"' : ''}><path d="M176 372l16-9 13 8-5 13-18 2zM246 390l11-6 8 7-7 8-10-1zM301 366l20-6 10 11-11 12-17-4zM222 352l8-4 6 5-5 6-8-1zM350 392l9-5 8 5-4 8-10 1zM140 394l8-4 6 5-5 6-8-1zM274 344l6-3 5 4-4 5-6-1z"/></g></svg>`;
+}
+const galgenRest = n => n === 1 ? T('Noch ein Fehler, dann ist es weg.', 'One more mistake and it is gone.') : T(`Noch ${n} Bissen übrig.`, `${n} bites left.`);
+function galgenFeld(d){ // Kachel auf der Übersicht
+  const frei = galgenWoerter(d).length >= GALGEN_AB;
+  return `<button class="spiel" type="button" data-act="galgen"${frei ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5.6A15 5 0 0 0 12 5.300C6.500 5.300 2.500 7.200 2.500 9.700S6.500 14 12 14s9.500-1.900 9.500-4.300a2.600 2.600 0 0 1-3.200-1.700 2.600 2.600 0 0 1-2.800-2.400zM4 12.200l2.200 5.900c.4 1.100 2.700 1.900 5.800 1.900s5.400-.8 5.800-1.900l2.200-5.900"/><path d="M8 9.200h.01M12 10.800h.01"/></svg><span><b>${T('Galgenmännchen', 'Hangman')}</b><small>${frei ? T('Rette das Pastel de Nata', 'Save the pastel de nata') : T('Lerne erst noch ein paar Wörter', 'Learn a few more words first')}</small></span></button>`;
+}
+function zeigeGalgen(){ // von der Übersicht oder „Noch ein Wort“
+  const pool = galgenWoerter(S.data); if(pool.length < GALGEN_AB) return;
+  const alt = (galgen ? galgen.alt : []).slice(-Math.floor(pool.length / 2)), frei = pool.filter(v => !alt.includes(v.id)), v = frei[rnd(0, frei.length - 1)];
+  galgen = { id:v.id, geraten:[], tipp:false, alt:[...alt, v.id] };
+  S.view = 'galgen'; render(); scrollTo(0, 0);
+  const k = $app.querySelector('.wortkarte'); if(k.getBoundingClientRect().bottom > innerHeight) k.scrollIntoView(); // am Handy passen Pastel und Tasten so zusammen ins Bild
+}
+function galgenLuecken(){
+  const zeichen = [...galgenWort()], ende = galgenFertig(), da = zeichen.map(z => galgen.geraten.includes(grundform(z)));
+  return `<div class="galgenwort" role="img" aria-label="${T('Wort', 'Word')}: ${zeichen.map((z, i) => da[i] || ende ? z.toUpperCase() : T('Lücke', 'blank')).join(', ')}" style="--l:${zeichen.length}">${zeichen.map((z, i) => `<span${da[i] ? '' : ende ? ' class="verpasst"' : ''}>${da[i] || ende ? esc(z) : ''}</span>`).join('')}</div>`;
+}
+function galgenTasten(){
+  const w = grundform(galgenWort());
+  const taste = z => { const art = !galgen.geraten.includes(z) ? '' : w.includes(z) ? 'da' : 'nicht'; return `<button type="button" data-act="galgentaste" data-z="${z}" class="${art}"${art ? ' aria-disabled="true"' : ''} aria-label="${z.toUpperCase()}${art ? ', ' + (art === 'da' ? T('kommt vor', 'in the word') : T('kommt nicht vor', 'not in the word')) : ''}">${z}</button>`; };
+  return TASTEN().map(reihe => `<div>${[...reihe].map(taste).join('')}</div>`).join('');
+}
+function galgenTipp(){
+  const fehlt = GALGEN_TIPP_NACH - galgenFehler();
+  return galgen.tipp ? `<p class="worttipp"><b>${T('Tipp', 'Hint')}:</b> ${wortSinn(vokabel(galgen.id))}</p>`
+    : fehlt > 0 ? `<p class="small muted">${T(`Nach ${GALGEN_TIPP_NACH} Fehlern kannst du dir die Übersetzung zeigen lassen.`, `After ${GALGEN_TIPP_NACH} mistakes you can see the translation.`)}</p>`
+    : `<button class="btn ghost flach" type="button" data-act="galgentipp">${T('Tipp: Übersetzung zeigen', 'Hint: show the translation')}</button>`;
+}
+function galgenEnde(){
+  const v = vokabel(galgen.id), n = galgenFehler(), gut = galgenGeloest();
+  return `<div class="result ${gut ? 'ok' : 'bad'}" id="galgenEnde" tabindex="-1">${!gut ? T('Aufgegessen! Diesmal nicht erraten.', 'All eaten! Not this time.') : n ? T('Erraten! Der Rest vom Pastel ist gerettet.', 'Solved! You saved the rest of the pastel.') : T('Ohne Fehler erraten! Das Pastel ist noch ganz.', 'Solved without a mistake! The pastel is still whole.')}</div>
+    <div class="mitlaut"><div><div class="word" lang="pt">${ptLoesung(v)}</div><p class="bedeutung">${esc(anzeigeDe(v))}</p></div>${laut(v)}</div>
+    ${satzFeld(waehleSatz(v), v)}
+    <div class="actions"><button class="btn" type="button" data-act="galgen">${T('Noch ein Wort', 'Another word')}</button><button class="btn ghost" type="button" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>`;
+}
+function viewGalgen(){
+  const fertig = galgenFertig();
+  return `${topbar()}
+  <div class="card wortkarte">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2>${T('Galgenmännchen', 'Hangman')}</h2>${fertig ? '' : `<button class="btn ghost small" type="button" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button>`}</div>
+    ${fertig ? '' : `<p class="muted small">${T('Errate das portugiesische Wort. Jeder falsche Buchstabe beißt ein Stück vom Pastel de Nata ab. Akzente musst du nicht beachten.', 'Guess the Portuguese word. Every wrong letter takes a bite out of the pastel de nata. You can ignore accents.')}</p>`}
+    ${galgenBild(galgenFehler())}
+    <div id="galgenWort">${galgenLuecken()}</div>
+    ${fertig ? galgenEnde() : `<p class="wortmeldung small" id="galgenMeldung" role="status">${galgenRest(GALGEN_BISSE - galgenFehler())}</p>
+    <div class="worttasten" id="galgenTasten" role="group" aria-label="${T('Buchstaben', 'Letters')}">${galgenTasten()}</div>
+    <div class="galgentipp" id="galgenTipp">${galgenTipp()}</div>`}
+  </div>`;
+}
+/* Ein Buchstabe, von den Tasten auf dem Bildschirm oder einer echten Tastatur. Das Bild bleibt stehen, nur der neue Biss wird eingeblendet */
+function galgenRate(z){
+  const melde = text => { document.getElementById('galgenMeldung').textContent = text; }, gross = z.toUpperCase();
+  if(galgen.geraten.includes(z)) return melde(T(`${gross} hast du schon probiert.`, `You have already tried ${gross}.`));
+  galgen.geraten.push(z);
+  const zahl = [...grundform(galgenWort())].filter(x => x === z).length, n = galgenFehler();
+  if(galgenFertig()){ render(); if(!zahl) document.getElementById('galgenBild').classList.add('biss'); document.getElementById('galgenEnde').focus({ preventScroll:true }); return; }
+  const fokus = document.activeElement.closest('#galgenTasten');
+  document.getElementById('galgenWort').innerHTML = galgenLuecken(); document.getElementById('galgenTasten').innerHTML = galgenTasten();
+  if(fokus) $app.querySelector(`#galgenTasten [data-z=${z}]`).focus({ preventScroll:true });
+  if(!zahl){
+    const bild = document.getElementById('galgenBild');
+    bild.querySelectorAll(`[data-biss="${n - 1}"]`).forEach(g => g.removeAttribute('display'));
+    bild.classList.remove('biss'); bild.getBoundingClientRect(); bild.classList.add('biss'); // dazwischen messen, sonst startet das Wackeln nicht noch einmal
+    document.getElementById('galgenTipp').innerHTML = galgenTipp();
+  }
+  melde(zahl ? T(`${gross} kommt ${zahl === 1 ? 'einmal' : zahl + '-mal'} vor.`, `${gross} appears ${zahl === 1 ? 'once' : zahl + ' times'}.`) : `${T(`Kein ${gross}.`, `No ${gross}.`)} ${galgenRest(GALGEN_BISSE - n)}`);
+}
+document.addEventListener('keydown', e => {
+  if(S.view !== 'galgen' || !document.getElementById('galgenTasten') || $app.inert || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if([...e.key].length === 1 && /^[a-z]$/.test(grundform(e.key))) galgenRate(grundform(e.key));
 });
 
 /* ---------- ALS APP INSTALLIEREN ----------
@@ -2846,7 +2954,7 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene, wort:viewWort, galgen:viewGalgen, blitz:viewBlitz };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
@@ -3043,6 +3151,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wort]'), titel:['Wort des Tages', 'Word of the day'], text:[`Jeden Tag errätst du hier ein portugiesisches Wort, das du schon gelernt hast. Du hast ${WORT_VERSUCHE} Versuche, die Farben zeigen dir, welche Buchstaben stimmen. Es geht los, sobald du ein paar Wörter kennst.`, `Every day you guess a Portuguese word you have already learned. You have ${WORT_VERSUCHE} tries, and the colours show you which letters are right. It starts as soon as you know a few words.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=galgen]'), titel:['Galgenmännchen', 'Hangman'], text:[`Hier errätst du gelernte Wörter Buchstabe für Buchstabe, so oft du willst. Bei jedem falschen Buchstaben wird ein Stück vom Pastel de Nata abgebissen, nach ${GALGEN_BISSE} Fehlern ist es weg.`, `Here you guess words you have learned letter by letter, as often as you like. Every wrong letter takes a bite out of the pastel de nata, and after ${GALGEN_BISSE} mistakes it is gone.`] },
   { ansicht:'home', ziel:() => alle('.heutefeld'), titel:['Dein Tag heute', 'Your day today'], text:['Hier steht, wie lange du heute schon gelernt hast. Tippst du später auf „Heute“, klappt die Leiste auf. Dann siehst du auch deine beantworteten, richtigen und falschen Fragen von heute. Noch ein Tipp klappt sie zu.', 'This shows how long you have learned today. Tap “Today” later and the bar opens. Then you also see how many questions you answered today, and how many were right or wrong. Tap again to close it.'] },
   { ansicht:'home', ziel:() => alle('[data-act=account]'), tippen:true, titel:['Jetzt zu deinem Konto', 'Now to your account'], text:['Dort gibt es noch mehr zu entdecken. Tippe oben auf „Konto“.', 'There is more to discover there. Tap “Account” at the top.'] },
   { ansicht:'account', ziel:() => alle('#rangFeld'), titel:['Dein Rang', 'Your rank'], text:['Du fängst als Turista an und kannst bis zum Lisboeta aufsteigen. Hier steht, was dir für den nächsten Rang noch fehlt.', 'You start as a Turista and can climb all the way to Lisboeta. This shows what you still need for the next rank.'] },
@@ -3238,6 +3347,9 @@ $app.addEventListener('click', e => {
   else if(act==='sucheweg'){ const f = document.getElementById('suche'); S.suche = f.value = ''; erneuereSuche(); f.focus(); }
   else if(act==='hilfe') zeigeHilfe(t);
   else if(act==='wort') zeigeWort();
+  else if(act==='galgen') zeigeGalgen();
+  else if(act==='galgentaste') galgenRate(t.dataset.z);
+  else if(act==='galgentipp'){ galgen.tipp = true; document.getElementById('galgenTipp').innerHTML = galgenTipp(); }
   else if(act==='worttaste') wortTippe(t.dataset.z);
   else if(act==='wortweg') wortTippe('');
   else if(act==='wortok') wortPruefe();
@@ -3260,7 +3372,7 @@ $app.addEventListener('click', e => {
   else if(act==='blitzweg') blitzAntwort(true);
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
-$app.addEventListener('mousedown', e => { if(e.target.closest('#blitzForm button,#wortTasten,[data-act=worttipp],[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
+$app.addEventListener('mousedown', e => { if(e.target.closest('#blitzForm button,#wortTasten,#galgenTasten,[data-act=worttipp],[data-act=galgentipp],[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
 $app.addEventListener('input', e => { if(e.target.id === 'suche'){ S.suche = e.target.value; erneuereSuche(); }
   else if(e.target.id === 'eigenSuche'){ S.eigen.such = e.target.value; erneuereEigenSuche(); }
   else if(e.target.id === 'ePt' || e.target.id === 'eDe') eigenAbgleich();
