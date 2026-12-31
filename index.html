@@ -226,6 +226,16 @@ body.wischt{overflow-x:hidden}
 /* Ab 1000 Pastéis am Handy: Zahl kleiner */
 @media (max-width:420px){.kasse.lang b{font-size:min(1.1rem,17px)}}
 @media (max-width:350px){.kasse.lang b{font-size:min(.9rem,14px)}}
+/* Kleine Spiele auf der Übersicht (Wort des Tages, Blitzrunde): links ein Symbol, rechts Name und Stand */
+.spielreihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.spiel{appearance:none;display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:500 .9rem/1.25 var(--font-body);text-align:left;cursor:pointer;transition:background .15s}
+.spiel:hover:enabled{background:var(--blue-soft)}
+.spiel:disabled{cursor:not-allowed}
+.spiel>svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.spiel:disabled>svg{opacity:.45}
+.spiel>span{min-width:0;overflow-wrap:break-word}
+.spiel b,.spiel small{display:block}
+.spiel small{color:var(--muted);font-size:.8rem}
 /* Pastéis de Nata: Guthaben auf der Übersicht, Hinweis nach einer Antwort (.pastelplus) und Laden (.ware) */
 .pastel{width:24px;height:24px;flex:none;vertical-align:-6px}
 .pastelplus{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1.5px solid #e6bd6c;border-radius:10px;background:#fff6dd;color:#5f3d08}
@@ -301,6 +311,26 @@ body.wischt{overflow-x:hidden}
 .paar.ok{border-color:var(--ok);background:var(--ok-soft);color:#1d6b40;cursor:default}
 .paar.bad{border-color:var(--bad);background:var(--bad-soft);color:#9b2f2f;animation:paarfalsch .3s}
 @keyframes paarfalsch{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* Blitzrunde: oben Zeit und Punkte, darunter Wort und Feld. Alles knapp, damit es am Handy über die Tastatur passt */
+.blitzbild{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.blitz{gap:12px}
+.blitzkopf{display:flex;align-items:center;gap:8px 20px}
+.blitzkopf .btn{margin-left:auto;flex:none}
+.blitzkopf b{font-family:var(--font-head);font-size:1.8rem;line-height:1.1;color:var(--blue-dark);font-variant-numeric:tabular-nums}
+.blitzkopf small{margin-left:5px;color:var(--muted);font-size:.85rem}
+.blitzzeit{min-width:4.8rem;white-space:nowrap}
+.blitzzeit.knapp b{color:var(--bad)}
+.blitzknoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.blitzknoepfe .btn{padding-inline:8px}
+.blitzletzte{min-height:3em;font-size:.95rem;color:var(--muted);overflow-wrap:anywhere}
+.blitzletzte.ok{color:#1d6b40}
+.blitzletzte.bad{color:#9b2f2f}
+.blitzergebnis{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px;border-radius:14px;background:var(--blue-soft);text-align:center;color:var(--blue-dark)}
+.blitzergebnis b{font:700 3rem/1.1 var(--font-head);font-variant-numeric:tabular-nums}
+.blitzergebnis .blitzbild{width:32px;height:32px}
+#blitzTitel:focus{outline:none}
+.blitzregeln{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.rekorde .ganz{grid-column:1/-1}
 /* Verb-Endungen (Stufe 12, 13, 31 und 32): Pronomen und Stamm, direkt dahinter das Feld für die Endung */
 .luecke{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-family:var(--font-head);font-size:1.5rem;color:var(--ink)}
 .luecke .bar{flex:0 1 8rem;width:8rem;min-width:6rem;font-size:1.25rem;padding:8px 12px}
@@ -563,6 +593,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=59"></script>
-<script src="app.js?v=59"></script>
+<script src="vokabeln.js?v=60"></script>
+<script src="app.js?v=60"></script>
 </body></html>
