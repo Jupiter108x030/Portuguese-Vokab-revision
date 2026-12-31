@@ -530,7 +530,10 @@ function pruefeLerntag(d){ // nach jeder richtigen Antwort und jeder Sekunde Ler
   const tag = heutigerTag(), ms = heuteMs(d), richtig = heuteRichtig(d);
   const neuerTag = !d.lerntage[tag] && ms >= TAG_MS && richtig >= TAG_RICHTIG;
   const neueFlamme = !d.doppeltage[tag] && ms >= FLAMME_MS && richtig >= FLAMME_RICHTIG;
-  if(neuerTag) d.lerntage[tag] = true;
+  if(neuerTag){
+    const vorher = kistenOffen(d); d.lerntage[tag] = true;
+    if(kistenOffen(d) > vorher) zeigePopups([{ kiste:true }]);
+  }
   if(neueFlamme) d.doppeltage[tag] = true;
   if(neuerTag || neueFlamme) persist();
 }
@@ -540,30 +543,63 @@ function tagFehlt(d){
   return [min ? T(`${min} ${min === 1 ? 'Minute' : 'Minuten'} lernen`, `${min} ${min === 1 ? 'minute' : 'minutes'} of learning`) : '', n ? T(`${n} richtige ${n === 1 ? 'Antwort' : 'Antworten'}`, `${n} right ${n === 1 ? 'answer' : 'answers'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
 }
 const heuteGelernt = d => !!d.lerntage[heutigerTag()];
-/* Geht alle Tage vom ersten Lerntag (oder Flammenkauf) bis heute durch und gibt { tage, flammen, rekord, gerettet } zurück: Länge der Serie, Rettungsflammen auf Lager, die längste Serie bisher und die Tage, an denen eine Flamme verbraucht wurde.
+/* Geht alle Tage vom ersten Lerntag (oder Flammenkauf) bis heute durch und gibt { tage, flammen, rekord, gerettet, kisten } zurück: Länge der Serie, Rettungsflammen auf Lager, die längste Serie bisher, die Tage, an denen eine Flamme verbraucht wurde, und so viele Glückskisten gab es bisher (siehe GLÜCKSKISTE).
    Zählt heute noch nicht, passiert für heute nichts: Eine Flamme wird erst um Mitternacht verbraucht, und erst dann reißt die Serie */
 function tagesserie(d){
   const heute = heutigerTag(), erster = [...Object.keys(d.lerntage), ...Object.keys(d.flammenkauf)].sort()[0];
-  const gerettet = new Set();
-  let tage = 0, flammen = 0, rekord = 0, vor = 0;
-  if(!erster) return { tage, flammen, rekord, gerettet };
+  const gerettet = new Set(), geschenkt = kistenFlammen(d);
+  let tage = 0, flammen = 0, rekord = 0, kisten = 0, vor = 0;
+  if(!erster) return { tage, flammen, rekord, gerettet, kisten };
   while(heutigerTag(vor) > erster) vor++;
   for(; vor >= 0; vor--){
     const tag = heutigerTag(vor);
-    flammen = Math.min(FLAMMEN_MAX, flammen + (d.flammenkauf[tag] || 0)); // zuerst, damit eine heute gekaufte Flamme schon den heutigen Tag retten kann
-    if(d.lerntage[tag]){ tage++; rekord = Math.max(rekord, tage); if(d.doppeltage[tag]) flammen = Math.min(FLAMMEN_MAX, flammen + 1); }
+    flammen = Math.min(FLAMMEN_MAX, flammen + (d.flammenkauf[tag] || 0) + (geschenkt[tag] || 0)); // zuerst, damit eine heute gekaufte Flamme schon den heutigen Tag retten kann
+    if(d.lerntage[tag]){ tage++; rekord = Math.max(rekord, tage); if(tage % KISTE_TAGE === 0) kisten++; if(d.doppeltage[tag]) flammen = Math.min(FLAMMEN_MAX, flammen + 1); }
     else if(tag === heute) break;
     else if(!tage) continue; // keine Serie, die gerettet werden müsste: Gekaufte Flammen bleiben auf Lager
     else if(flammen){ flammen--; gerettet.add(tag); } // gerettet: Die Serie wächst nicht und schrumpft nicht
     else tage = 0;
   }
-  return { tage, flammen, rekord, gerettet };
+  return { tage, flammen, rekord, gerettet, kisten };
+}
+/* ---------- GLÜCKSKISTE (pro Nutzer, Jupiters Wunsch) ----------
+   Nach je KISTE_TAGE Lerntagen am Stück gibt es eine Kiste mit einer Überraschung aus KISTE_INHALT (Zahlen = Chance in Prozent, zusammen 100).
+   Ein geretteter Tag unterbricht die Serie nicht, zählt aber auch nicht mit. Reißt die Serie, beginnt es wieder bei 0, verdiente Kisten bleiben.
+   Wie viele Kisten es schon gab, wird aus den Lerntagen berechnet (kisten in tagesserie). Gespeichert wird nur, was in den geöffneten war:
+     d.kisten["1"] = { tag:"2026-12-31", ware:"pasteis" oder "flamme", zahl:10 }   (1 = die erste geöffnete Kiste)
+   Pastéis daraus zählen zum Guthaben (pasteisVerdient), Flammen kommen am Tag des Öffnens ins Lager (tagesserie).
+   Sind schon FLAMMEN_MAX Rettungsflammen auf Lager, sind statt der Flamme KISTE_ERSATZ Pastéis drin. */
+const KISTE_TAGE = 7, KISTE_ERSATZ = 20;
+const KISTE_INHALT = [{ ware:'pasteis', zahl:10, chance:45 }, { ware:'pasteis', zahl:20, chance:20 }, { ware:'pasteis', zahl:40, chance:10 }, { ware:'flamme', zahl:1, chance:25 }];
+function baueKisten(alt){
+  const kisten = {};
+  Object.entries(alt || {}).forEach(([nr, k]) => {
+    const zahl = Math.floor(Number((k || {}).zahl)) || 0;
+    if(/^[1-9]\d*$/.test(nr) && zahl > 0 && TAG_RE.test(k.tag) && ['pasteis', 'flamme'].includes(k.ware)) kisten[nr] = { tag:k.tag, ware:k.ware, zahl };
+  });
+  return kisten;
+}
+const kistenPasteis = d => Object.values(d.kisten).reduce((n, k) => n + (k.ware === 'pasteis' ? k.zahl : 0), 0);
+function kistenFlammen(d){ // { Tag: so viele Rettungsflammen kamen an diesem Tag aus Kisten }
+  const tage = {};
+  Object.values(d.kisten).forEach(k => { if(k.ware === 'flamme') tage[k.tag] = (tage[k.tag] || 0) + k.zahl; });
+  return tage;
+}
+const kistenOffen = d => Math.max(0, tagesserie(d).kisten - Object.keys(d.kisten).length);
+function oeffneKiste(){ // gibt den Inhalt zurück, er ist sofort gespeichert: Neu laden ändert nichts mehr daran
+  const d = data(); if(!kistenOffen(d)) return null;
+  let los = Math.random() * 100, k = KISTE_INHALT.find(x => (los -= x.chance) < 0) || KISTE_INHALT[0];
+  if(k.ware === 'flamme' && tagesserie(d).flammen >= FLAMMEN_MAX) k = { ware:'pasteis', zahl:KISTE_ERSATZ };
+  let nr = 1; while(d.kisten[nr]) nr++;
+  d.kisten[nr] = { tag:heutigerTag(), ware:k.ware, zahl:k.zahl };
+  persist(); return d.kisten[nr];
 }
 /* ---------- PASTÉIS-KASSE (pro Nutzer) ----------
    Pastéis de Nata sind die Währung der App. Man bekommt sie so (Lernen, Fehler üben und Tests zählen alle):
      - für 10 richtige Antworten hintereinander 1, bei 20 noch 2 dazu, bei 30 noch 3 dazu und immer so weiter. Ein Fehler setzt die Reihe auf 0
      - für je PASTEL_FRAGEN beantwortete Fragen 1, egal ob richtig oder falsch
      - für jeden bestandenen Silber-Test PASTEL_SILBER und für jeden bestandenen Gold-Test PASTEL_GOLD (jeden Test kann man nur einmal bestehen)
+     - manchmal aus der Glückskiste (siehe GLÜCKSKISTE)
      - in der Blitzrunde für je PASTEL_BLITZ richtige Wörter einer Runde 1, sobald die Zeit um ist (Jupiters Wunsch). Der Rest verfällt, abgebrochene Runden bringen nichts
    Gespeichert wird nur, was sich nicht aus den anderen Zahlen berechnen lässt:
      d.richtigFolge              so viele Antworten waren zuletzt hintereinander richtig
@@ -589,10 +625,10 @@ function baueKasse(d){
   const zahl = x => Math.max(0, Math.floor(Number(x)) || 0), flammenkauf = {}, flammenkosten = {}, kaeufe = {};
   Object.entries(d.flammenkauf || {}).forEach(([tag, n]) => { if(TAG_RE.test(tag) && zahl(n)){ flammenkauf[tag] = zahl(n); flammenkosten[tag] = zahl((d.flammenkosten || {})[tag]) || zahl(n) * FLAMME_PREIS_FRUEHER; } });
   [...Object.keys(BILD_PREIS), ...Object.keys(STUFEN_PREIS), ...Object.keys(RANG_PREIS)].forEach(k => { if(zahl((d.kaeufe || {})[k])) kaeufe[k] = zahl(d.kaeufe[k]); });
-  return { richtigFolge:zahl(d.richtigFolge), folgePasteis:zahl(d.folgePasteis), flammenkauf, flammenkosten, kaeufe, stufenfrei:zahl(d.stufenfrei ?? d.passed) };
+  return { richtigFolge:zahl(d.richtigFolge), folgePasteis:zahl(d.folgePasteis), flammenkauf, flammenkosten, kaeufe, kisten:baueKisten(d.kisten), stufenfrei:zahl(d.stufenfrei ?? d.passed) };
 }
 const summe = o => Object.values(o).reduce((a, b) => a + b, 0);
-const pasteisVerdient = d => d.folgePasteis + Math.floor((d.right + d.miss) / PASTEL_FRAGEN) + PASTEL_SILBER * d.passed + PASTEL_GOLD * Object.keys(d.gold).length;
+const pasteisVerdient = d => d.folgePasteis + kistenPasteis(d) + Math.floor((d.right + d.miss) / PASTEL_FRAGEN) + PASTEL_SILBER * d.passed + PASTEL_GOLD * Object.keys(d.gold).length;
 const pasteis = d => Math.max(0, pasteisVerdient(d) - summe(d.flammenkosten) - summe(d.kaeufe));
 const pastelText = n => n === 1 ? '1 Pastel de Nata' : `${n} Pastéis de Nata`;
 /* Nach jeder Antwort, wenn d.right und d.miss schon erhöht sind. Gibt zurück, wofür es gerade Pastéis gab: [[Anzahl, Grund], …] */
@@ -796,7 +832,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { eigen:null, partner:null, training:null, verwechselt:null, paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', wortTippt:'', sucheAus:'de', saveErr:false };
+const S = { eigen:null, partner:null, training:null, verwechselt:null, paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kiste:null, kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', wortTippt:'', sucheAus:'de', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -831,7 +867,7 @@ function pruefeRang(){
   S.data.rang = n;
   if(neu) zeigePopups([RAENGE[n]]);
 }
-function zeigePopups(neu){ // Einträge aus ABZEICHEN oder RAENGE, für Rekorde { rekord:Eintrag aus REKORDE, neu, alt }
+function zeigePopups(neu){ // Einträge aus ABZEICHEN oder RAENGE, für Rekorde { rekord:Eintrag aus REKORDE, neu, alt }, für eine neue Glückskiste { kiste:true }
   popupListe.push(...neu);
   if(neu.length && !popupTimer) naechstesPopup();
 }
@@ -839,7 +875,9 @@ function naechstesPopup(){
   const a = popupListe.shift(), rang = RAENGE.includes(a);
   popupTimer = 0; $popup.innerHTML = '';
   if(!a) return;
-  $popup.innerHTML = `<div class="popupkarte">${a.rekord
+  $popup.innerHTML = `<div class="popupkarte">${a.kiste
+    ? `${kistenBild()}<div><small>${T('Neue Glückskiste', 'New lucky chest')}</small><b>${T(`${KISTE_TAGE} Tage am Stück!`, `${KISTE_TAGE} days in a row!`)}</b><span>${T('Auf der Übersicht kannst du sie öffnen.', 'You can open it on the overview.')}</span></div>`
+    : a.rekord
     ? `${rekordZeichen(a.rekord)}<div><small>${T('Neuer Rekord', 'New record')}</small><b>${T(...a.rekord.name)}</b><span>${T(`${a.rekord.text(a.neu)} an einem Tag, bisher ${a.rekord.text(a.alt)}`, `${a.rekord.text(a.neu)} in one day, previously ${a.rekord.text(a.alt)}`)}</span></div>`
     : rang
     ? `${rangZeichen(a)}<div><small>${T('Neuer Rang', 'New rank')}</small><b lang="pt">${a.name}</b><span>${T('Glückwunsch, du bist aufgestiegen!', 'Congratulations, you have moved up!')}</span></div>`
@@ -1812,6 +1850,7 @@ function homeSeite(seite){
     ${testReady(d) ? `<button class="testbar" type="button" data-act="test"><span>${T(`Test für ${esc(cur.name)} starten`, `Start the test for ${esc(stufenName(cur))}`)}<small>${T('Bestehe ihn, um diese Stufe abzuschließen.', 'Pass it to complete this level.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
     ${cur.eigene && !stufeVoll(cur) ? `<button class="testbar" type="button" data-act="eigene" data-level="${d.level}"><span>${T('Eigene Vokabeln eintragen', 'Add your own words')}<small>${T(`${cur.vokabeln.length} von ${EIGEN_ZAHL} eingetragen. Mit allen ${EIGEN_ZAHL} gibt es den Test.`, `${cur.vokabeln.length} of ${EIGEN_ZAHL} added. The test needs all ${EIGEN_ZAHL}.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
     ${wartet ? `<button class="testbar" type="button" data-act="pasteis"><span>${T(`Stufe ${d.passed + 1} freischalten`, `Unlock level ${d.passed + 1}`)}<small>${T(`Kostet einmal ${pastelText(preisVon(wartet))}.`, `Costs ${pastelText(preisVon(wartet))} once.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
+    ${kistenOffen(d) ? `<button class="testbar kistenbar" type="button" data-act="kiste">${kistenBild()}<span>${T('Glückskiste öffnen', 'Open lucky chest')}<small>${T(`Für ${KISTE_TAGE} Lerntage am Stück. Was wohl drin ist?`, `For ${KISTE_TAGE} days of learning in a row. What could be inside?`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
     <div class="actions">
       <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
       <button class="btn ghost flach" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
@@ -2595,6 +2634,7 @@ function viewPasteis(){
     <h2>Pastéis de Nata</h2>
     <div class="guthaben">${PASTEL}<b>${pasteis(d)}</b></div>
     ${S.info ? `<p class="info" role="status">${esc(S.info)}</p>` : ''}
+    ${kistenZeile(d)}
     <h3>${T('Ausgeben', 'Spend')}</h3>
     ${['flamme', ...Object.keys(STUFEN_PREIS).filter(w => d.kaeufe[w] || !stufeBezahlt(d, STUFEN_PREIS[w].index)), ...Object.keys(BILD_PREIS)].map(wareFeld).join('')}
     <h3>${T('Verdienen', 'Earn')}</h3>
@@ -2606,6 +2646,46 @@ function viewPasteis(){
       ${zeile(PASTEL_GOLD, T('Gold-Test bestanden', 'Pass a gold test'))}
     </ul>
     <button class="btn ghost" data-act="home">${T('Zurück', 'Back')}</button>
+  </div>`;
+}
+
+/* ---------- GLÜCKSKISTE: Anzeige (Regeln siehe GLÜCKSKISTE oben) ----------
+   S.kiste = Inhalt der eben geöffneten Kiste, null = noch zu */
+const kistenBild = (offen = false) => `<svg class="kiste${offen ? ' offen' : ''}" viewBox="0 0 64 64" aria-hidden="true">${offen
+  ? '<g class="strahlen" fill="none" stroke="#e6bd6c" stroke-width="2.6" stroke-linecap="round"><path d="M32 3v7M17 6l3 6M47 6l-3 6M6 15l6 4M58 15l-6 4"/></g><path fill="#1d437f" stroke="#1d437f" stroke-width="2" stroke-linejoin="round" d="M10 34l4-14h36l4 14z"/><path fill="#ffe9ae" d="M14 34l3-11h30l3 11z"/>'
+  : '<path fill="#3f7fcf" stroke="#1d437f" stroke-width="2" stroke-linejoin="round" d="M8 32v-6c0-8 6-13 13-13h22c7 0 13 5 13 13v6z"/><path fill="#e6bd6c" stroke="#8a6415" stroke-width="1.4" d="M16 14.2h6V32h-6zM42 14.2h6V32h-6z"/>'}<path fill="#2a5fae" stroke="#1d437f" stroke-width="2" stroke-linejoin="round" d="M8 33h48v20a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><path fill="#e6bd6c" stroke="#8a6415" stroke-width="1.4" d="M16 33h6v23h-6zM42 33h6v23h-6zM7 31h50v5H7z"/><rect x="26" y="29" width="12" height="14" rx="3" fill="#ffe9ae" stroke="#8a6415" stroke-width="1.6"/><path fill="#5f3d08" d="M32 33a2 2 0 0 1 1 3.700V40h-2v-3.300A2 2 0 0 1 32 33z"/></svg>`;
+const kistenText = k => k.ware === 'pasteis' ? pastelText(k.zahl) : T('1 Rettungsflamme', '1 rescue flame');
+const tageText = n => n === 1 ? T('1 Lerntag', '1 day of learning') : T(`${n} Lerntage`, `${n} days of learning`);
+const bisKiste = d => KISTE_TAGE - tagesserie(d).tage % KISTE_TAGE; // so viele Lerntage fehlen bis zur nächsten
+function kistenZeile(d){ // auf der Seite „Pastéis de Nata“
+  const n = kistenOffen(d);
+  return `<div class="ware"><span class="warenbild">${kistenBild()}</span><div class="warentext"><b>${T('Glückskiste', 'Lucky chest')}</b><p class="small muted">${n ? T(n === 1 ? 'Eine Kiste wartet auf dich.' : `${n} Kisten warten auf dich.`, n === 1 ? 'One chest is waiting for you.' : `${n} chests are waiting for you.`) : T(`Noch ${tageText(bisKiste(d))} am Stück.`, `${tageText(bisKiste(d))} in a row to go.`)}</p></div><button class="btn ghost small preisknopf" type="button" data-act="kiste">${n ? T('Öffnen', 'Open') : T('Ansehen', 'View')}</button></div>`;
+}
+function zeigeKiste(){ S.view = 'kiste'; S.kiste = null; render(); scrollTo(0, 0); $app.querySelector('#kisteTitel').focus({ preventScroll:true }); }
+function viewKiste(){
+  const d = data(), k = S.kiste, n = kistenOffen(d), fehlt = bisKiste(d), voll = KISTE_TAGE - fehlt;
+  const zurueck = `<button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>`;
+  if(k) return `${topbar()}
+  <div class="card kistenseite">
+    <h2 id="kisteTitel" tabindex="-1">${T('In der Kiste war:', 'Inside the chest:')}</h2>
+    ${kistenBild(true)}
+    <div class="gewinn" role="status">${k.ware === 'pasteis' ? PASTEL : `<span class="gewinnflamme">${FLAMME}</span>`}<b>${kistenText(k)}</b></div>
+    <p class="muted">${k.ware === 'pasteis' ? T(`Du hast jetzt ${pastelText(pasteis(d))}.`, `You now have ${pastelText(pasteis(d))}.`) : T(`Sie rettet deine Serie, wenn du einen Tag auslässt. Auf Lager: ${tagesserie(d).flammen} von ${FLAMMEN_MAX}.`, `It saves your streak if you miss a day. In stock: ${tagesserie(d).flammen} of ${FLAMMEN_MAX}.`)}</p>
+    ${n ? `<button class="btn" data-act="kiste">${T('Nächste Kiste', 'Next chest')}</button>` : `<p class="small muted">${T(`Die nächste Kiste gibt es nach ${tageText(fehlt)} am Stück.`, `You get the next chest after ${tageText(fehlt)} in a row.`)}</p>`}
+    ${zurueck}
+  </div>`;
+  return `${topbar()}
+  <div class="card kistenseite">
+    <h2 id="kisteTitel" tabindex="-1">${T('Glückskiste', 'Lucky chest')}</h2>
+    ${n ? `<button class="kistenknopf" type="button" data-act="kisteauf" aria-label="${T('Kiste öffnen', 'Open chest')}">${kistenBild()}</button>
+    <button class="btn" data-act="kisteauf">${T('Kiste öffnen', 'Open chest')}</button>`
+      : `${kistenBild()}
+    <div class="kistentage" role="img" aria-label="${T(`${voll} von ${KISTE_TAGE} Tagen geschafft`, `${voll} of ${KISTE_TAGE} days done`)}">${Array.from({ length:KISTE_TAGE }, (_, i) => `<i${i < voll ? ' class="voll"' : ''}></i>`).join('')}</div>
+    <p>${T(`Noch ${tageText(fehlt)} am Stück, dann darfst du sie öffnen.`, `${tageText(fehlt)} in a row to go, then you can open it.`)}</p>`}
+    <div class="kisteninfo"><h3>${T('Das kann drin sein', 'What could be inside')}</h3>
+      <ul>${KISTE_INHALT.map(x => `<li><span>${x.ware === 'pasteis' ? PASTEL : `<span class="gewinnflamme">${FLAMME}</span>`} ${kistenText(x)}</span><span>${x.chance} %</span></li>`).join('')}</ul>
+      <p class="small muted">${T(`Nach je ${KISTE_TAGE} Lerntagen am Stück gibt es eine Kiste. Hast du schon ${FLAMMEN_MAX} Rettungsflammen, bekommst du statt einer Flamme ${pastelText(KISTE_ERSATZ)}.`, `You get a chest after every ${KISTE_TAGE} days of learning in a row. If you already have ${FLAMMEN_MAX} rescue flames, you get ${pastelText(KISTE_ERSATZ)} instead of a flame.`)}</p></div>
+    ${zurueck}
   </div>`;
 }
 
@@ -2766,7 +2846,7 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
@@ -2959,7 +3039,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
   { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! Je ${PASTEL_BLITZ} richtige Wörter gibt es ${pastelText(1)}. An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! Every ${PASTEL_BLITZ} right words earn you ${pastelText(1)}. It does not change your learning progress.`] },
-  { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
+  { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt. Nach je ${KISTE_TAGE} Tagen am Stück bekommst du eine Glückskiste mit einer Überraschung.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day. After every ${KISTE_TAGE} days in a row you get a lucky chest with a surprise.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wort]'), titel:['Wort des Tages', 'Word of the day'], text:[`Jeden Tag errätst du hier ein portugiesisches Wort, das du schon gelernt hast. Du hast ${WORT_VERSUCHE} Versuche, die Farben zeigen dir, welche Buchstaben stimmen. Es geht los, sobald du ein paar Wörter kennst.`, `Every day you guess a Portuguese word you have already learned. You have ${WORT_VERSUCHE} tries, and the colours show you which letters are right. It starts as soon as you know a few words.`] },
@@ -3125,6 +3205,8 @@ $app.addEventListener('click', e => {
   else if(act==='vorlage'){ if(!vorlageFrei(t.dataset.bild)) zeigePasteis(); else erneuereBildFeld(merkeBild(t.dataset.bild), '', `[data-bild="${t.dataset.bild}"]`); }
   else if(act==='bildweg'){ loescheBild(S.profile.id); zeigeBild(); erneuereBildFeld(); }
   else if(act==='pasteis') zeigePasteis();
+  else if(act==='kiste') zeigeKiste();
+  else if(act==='kisteauf'){ S.kiste = oeffneKiste(); render(); scrollTo(0, 0); $app.querySelector('#kisteTitel').focus({ preventScroll:true }); }
   else if(act==='kauf'){ S.kauf = t.dataset.ware; S.info = ''; render(); $app.querySelector('[data-act=kaufen]').focus(); }
   else if(act==='kaufweg'){ const w = S.kauf; S.kauf = ''; render(); $app.querySelector(`[data-act=kauf][data-ware=${w}]`).focus(); }
   else if(act==='kaufen'){

@@ -226,6 +226,31 @@ body.wischt{overflow-x:hidden}
 /* Ab 1000 Pastéis am Handy: Zahl kleiner */
 @media (max-width:420px){.kasse.lang b{font-size:min(1.1rem,17px)}}
 @media (max-width:350px){.kasse.lang b{font-size:min(.9rem,14px)}}
+/* Glückskiste nach je 7 Lerntagen am Stück */
+.kiste{display:block;flex:none;width:44px;height:44px}
+.kistenbar{border-color:#e6bd6c;background:#fff6dd;color:#5f3d08}
+.kistenbar:hover{background:#fdecbd}
+.kistenbar>span:nth-of-type(1){flex:1;min-width:0}
+.warenbild .kiste{fill:initial;stroke:none}
+.kistenseite{text-align:center}
+.kistenseite>.kiste,.kistenknopf .kiste{width:min(170px,46vw);height:min(170px,46vw);margin:0 auto}
+.kistenseite h2:focus{outline:none}
+.kistenknopf{appearance:none;align-self:center;padding:8px;border:0;border-radius:24px;background:none;cursor:pointer;animation:kistewackelt 2.4s ease-in-out infinite}
+@keyframes kistewackelt{0%,70%,100%{transform:none}76%,88%{transform:rotate(-4deg)}82%,94%{transform:rotate(4deg)}}
+.kiste.offen{animation:kisteauf .5s ease-out}
+@keyframes kisteauf{0%{transform:scale(.8)}60%{transform:scale(1.1)}100%{transform:none}}
+.gewinn{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px;border:1.5px solid #e6bd6c;border-radius:14px;background:#fff6dd;color:#5f3d08;animation:kisteauf .5s ease-out .15s backwards}
+.gewinn b{font:700 1.4rem/1.2 var(--font-head)}
+.gewinn .pastel,.gewinn .gewinnflamme{width:44px;height:44px}
+.gewinnflamme{display:inline-block;flex:none;width:24px;height:24px;vertical-align:-6px}
+.gewinnflamme svg{display:block;width:100%;height:100%;fill:#9cc2ee;stroke:var(--blue);stroke-width:1.6;stroke-linejoin:round}
+.kistentage{display:flex;justify-content:center;gap:8px}
+.kistentage i{width:22px;height:22px;border:2px solid var(--blue);border-radius:50%}
+.kistentage .voll{background:var(--blue)}
+.kisteninfo{display:flex;flex-direction:column;gap:10px;text-align:left}
+.kisteninfo ul{list-style:none;margin:0;padding:0}
+.kisteninfo li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kisteninfo li>span:last-child{flex:none;color:var(--muted)}
 /* Pastéis de Nata: Guthaben auf der Übersicht, Hinweis nach einer Antwort (.pastelplus) und Laden (.ware) */
 .pastel{width:24px;height:24px;flex:none;vertical-align:-6px}
 .pastelplus{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1.5px solid #e6bd6c;border-radius:10px;background:#fff6dd;color:#5f3d08}
