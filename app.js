@@ -397,7 +397,7 @@ function fixData(d){
   const eigene = setzeEigene(d.eigene); // zuerst, denn alles andere geht die Vokabeln durch
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
    d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
@@ -408,6 +408,27 @@ function baueEselsbruecken(d){
   VOCAB.forEach(v => { if(typeof alt[v.id] === 'string') neu[v.id] = alt[v.id].slice(0, ESEL_MAX); });
   return neu;
 }
+/* ---------- VERWECHSLUNGEN (pro Nutzer) ----------
+   Eine Verwechslung ist: Die Antwort ist falsch, aber genau die richtige Antwort zu einer anderen Vokabel, die schon abgefragt wurde (siehe findeVerwechslung).
+     d.verwechselt["12-45"] = { n, gut }   Schlüssel = beide ids, die kleinere zuerst
+     n     wie oft die zwei schon verwechselt wurden, egal in welcher Richtung. Ab VERWECHSELT_AB werden sie trainiert
+     gut   wie oft seit der letzten Verwechslung beide direkt nacheinander richtig waren. Bei VERWECHSELT_GUT ist das Training geschafft, dann steht beides wieder auf 0
+   Erledigte bleiben mit 0 stehen, weil Firebase beim Speichern nur ergänzt (merge).
+   TRAINING, nur beim normalen Lernen: Kommt eine der beiden nach den LERNREGELN dran, ist die andere gleich die nächste Frage, auch vor ihrem Abstand.
+   War sie eigentlich noch nicht dran, ändert eine richtige Antwort ihren Status und ihre Frist nicht, denn so kurz danach ist es leichter. Eine falsche zählt wie immer. */
+const VERWECHSELT_AB = 2, VERWECHSELT_GUT = 3;
+const VERWECHSELT_PAUSE = REGELN.falsch[0]; // nach dem Training kommt dieselbe Vokabel frühestens so viele Fragen später wieder
+const verwKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+function baueVerwechselt(d){
+  const da = new Set(VOCAB.filter(v => !v.gruppe).map(v => v.id)), neu = {}, zahl = x => Math.max(0, Math.floor(Number(x)) || 0);
+  Object.entries(d.verwechselt || {}).forEach(([k, p]) => {
+    const [a, b] = k.split('-').map(Number);
+    if(da.has(a) && da.has(b) && a < b && p) neu[verwKey(a, b)] = { n:zahl(p.n), gut:zahl(p.gut) };
+  });
+  return neu;
+}
+/* Paare im Training: [{ key, ids:[a, b], n, gut }], die am häufigsten verwechselten zuerst */
+const verwPaare = d => Object.entries(d.verwechselt).filter(([, p]) => p.n >= VERWECHSELT_AB).map(([key, p]) => ({ key, ids:key.split('-').map(Number), ...p })).sort((a, b) => b.n - a.n || a.gut - b.gut);
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
      status        neu | falsch | falsch1 | richtig1 | richtig2 | richtig3 | richtig4 | richtig5
@@ -811,7 +832,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { eigen:null, paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kiste:null, kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', wortTippt:'', sucheAus:'de', saveErr:false };
+const S = { eigen:null, partner:null, training:null, verwechselt:null, paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kiste:null, kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', wortTippt:'', sucheAus:'de', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -1156,7 +1177,7 @@ function nextWrong(){
   return VOCAB.find(v => v.id === pickId) || null;
 }
 function startQuiz(mode){
-  S.mode = mode; S.view='quiz'; S.msg='';
+  S.mode = mode; S.view='quiz'; S.msg=''; S.partner = null;
   pickNext();
 }
 /* ---------- Stufentest ----------
@@ -1250,10 +1271,10 @@ function neuePaare(){
   const ids = wahl.map(v => v.id);
   return { links:mischen(ids), rechts:mischen(ids), fertig:new Set(), wahl:null, fehler:0 };
 }
-/* Nach „Weiter“: alle PAARE_NACH Fragen erst eine Runde Paare, sonst direkt die nächste Frage */
+/* Nach „Weiter“: alle PAARE_NACH Fragen erst eine Runde Paare, sonst direkt die nächste Frage. Zwei Fragen vom Verwechslungstraining trennt sie nicht, dann kommt sie danach */
 function weiter(){
   S.answers = [];
-  if(S.mode === 'learn' && data().frage % PAARE_NACH === 0 && (S.paare = neuePaare())){ if(TON) TON.cancel(); render(); return; }
+  if(S.mode === 'learn' && !S.partner && [0, S.training ? 1 : 0].includes(data().frage % PAARE_NACH) && (S.paare = neuePaare())){ if(TON) TON.cancel(); render(); return; }
   pickNext();
 }
 const paarKnopf = (seite, id) => $app.querySelector(`.paar[data-seite="${seite}"][data-id="${id}"]`);
@@ -1297,7 +1318,8 @@ function pickNext(){
   S.paare = null;
   if(TON) TON.cancel(); // ein noch laufender Satz soll nicht in die nächste Frage hineinreden
   if(S.mode === 'test' && S.test.over){ S.view = 'testend'; render(); return; }
-  S.item = S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
+  S.training = S.mode === 'learn' ? S.partner : null; S.partner = null; S.verwechselt = null;
+  S.item = S.training ? vokabel(S.training.id) : S.mode === 'test' ? nextTest() : S.mode === 'learn' ? nextLearn() : nextWrong();
   if(S.item) S.richtung = S.mode === 'test' ? S.test.left[S.item.id][0] : waehleRichtung(S.item.id);
   S.luecke = S.item && S.richtung === 'luecke' ? waehleLuecke(S.item) : null;
   if(S.item && S.item.gruppe){
@@ -1309,6 +1331,56 @@ function pickNext(){
   S.karte = !!S.item && S.mode === 'learn' && istNeu(data(), S.item.id);
   S.satz = S.karte && !S.item.gruppe ? waehleSatz(S.item) : null;
   S.checked = false; S.msg=''; S.hinweis=''; S.wahl=''; S.artikel=''; render();
+}
+/* ---------- VERWECHSLUNGEN ERKENNEN (Regeln bei baueVerwechselt) ----------
+   Gibt die andere Vokabel zurück oder null. Nicht bei Verb-Endungen und Lückensätzen (dort rät man oft ein Wort, das auch in den Satz passen könnte),
+   nicht bei Wörtern mit gleicher Übersetzung (ser und estar) und nicht, wenn beim eigenen Wort nur Akzente oder Umlautpunkte fehlen. */
+function findeVerwechslung(v){
+  if(v.gruppe || S.luecke) return null;
+  const d = data(), ausPt = S.richtung !== 'de', bekannt = new Map(eintraege(d).filter(e => e.status !== 'neu').map(e => [e.id, e]));
+  const trifft = (x, a, form = s => s) => ausPt ? uebersetzungen(x).flat().some(w => form(ohneE(w)) === form(ohneE(a))) : passtPt(x, norm(a), form);
+  const andere = VOCAB.filter(x => x !== v && !x.gruppe && bekannt.has(x.id)), oft = x => (d.verwechselt[verwKey(v.id, x.id)] || { n:0 }).n;
+  for(const a of S.answers.filter((a, i) => !S.flags[i] && norm(a))){
+    const fast = trifft(v, a, ohneAkzent); // „avó“ statt „avô“ ist trotzdem ein anderes Wort
+    if(fast && (ausPt || trifft(v, a))) continue;
+    const suche = form => andere.filter(x => trifft(x, a, form) && !verwechselbar(x, v)), genau = suche(), treffer = genau.length || fast ? genau : suche(ohneAkzent);
+    if(treffer.length) return treffer.reduce((p, x) => oft(x) > oft(p) || (oft(x) === oft(p) && bekannt.get(x.id).zuletzt > bekannt.get(p.id).zuletzt) ? x : p);
+  }
+  return null;
+}
+/* Nach dem Prüfen, vor applyResult: Verwechslung merken oder Fortschritt im Training zählen */
+function pruefeVerwechslung(v){
+  const d = data(), x = S.correct ? null : findeVerwechslung(v), t = S.training;
+  S.verwechselt = null;
+  if(x){
+    const key = verwKey(v.id, x.id), p = d.verwechselt[key] || { n:0 };
+    d.verwechselt[key] = { n:p.n + 1, gut:0 };
+    S.verwechselt = { id:x.id, dran:p.n + 1 >= VERWECHSELT_AB };
+  }else if(t && t.gut && S.flags.every(Boolean)){ // hier zählt nur das Wort, eine falsche Box daneben ist keine Verwechslung
+    const p = d.verwechselt[verwKey(v.id, t.von)];
+    p.gut++; t.stand = p.gut;
+    if(p.gut >= VERWECHSELT_GUT) p.n = p.gut = 0;
+  }
+}
+/* Nach applyResult: Ist die Vokabel in einem Paar im Training, kommt die andere als nächste Frage. Nicht direkt nach einer Verwechslung der beiden (die Lösung steht dann schon da)
+   und nicht, wenn als Nächstes die garantierte neue Vokabel dran ist, dann beim nächsten Mal */
+function planePartner(v){
+  S.partner = null;
+  const d = data(), scope = scopeVocab(), da = new Set(scope.map(x => x.id));
+  if(S.mode !== 'learn' || S.training || (d.frage + 1 >= d.letzteNeu + NEU_BIS && scope.some(x => istNeu(d, x.id)))) return;
+  const p = verwPaare(d).find(p => p.ids.includes(v.id) && p.ids.every(id => da.has(id) && !istNeu(d, id) && id !== (S.verwechselt || {}).id));
+  if(p) S.partner = { id:p.ids.find(id => id !== v.id), von:v.id, gut:S.flags.every(Boolean) };
+}
+/* Kleine Zeile unter dem Ergebnis. Im Test nicht, sie würde die Lösung einer anderen Frage verraten */
+function verwechseltText(){
+  if(S.mode === 'test') return '';
+  const t = S.training, x = S.verwechselt && vokabel(S.verwechselt.id);
+  if(x){
+    const pt = `<b lang="pt">${esc(anzeigePt(x))}</b>`, de = `<b>${esc(anzeigeDe(x))}</b>`, [a, b] = S.richtung === 'de' ? [pt, de] : [de, pt];
+    return `<small>${T(`Verwechselt: ${a} heißt ${b}.`, `Mixed up: ${a} is ${b}.`)}${S.verwechselt.dran ? ' ' + T(`Die beiden kommen jetzt öfter direkt nacheinander, bis du sie ${VERWECHSELT_GUT}× auseinandergehalten hast.`, `These two will now often come one right after the other, until you have told them apart ${VERWECHSELT_GUT} times.`) : ''}</small>`;
+  }
+  if(!t || !t.stand) return '';
+  return `<small>${t.stand >= VERWECHSELT_GUT ? T('Geschafft: Diese beiden Wörter verwechselst du nicht mehr.', 'Done: you no longer mix up these two words.') : T(`Auseinandergehalten: ${t.stand} von ${VERWECHSELT_GUT}.`, `Told apart: ${t.stand} of ${VERWECHSELT_GUT}.`)}</small>`;
 }
 /* Von der Karte zur Frage. Bei Endungen möglichst mit einem anderen Verb als auf der Karte, damit man die Regel anwendet und nicht abschreibt */
 function karteFertig(){
@@ -1456,6 +1528,7 @@ const mitFrage = (text, v) => v.frage ? `${text} (${esc(frageText(v.frage))})` :
 function applyResult(correct){
   const d = data(), id = S.item.id;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
+  const zuFrueh = !!S.training && correct && e.ab > d.frage + 1 && !tagFaellig(e); // Verwechslungstraining vor dem eigenen Abstand: Status und Frist bleiben
   if(S.luecke && S.mode !== 'test') e.lueckeBlock = blockNr(e);
   if(S.mode !== 'test') e[S.luecke ? 'ausLuecke' : S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
   if(learn){
@@ -1468,16 +1541,18 @@ function applyResult(correct){
   }
   pruefeRekorde(d); // der Tag davor, falls gerade ein neuer beginnt
   d.heute = { ...heuteStand(d) };
-  e.verlauf = (e.verlauf + (correct ? 'r' : 'f')).slice(-VERLAUF_MAX);
+  if(!zuFrueh) e.verlauf = (e.verlauf + (correct ? 'r' : 'f')).slice(-VERLAUF_MAX);
   if(correct){
     d.heute.richtig++; pruefeLerntag(d);
-    d.right++; e.richtig++; if(e.status === 'richtig5') e.mehr = Math.min(MEHR_MAX, e.mehr + 1); e.status = NACH_RICHTIG[e.status];
-    if(warFehler) S.msg = istFehler(e) ? T('Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.', 'Get it right 1 more time in a row and it leaves the mistake list.') : T(`Geschafft: Die ${nomenVon(S.item)} ist aus dem Fehler-Speicher entfernt.`, `Done: the ${nomenVon(S.item)} has been removed from the mistake list.`);
+    d.right++; e.richtig++;
+    if(!zuFrueh){ if(e.status === 'richtig5') e.mehr = Math.min(MEHR_MAX, e.mehr + 1); e.status = NACH_RICHTIG[e.status]; }
+    if(warFehler && !zuFrueh) S.msg = istFehler(e) ? T('Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.', 'Get it right 1 more time in a row and it leaves the mistake list.') : T(`Geschafft: Die ${nomenVon(S.item)} ist aus dem Fehler-Speicher entfernt.`, `Done: the ${nomenVon(S.item)} has been removed from the mistake list.`);
   }else{
     d.heute.falsch++; d.miss++; e.falsch++; e.status = 'falsch'; e.mehr = 0;
     S.msg = T(`Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`, `It is in the mistake list. You need to get it right ${NEEDED}× in a row.`);
   }
-  planen(e, d.frage); e.tag = heutigerTag();
+  if(zuFrueh){ e.ab = Math.max(e.ab, d.frage + VERWECHSELT_PAUSE); e.bis = Math.max(e.bis, e.ab); }
+  else{ planen(e, d.frage); e.tag = heutigerTag(); }
   S.neuePasteis = zaehlePasteis(d, correct);
   if(S.mode === 'test') applyTest(correct);
   S.lastId = id; checkAufstieg(d); persist();
@@ -1986,6 +2061,7 @@ function eigeneGeaendert(st){
   const d = data(), alt = d.stufen[st.name];
   d.eigene = setzeEigene(d.eigene);
   d.stufen[st.name] = st.vokabeln.map(v => ({ ...(alt.find(e => e.id === v.id) || neuerEintrag(v)), pt:v.pt, de:v.de }));
+  Object.entries(d.verwechselt).forEach(([k, p]) => { if(k.split('-').some(id => !vokabel(Number(id)))) p.n = p.gut = 0; }); // die id bekommt vielleicht bald ein anderes Wort
   checkAufstieg(d); persist();
 }
 /* WÖRTERBUCH: liegt in woerterbuch.js (Deutsch) und woerterbuch-en.js (Englisch) und wird erst hier geladen. Gesucht wird auf dem Gerät, es geht nichts an einen fremden Dienst.
@@ -2678,14 +2754,15 @@ function viewQuiz(){
   let result = '';
   if(S.checked){
     result = S.correct
-      ? `<div class="result ok">${T('Richtig!', 'Correct!')}${f ? `<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : ''}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}</div>`
-      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(s ? f.form : v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : s ? esc(ptOf(v)) : mitFrage(ausDe ? mitArtikel(artikelZiel(v)) || ptLoesung(wahlZiel(v)) : esc(anzeigeDe(v)), wahlZiel(v))}${vergleichFeld(v)}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}<small>${esc(S.msg)}</small></div>`;
+      ? `<div class="result ok">${T('Richtig!', 'Correct!')}${f ? `<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : ''}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}${verwechseltText()}</div>`
+      : `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${f ? `${esc(s ? f.form : v.de[0])}<small>${esc(hoerText(v))} = ${esc(f.sinn)}</small>` : s ? esc(ptOf(v)) : mitFrage(ausDe ? mitArtikel(artikelZiel(v)) || ptLoesung(wahlZiel(v)) : esc(anzeigeDe(v)), wahlZiel(v))}${vergleichFeld(v)}${S.hinweis ? `<small>${esc(S.hinweis)}</small>` : ''}${verwechseltText()}<small>${esc(S.msg)}</small></div>`;
   }
   // Aus dem Deutschen gibt es den Lautsprecher erst nach dem Prüfen, vorher würde er die Lösung verraten
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
+    ${S.training && !S.paare ? `<p class="small muted">${T('<b>Verwechslungstraining:</b> Dieses Wort und das letzte hast du öfter verwechselt.', '<b>Mix-up training:</b> you have often mixed up this word and the last one.')}</p>` : ''}
     ${S.paare ? viewPaare() : S.karte ? viewKarte(v) : `${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}${mitHilfe && !S.checked ? ' ' + T('Tippe auf gepunktete Wörter, um die Übersetzung zu sehen.', 'Tap a dotted word to see its translation.') : ''}</p></div>` : f ? `<div><p class="eyebrow">${zeitName(v)} · ${T('Verben auf', 'verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${v.zeit ? T('Welche Endung fehlt in der <b>Vergangenheit</b>?', 'Which ending is missing in the <b>past tense</b>?') : T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe && v.auchPt ? T('Dafür gibt es zwei Wörter. Schreibe in jedes Feld eins.', 'There are two words for this. Write one in each field.') : ausDe ? artikelFrage(v) ? T(`Wie heißt das auf Portugiesisch? Wähle auch „${artikelWahl(v).join('“ oder „')}“.`, `What is this in Portuguese? Also choose “${artikelWahl(v).join('” or “')}”.`) : T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : artikelFrage(v) ? `<div class="mitwahl">${artikelFeld(v)}${bars}</div>` : bars}</div>
     ${(ausDe || (s && !auswahl && !f) || (v.zeit && !auswahl)) && !S.checked ? `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>` : ''}
@@ -2745,11 +2822,14 @@ function viewWrongs(){
   const d = data();
   const ids = wrongIds(d);
   const istGold = id => !!d.gold[STUFEN.findIndex(st => st.vokabeln.some(x => x.id === id))];
+  const punkte = (an, von, titel) => `<div class="pips" title="${titel}">${Array.from({ length:von }, (_, i) => `<span class="pip ${i < an ? 'on' : ''}"></span>`).join('')}</div>`;
+  const wortZeile = v => `<div class="pt">${esc(ptBeide(v))}${gen(v)}${person(v)} ${laut(v, true)}</div>${istGold(v.id) ? `<div class="small muted">${esc(woerter(v).join(', '))}</div>` : ''}`;
+  const verwechselte = verwPaare(d).map(p => `<div class="item"><div>${p.ids.map(id => wortZeile(vokabel(id))).join('')}</div>
+      ${punkte(p.gut, VERWECHSELT_GUT, T(`${p.gut} von ${VERWECHSELT_GUT} auseinandergehalten`, `Told apart ${p.gut} of ${VERWECHSELT_GUT} times`))}</div>`).join('');
   const items = ids.map(id => {
     const v = VOCAB.find(x=>x.id===id), s = eintrag(d, id).status === 'falsch1' ? 1 : 0;
-    const pips = Array.from({length:NEEDED},(_,i)=>`<span class="pip ${i<s?'on':''}"></span>`).join('');
-    return `<div class="item"><div><div class="pt">${esc(ptBeide(v))}${gen(v)}${person(v)} ${laut(v, true)}</div>${istGold(id) ? `<div class="small muted">${esc(woerter(v).join(', '))}</div>` : ''}</div>
-      <div class="pips" title="${T(`${s} von ${NEEDED} richtig in Folge`, `${s} of ${NEEDED} right in a row`)}">${pips}</div></div>`;
+    return `<div class="item"><div>${wortZeile(v)}</div>
+      ${punkte(s, NEEDED, T(`${s} von ${NEEDED} richtig in Folge`, `${s} of ${NEEDED} right in a row`))}</div>`;
   }).join('');
   return `${topbar()}
   <div class="card">
@@ -2757,6 +2837,9 @@ function viewWrongs(){
     <div class="list">${items || `<p class="empty">${T('Keine falschen Vokabeln. Alles sitzt.', 'No wrong words. You know them all.')}</p>`}</div>
     <div class="actions">
       <button class="btn" data-act="wrongquiz" ${ids.length?'':'disabled'}>${T('Diese Vokabeln jetzt üben', 'Practise these words now')}</button>
+    </div>
+    ${verwechselte ? `<div><h3>${T('Verwechselte Wörter', 'Mixed-up words')}</h3><p class="muted">${T(`Diese Wörter hast du öfter miteinander verwechselt. Beim Lernen kommen sie direkt nacheinander, bis du sie ${VERWECHSELT_GUT}× auseinandergehalten hast.`, `You have often mixed up these words with each other. While learning they come one right after the other, until you have told them apart ${VERWECHSELT_GUT} times.`)}</p></div><div class="list">${verwechselte}</div>` : ''}
+    <div class="actions">
       <button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>
     </div>
   </div>`;
@@ -3073,7 +3156,7 @@ function doCheck(){
   if(S.flags.every(Boolean) && !artikelStimmt(v)) S.hinweis = S.artikel ? T('Das Wort stimmt, nur der Artikel nicht.', 'The word is right, only the article is not.') : T('Das Wort stimmt, aber du hast keinen Artikel gewählt.', 'The word is right, but you did not choose an article.');
   else if(S.flags.every(Boolean) && !S.correct) S.hinweis = S.wahl ? T('Die Übersetzung stimmt, nur die Auswahl rechts nicht.', 'The translation is right, only the choice on the right is not.') : T('Die Übersetzung stimmt, aber du hast rechts nichts ausgewählt.', 'The translation is right, but you did not choose anything on the right.');
   S.satz = S.mode === 'test' || S.luecke ? null : waehleSatz(wahlZiel(v)); // im Test keine Sätze, sie würden Lösungen für andere Fragen verraten
-  applyResult(S.correct);
+  pruefeVerwechslung(v); applyResult(S.correct); planePartner(v);
   S.esel = { neu:!S.correct && eintrag(data(), v.id).falsch > ESEL_NACH, offen:false, geloescht:'' };
   if(S.mode === 'test' && S.test.over && !S.test.passed) S.view = 'testend'; // sofort abbrechen
   S.checked = true; render();
