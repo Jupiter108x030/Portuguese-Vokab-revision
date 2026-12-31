@@ -2504,14 +2504,15 @@ function render(){
 }
 
 /* ---------- BLITZRUNDE ----------
-   BLITZ_ZEIT lang so viele Übersetzungen eintippen wie möglich, immer Portugiesisch → Deutsch. Hat ein Wort mehrere Übersetzungen, reicht eine davon.
-   Nach jeder Antwort kommt sofort das nächste Wort, die Lösung des letzten steht klein darunter. Ein Fehler kostet nur Zeit.
+   So viele Übersetzungen eintippen wie möglich, immer Portugiesisch → Deutsch. Hat ein Wort mehrere Übersetzungen, reicht eine davon.
+   Nach jeder Antwort kommt sofort das nächste Wort, die Lösung des letzten steht klein darunter.
+   Zeit (Jupiters Wunsch): Start mit BLITZ_ZEIT, richtig bringt BLITZ_PLUS dazu, falsch und „Weiß ich nicht“ kosten BLITZ_MINUS. Nach BLITZ_MAX ist spätestens Schluss.
    Es kommen nur schon abgefragte Wörter aus den Stufen bis zur erreichten, ohne Verb-Endungen, und jedes erst dann zum zweiten Mal, wenn alle dran waren.
    Zuerst die, die beim Lernen nicht gleich dran sind, sonst würde die Runde dort die Lösung verraten.
    Die Runde zählt nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter.
    Der Rekord steht in d.rekorde.blitz. Wer vorher beendet oder die Seite wechselt, bricht die Runde ab, sie zählt dann nicht.
-   blitz = { phase:'start' | 'laeuft' | 'ende', stapel:[ids], id, bis:Uhrzeit des Endes, richtig, offen:[{ id, antwort }] = falsch oder übersprungen, alt:Rekord davor, neu } */
-const BLITZ_ZEIT = 60000, BLITZ_MIN = 10, BLITZ_KNAPP = 10, BLITZ_SPERRE = 800; // Knapp = letzte Sekunden in Rot; Sperre: so lange startet nach dem Ende kein versehentlicher Tipp die nächste Runde
+   blitz = { phase:'start' | 'laeuft' | 'ende', stapel:[ids], id, bis:Uhrzeit des Endes, spaetestens:Uhrzeit, zu der BLITZ_MAX um ist, richtig, offen:[{ id, antwort }] = falsch oder übersprungen, alt:Rekord davor, neu } */
+const BLITZ_ZEIT = 60000, BLITZ_PLUS = 2000, BLITZ_MINUS = 3000, BLITZ_MAX = 5 * 60000, BLITZ_MIN = 10, BLITZ_KNAPP = 10, BLITZ_SPERRE = 800; // Knapp = letzte Sekunden in Rot; Sperre: so lange startet nach dem Ende kein versehentlicher Tipp die nächste Runde
 let blitz = null, blitzTimer = 0;
 const blitzLaeuft = () => !!blitz && blitz.phase === 'laeuft' && S.view === 'blitz';
 const blitzRekord = d => d.rekorde.blitz ? d.rekorde.blitz.wert : 0;
@@ -2532,7 +2533,7 @@ function blitzStapel(ohne){
 function blitzLos(){
   if(!blitz || blitz.phase === 'laeuft' || (blitz.phase === 'ende' && Date.now() - blitz.bis < BLITZ_SPERRE)) return;
   if(TON) TON.cancel();
-  blitz = { phase:'laeuft', stapel:blitzStapel(), id:null, bis:Date.now() + BLITZ_ZEIT, richtig:0, offen:[] };
+  blitz = { phase:'laeuft', stapel:blitzStapel(), id:null, bis:Date.now() + BLITZ_ZEIT, spaetestens:Date.now() + BLITZ_MAX, richtig:0, offen:[] };
   blitz.id = blitz.stapel.shift();
   render(); // das Feld bekommt den Fokus noch im Klick, sonst ginge die Handy-Tastatur nicht auf
   $app.querySelector('.card').scrollIntoView();
@@ -2545,7 +2546,7 @@ function blitzUhr(){
   const s = Math.ceil(rest / 1000), uhr = document.getElementById('blitzUhr');
   if(uhr.textContent !== String(s)) uhr.textContent = s;
   uhr.parentElement.classList.toggle('knapp', s <= BLITZ_KNAPP);
-  document.getElementById('blitzBalken').style.width = rest / BLITZ_ZEIT * 100 + '%';
+  document.getElementById('blitzBalken').style.width = Math.min(1, rest / BLITZ_ZEIT) * 100 + '%';
 }
 const blitzStimmt = antwort => { const n = ohneE(antwort); return !!n && uebersetzungen(vokabel(blitz.id)).flat().some(w => ohneE(w) === n); };
 /* Das Eingabefeld bleibt dasselbe und nur die Texte wechseln, damit die Handy-Tastatur offen bleibt */
@@ -2556,13 +2557,17 @@ function blitzAntwort(weg = false){
   if(!antwort && !weg){ feld.focus(); return; }
   const v = vokabel(blitz.id), gut = !weg && blitzStimmt(antwort), letzte = document.getElementById('blitzLetzte');
   if(gut) blitz.richtig++; else blitz.offen.push({ id:v.id, antwort });
+  const vorher = blitz.bis;
+  blitz.bis = Math.max(Date.now(), Math.min(blitz.spaetestens, blitz.bis + (gut ? BLITZ_PLUS : -BLITZ_MINUS)));
+  const zeit = !gut ? ` (−${BLITZ_MINUS / 1000} ${T('Sek.', 'sec')})` : blitz.bis - vorher === BLITZ_PLUS ? ` (+${BLITZ_PLUS / 1000} ${T('Sek.', 'sec')})` : ''; // kurz vor BLITZ_MAX kommt nichts mehr dazu
   letzte.className = `blitzletzte ${gut ? 'ok' : 'bad'}`;
-  letzte.innerHTML = `${gut ? T('Richtig', 'Right') : weg ? T('Übersprungen', 'Skipped') : T('Falsch', 'Wrong')}: <b lang="pt">${esc(anzeigePt(v))}</b> = ${esc(anzeigeDe(v))}`;
+  letzte.innerHTML = `${gut ? T('Richtig', 'Right') : weg ? T('Übersprungen', 'Skipped') : T('Falsch', 'Wrong')}${zeit}: <b lang="pt">${esc(anzeigePt(v))}</b> = ${esc(anzeigeDe(v))}`;
   if(!blitz.stapel.length) blitz.stapel = blitzStapel(v.id);
   blitz.id = blitz.stapel.shift();
   document.getElementById('blitzZahl').textContent = blitz.richtig;
   document.getElementById('blitzWort').innerHTML = blitzWort();
   feld.value = ''; feld.focus();
+  blitzUhr(); // die neue Zeit sofort zeigen, vielleicht ist sie jetzt um
 }
 function blitzEnde(){
   clearInterval(blitzTimer);
@@ -2599,9 +2604,9 @@ function viewBlitz(){
   </div>`;
   return `${topbar()}
   <div class="card">
-    <div><h2>${T('Blitzrunde', 'Lightning round')}</h2><p class="muted">${T(`Du hast ${BLITZ_ZEIT / 1000} Sekunden. Tippe so viele Übersetzungen ein, wie du schaffst.`, `You have ${BLITZ_ZEIT / 1000} seconds. Type in as many translations as you can.`)}</p></div>
+    <div><h2>${T('Blitzrunde', 'Lightning round')}</h2><p class="muted">${T(`Du startest mit ${BLITZ_ZEIT / 1000} Sekunden. Tippe so viele Übersetzungen ein, wie du schaffst.`, `You start with ${BLITZ_ZEIT / 1000} seconds. Type in as many translations as you can.`)}</p></div>
     <p class="blitzergebnis">${blitzSymbol}<b>${rekord || '–'}</b><span>${rekord ? T('Dein Rekord', 'Your record') : T('Noch kein Rekord', 'No record yet')}</span></p>
-    <ul class="blitzregeln"><li>${T('Es kommen nur Vokabeln, die du schon gelernt hast.', 'Only words you have already learned come up.')}</li><li>${T('Hat ein Wort mehrere Übersetzungen, reicht eine.', 'If a word has several translations, one is enough.')}</li><li>${T('Ein Fehler kostet nur Zeit. An deinem Lernstand ändert die Runde nichts.', 'A mistake only costs time. The round does not change your learning progress.')}</li></ul>
+    <ul class="blitzregeln"><li>${T(`Richtig: ${BLITZ_PLUS / 1000} Sekunden dazu.`, `Right: ${BLITZ_PLUS / 1000} extra seconds.`)}</li><li>${T(`Falsch oder „Weiß ich nicht“: ${BLITZ_MINUS / 1000} Sekunden weniger.`, `Wrong or “Don’t know”: ${BLITZ_MINUS / 1000} seconds less.`)}</li><li>${T(`Nach ${BLITZ_MAX / 60000} Minuten ist spätestens Schluss.`, `The round ends after ${BLITZ_MAX / 60000} minutes at the latest.`)}</li><li>${T('Es kommen nur Vokabeln, die du schon gelernt hast.', 'Only words you have already learned come up.')}</li><li>${T('Hat ein Wort mehrere Übersetzungen, reicht eine.', 'If a word has several translations, one is enough.')}</li><li>${T('An deinem Lernstand ändert die Runde nichts.', 'The round does not change your learning progress.')}</li></ul>
     <div class="actions"><button class="btn" data-act="blitzlos">${T('Los geht’s', 'Let’s go')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
   </div>`;
 }
@@ -2669,7 +2674,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Das Besondere an Gold', 'What makes gold special'], text:[`Bei Gold-Stufen siehst du in der Vokabelliste, in der Suche und im Fehler-Speicher auch die Übersetzungen. Du bekommst ${pastelText(PASTEL_GOLD)}, und für höhere Ränge brauchst du Gold-Stufen.`, `For gold levels, the word list, the search and the mistake list also show the translations. You get ${pastelText(PASTEL_GOLD)}, and you need gold levels to reach higher ranks.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
-  { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Tippe in ${BLITZ_ZEIT / 1000} Sekunden so viele Übersetzungen ein, wie du schaffst, und knacke deinen Rekord. An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: type in as many translations as you can in ${BLITZ_ZEIT / 1000} seconds and beat your record. It does not change your learning progress.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! It does not change your learning progress.`] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
