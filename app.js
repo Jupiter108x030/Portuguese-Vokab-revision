@@ -397,7 +397,7 @@ function fixData(d){
   const eigene = setzeEigene(d.eigene); // zuerst, denn alles andere geht die Vokabeln durch
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
    d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
@@ -774,7 +774,7 @@ function errText(e){
 }
 
 /* ---------- Zustand ---------- */
-const S = { eigen:null, paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', sucheAus:'de', saveErr:false };
+const S = { eigen:null, paare:null, karte:false, form:null, luecke:null, seite:0, nurStufe:false, test:null, choice:null, fade:null, view:'auth', tab:'login', level:null, profile:null, data:null, mode:null, item:null, richtung:'pt', hinweis:'', satz:null, neuePasteis:[], kauf:'', monat:'', checked:false, lastId:null, esel:{ neu:false, offen:false, geloescht:'' }, msg:'', err:'', info:'', busy:false, confirmDelete:false, bildMenue:'', suche:'', wortTippt:'', sucheAus:'de', saveErr:false };
 const $app = document.getElementById('app');
 const data = () => S.data;
 function pwField(id, name, ac, label){
@@ -1717,6 +1717,7 @@ function homeSeite(seite){
       <button class="kachel" type="button" data-act="feedback" aria-label="Feedback" title="${T('Feedback geben', 'Give feedback')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5"/></svg><span>Feedback</span></button>
     </div>
     <div class="spielreihe">
+      ${wortFeld(d)}
       ${blitzKnopf(d)}
     </div>
     ${heuteFeld(d)}
@@ -2081,6 +2082,135 @@ function speichereEigene(f){
   eigeneGeaendert(st); E.form = null; E.such = ''; E.info = F.id ? T(`„${pt}“ ist gespeichert.`, `“${pt}” has been saved.`) : T(`„${pt}“ ist eingetragen.`, `“${pt}” has been added.`);
   render(); const s = document.getElementById('eigenSuche'); if(s && !F.id) s.focus();
 }
+
+/* ---------- WORT DES TAGES ----------
+   Jeden Tag ein schon gelerntes portugiesisches Wort zum Erraten, Buchstabe für Buchstabe (Kachel auf der Übersicht).
+     d.wort = { tag, id, versuche:["casar", …], tipp:true, alt:[ids der letzten Tage] }
+   Zur Auswahl stehen Vokabeln, die schon abgefragt wurden und aus einem einzigen Wort mit WORT_MIN bis WORT_MAX Buchstaben bestehen. Pronomen, Endungen und eigene Vokabeln
+   (die kann man mitten am Tag ändern) kommen nicht vor. Welche es ist, ergibt sich aus Datum und id, damit Handy und PC möglichst dasselbe Wort haben.
+   Akzente und ç muss man nicht tippen, in den aufgedeckten Feldern stehen sie richtig da. Jede Buchstabenfolge zählt als Versuch, es muss kein echtes Wort sein.
+   Das Spiel zählt nicht als Frage: Status, Abstände, Fehler-Speicher, Lernzeit und Pastéis bleiben, wie sie sind. */
+const WORT_MIN = 4, WORT_MAX = 8, WORT_VERSUCHE = 6, WORT_TIPP_NACH = 3, WORT_AB = 5; // WORT_TIPP_NACH = nach so vielen Versuchen gibt es den Tipp, WORT_AB = so viele passende Wörter braucht es mindestens
+const WORT_RE = new RegExp(`^\\p{L}{${WORT_MIN},${WORT_MAX}}$`, 'u'), WORT_ALT = 60; // so viele frühere Wörter merkt sich das Konto
+const grundform = s => ohneAkzent(s.toLowerCase());
+function baueWort(d){
+  const w = d.wort || {}, liste = x => Array.isArray(x) ? x : [];
+  return { tag:TAG_RE.test(w.tag) ? w.tag : '', id:Number(w.id) || 0, versuche:liste(w.versuche).filter(x => /^[a-z]+$/.test(x)).slice(0, WORT_VERSUCHE), tipp:w.tipp === true, alt:liste(w.alt).filter(Number.isInteger).slice(-WORT_ALT) };
+}
+const wortVon = w => VOCAB.find(v => v.id === w.id);
+const wortZeichen = w => [...ptOf(wortVon(w)).toLowerCase().normalize('NFC')];
+const wortGeloest = w => w.versuche.includes(grundform(ptOf(wortVon(w))));
+const wortFertig = w => wortGeloest(w) || w.versuche.length >= WORT_VERSUCHE;
+/* Fester Zufallswert aus einem Text */
+function streuwert(text){
+  let h = 2166136261;
+  for(const z of text) h = Math.imul(h ^ z.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909);
+  return (h ^ h >>> 16) >>> 0;
+}
+/* Der Stand für heute: das angefangene Wort oder ein neues (noch nicht gespeichert). null = noch zu wenige passende Wörter gelernt */
+function wortHeute(d){
+  const tag = heutigerTag(), v = wortVon(d.wort);
+  if(d.wort.tag === tag && v && d.wort.versuche.every(x => x.length === ptOf(v).length)) return d.wort;
+  const pool = STUFEN.filter(st => !st.eigene).flatMap(st => st.vokabeln).filter(x => !x.gruppe && !x.p && WORT_RE.test(ptOf(x)) && !istNeu(d, x.id));
+  if(pool.length < WORT_AB) return null;
+  const alt = new Set(d.wort.alt.slice(-Math.floor(pool.length / 2))); // höchstens die Hälfte fällt weg, dann kommen die ältesten wieder
+  const wert = x => streuwert(tag + ':' + x.id), neu = pool.filter(x => !alt.has(x.id)).reduce((a, b) => wert(b) < wert(a) ? b : a);
+  return { tag, id:neu.id, versuche:[], tipp:false, alt:[...d.wort.alt.filter(id => id !== neu.id), neu.id].slice(-WORT_ALT) };
+}
+/* Vergleicht einen Versuch mit dem Wort: 'da' = richtige Stelle, 'woanders' = kommt an anderer Stelle vor, 'nicht' = kommt nicht (noch einmal) vor */
+function wortFarben(versuch, loesung){
+  const a = [...versuch], b = [...loesung], rest = b.filter((z, i) => a[i] !== z);
+  return a.map((z, i) => {
+    if(z === b[i]) return 'da';
+    const k = rest.indexOf(z); if(k < 0) return 'nicht';
+    rest.splice(k, 1); return 'woanders';
+  });
+}
+function wortFeld(d){ // Kachel auf der Übersicht
+  const w = wortHeute(d), n = w ? w.versuche.length : 0;
+  const stand = !w ? T('Lerne erst noch ein paar Wörter', 'Learn a few more words first') : wortGeloest(w) ? T('Heute erraten', 'Solved today') : wortFertig(w) ? T('Morgen gibt es ein neues', 'A new one tomorrow') : n ? T(`${n} von ${WORT_VERSUCHE} Versuchen`, `${n} of ${WORT_VERSUCHE} tries`) : T('Heute noch offen', 'Still to solve today');
+  return `<button class="spiel" type="button" data-act="wort"${w ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="8" height="7" rx="1.6"/><rect x="13.5" y="4" width="8" height="7" rx="1.6"/><rect class="voll" x="2.5" y="13.5" width="8" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="8" height="7" rx="1.6"/></svg><span><b>${T('Wort des Tages', 'Word of the day')}</b><small>${stand}</small></span></button>`;
+}
+function zeigeWort(){
+  const w = wortHeute(S.data); if(!w) return;
+  if(w !== S.data.wort){ S.data.wort = w; persist(); }
+  S.wortTippt = ''; S.view = 'wort'; render(); scrollTo(0, 0);
+  const k = $app.querySelector('.wortkarte'); if(k.getBoundingClientRect().bottom > innerHeight) k.scrollIntoView(); // am Handy passen Gitter und Tasten so zusammen ins Bild
+}
+const WORT_ART = { da:['richtige Stelle', 'right place'], woanders:['andere Stelle', 'different place'], nicht:['kommt nicht vor', 'not in the word'] };
+function wortGitter(){
+  const w = S.data.wort, zeichen = wortZeichen(w), loesung = grundform(zeichen.join(''));
+  return Array.from({ length:WORT_VERSUCHE }, (_, r) => {
+    const versuch = w.versuche[r];
+    if(versuch){
+      const farben = wortFarben(versuch, loesung);
+      return `<div class="wortzeile" role="img" aria-label="${T('Versuch', 'Try')} ${r + 1}: ${[...versuch].map((z, i) => `${z.toUpperCase()} ${T(...WORT_ART[farben[i]])}`).join(', ')}">${[...versuch].map((z, i) => `<span class="${farben[i]}">${esc(farben[i] === 'da' ? zeichen[i] : z)}</span>`).join('')}</div>`;
+    }
+    const jetzt = r === w.versuche.length && !wortFertig(w), text = jetzt ? S.wortTippt : '';
+    return `<div class="wortzeile${jetzt ? ' jetzt' : ''}"${jetzt ? ` role="img" aria-label="${T('Deine Eingabe', 'Your input')}: ${text.toUpperCase() || T('leer', 'empty')}"` : ' aria-hidden="true"'}>${zeichen.map((_, i) => `<span${text[i] ? ' class="getippt"' : ''}>${text[i] || ''}</span>`).join('')}</div>`;
+  }).join('');
+}
+/* Eigene Tastatur, damit am Handy nichts aufklappt. Jede Taste trägt die beste Farbe, die ihr Buchstabe bisher hatte */
+function wortTasten(){
+  const w = S.data.wort, loesung = grundform(ptOf(wortVon(w))), art = {};
+  w.versuche.forEach(x => wortFarben(x, loesung).forEach((f, i) => { if(f === 'da' || !art[x[i]] || (f === 'woanders' && art[x[i]] === 'nicht')) art[x[i]] = f; }));
+  const taste = z => `<button type="button" data-act="worttaste" data-z="${z}" class="${art[z] || ''}" aria-label="${z.toUpperCase()}${art[z] ? ', ' + T(...WORT_ART[art[z]]) : ''}">${z}</button>`;
+  return T('qwertzuiop asdfghjkl yxcvbnm', 'qwertyuiop asdfghjkl zxcvbnm').split(' ').map((reihe, i) => `<div>${i === 2 ? `<button type="button" class="breit" data-act="wortok">${T('Prüfen', 'Check')}</button>` : ''}${[...reihe].map(taste).join('')}${i === 2 ? `<button type="button" class="breit" data-act="wortweg" aria-label="${T('Letzten Buchstaben löschen', 'Delete last letter')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg></button>` : ''}</div>`).join('');
+}
+/* Die Übersetzung. Bei Wörtern mit zwei Formen (vermelho, vermelha) ist immer die männliche gesucht */
+const wortSinn = v => esc(anzeigeDe(v)) + (v.w ? ` <span class="muted">${T('(männliche Form)', '(masculine form)')}</span>` : '');
+function wortTipp(){
+  const w = S.data.wort, fehlt = WORT_TIPP_NACH - w.versuche.length;
+  return w.tipp ? `<p class="worttipp"><b>${T('Tipp', 'Hint')}:</b> ${wortSinn(wortVon(w))}</p>`
+    : fehlt > 0 ? `<p class="small muted">${T(`Nach ${WORT_TIPP_NACH} Versuchen kannst du dir die Übersetzung als Tipp zeigen lassen.`, `After ${WORT_TIPP_NACH} tries you can see the translation as a hint.`)}</p>`
+    : `<button class="btn ghost flach" type="button" data-act="worttipp">${T('Tipp: Übersetzung zeigen', 'Hint: show the translation')}</button>`;
+}
+function wortEnde(){
+  const w = S.data.wort, v = wortVon(w), n = w.versuche.length, s = waehleSatz(v);
+  return `<div class="result ${wortGeloest(w) ? 'ok' : 'bad'}" id="wortEnde" tabindex="-1">${wortGeloest(w) ? T(`Erraten im ${n}. Versuch!`, `Solved on try ${n}!`) : T('Diesmal nicht erraten.', 'Not this time.')}</div>
+    <div class="mitlaut"><div><div class="word" lang="pt">${ptLoesung(v)}</div><p class="bedeutung">${esc(anzeigeDe(v))}</p></div>${laut(v)}</div>
+    ${satzFeld(s, v)}
+    <p class="muted">${T('Morgen gibt es ein neues Wort.', 'There will be a new word tomorrow.')}</p>
+    <button class="btn" type="button" data-act="home">${T('Zur Übersicht', 'To the overview')}</button>`;
+}
+function viewWort(){
+  const w = S.data.wort, fertig = wortFertig(w), probe = (art, text) => `<span><i class="${art}"></i>${text}</span>`;
+  return `${topbar()}
+  <div class="card wortkarte">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2>${T('Wort des Tages', 'Word of the day')}</h2>${fertig ? '' : `<button class="btn ghost small" type="button" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button>`}</div>
+    ${fertig ? '' : `<p class="muted small">${T(`Errate ein gelerntes portugiesisches Wort mit ${wortZeichen(w).length} Buchstaben. Akzente musst du nicht tippen.`, `Guess a Portuguese word you have learned. It has ${wortZeichen(w).length} letters, no need to type accents.`)}</p>`}
+    <div class="wortgitter" id="wortGitter" style="--l:${wortZeichen(w).length}">${wortGitter()}</div>
+    ${fertig ? wortEnde() : `<p class="wortlegende small muted">${probe('da', T('richtige Stelle', 'right place'))}${probe('woanders', T('andere Stelle', 'different place'))}${probe('nicht', T('kommt nicht vor', 'not in the word'))}</p>
+    <div id="wortTipp">${wortTipp()}</div>
+    <p class="wortmeldung small" id="wortMeldung" role="status"></p>
+    <div class="worttasten" id="wortTasten" role="group" aria-label="${T('Buchstaben', 'Letters')}">${wortTasten()}</div>`}
+  </div>`;
+}
+/* Eingabe, von den Tasten auf dem Bildschirm oder einer echten Tastatur. Es wird nur das Gitter erneuert, damit der Fokus auf den Tasten bleibt */
+function wortTippe(z){
+  const n = wortZeichen(S.data.wort).length;
+  S.wortTippt = z ? (S.wortTippt + z).slice(0, n) : S.wortTippt.slice(0, -1);
+  document.getElementById('wortGitter').innerHTML = wortGitter(); document.getElementById('wortMeldung').textContent = '';
+}
+function wortPruefe(){
+  const w = S.data.wort, x = S.wortTippt, n = wortZeichen(w).length, melde = text => { document.getElementById('wortMeldung').textContent = text; };
+  if(x.length < n) return melde(T(`Das Wort hat ${n} Buchstaben.`, `The word has ${n} letters.`));
+  if(w.versuche.includes(x)) return melde(T('Das hast du schon probiert.', 'You have already tried that.'));
+  w.versuche.push(x); S.wortTippt = ''; persist();
+  if(wortFertig(w)){ render(); document.getElementById('wortEnde').focus({ preventScroll:true }); return; }
+  const aktiv = document.activeElement, wahl = aktiv && aktiv.closest('#wortTasten') ? `[data-act=${aktiv.dataset.act}]` : '';
+  document.getElementById('wortGitter').innerHTML = wortGitter(); document.getElementById('wortTasten').innerHTML = wortTasten(); document.getElementById('wortTipp').innerHTML = wortTipp();
+  if(wahl) $app.querySelector(wahl).focus({ preventScroll:true });
+  const farben = wortFarben(x, grundform(ptOf(wortVon(w)))), zahl = f => farben.filter(y => y === f).length, rest = WORT_VERSUCHE - w.versuche.length;
+  melde(T(`${zahl('da')} an der richtigen Stelle, ${zahl('woanders')} an anderer Stelle. Noch ${rest} ${rest === 1 ? 'Versuch' : 'Versuche'}.`, `${zahl('da')} in the right place, ${zahl('woanders')} in a different place. ${rest} ${rest === 1 ? 'try' : 'tries'} left.`));
+}
+document.addEventListener('keydown', e => {
+  if(S.view !== 'wort' || !document.getElementById('wortTasten') || $app.inert || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if(e.key === 'Backspace'){ e.preventDefault(); wortTippe(''); }
+  else if(e.key === 'Enter'){ if(e.target.closest('button') || e.repeat) return; e.preventDefault(); wortPruefe(); } // auf einem ausgewählten Knopf drückt Enter diesen Knopf
+  else if([...e.key].length === 1 && /^[a-z]$/.test(grundform(e.key))) wortTippe(grundform(e.key));
+});
 
 /* ---------- ALS APP INSTALLIEREN ----------
    Chrome, Edge und Android melden selbst, dass die Seite installiert werden kann (beforeinstallprompt), dann gibt es einen Knopf.
@@ -2521,7 +2651,7 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene, blitz:viewBlitz };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
@@ -2715,6 +2845,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=wort]'), titel:['Wort des Tages', 'Word of the day'], text:[`Jeden Tag errätst du hier ein portugiesisches Wort, das du schon gelernt hast. Du hast ${WORT_VERSUCHE} Versuche, die Farben zeigen dir, welche Buchstaben stimmen. Es geht los, sobald du ein paar Wörter kennst.`, `Every day you guess a Portuguese word you have already learned. You have ${WORT_VERSUCHE} tries, and the colours show you which letters are right. It starts as soon as you know a few words.`] },
   { ansicht:'home', ziel:() => alle('.heutefeld'), titel:['Dein Tag heute', 'Your day today'], text:['Hier steht, wie lange du heute schon gelernt hast. Tippst du später auf „Heute“, klappt die Leiste auf. Dann siehst du auch deine beantworteten, richtigen und falschen Fragen von heute. Noch ein Tipp klappt sie zu.', 'This shows how long you have learned today. Tap “Today” later and the bar opens. Then you also see how many questions you answered today, and how many were right or wrong. Tap again to close it.'] },
   { ansicht:'home', ziel:() => alle('[data-act=account]'), tippen:true, titel:['Jetzt zu deinem Konto', 'Now to your account'], text:['Dort gibt es noch mehr zu entdecken. Tippe oben auf „Konto“.', 'There is more to discover there. Tap “Account” at the top.'] },
   { ansicht:'account', ziel:() => alle('#rangFeld'), titel:['Dein Rang', 'Your rank'], text:['Du fängst als Turista an und kannst bis zum Lisboeta aufsteigen. Hier steht, was dir für den nächsten Rang noch fehlt.', 'You start as a Turista and can climb all the way to Lisboeta. This shows what you still need for the next rank.'] },
@@ -2905,6 +3036,11 @@ $app.addEventListener('click', e => {
   else if(act==='sucheaus'){ S.sucheAus = t.dataset.aus; erneuereSuche(); }
   else if(act==='sucheweg'){ const f = document.getElementById('suche'); S.suche = f.value = ''; erneuereSuche(); f.focus(); }
   else if(act==='hilfe') zeigeHilfe(t);
+  else if(act==='wort') zeigeWort();
+  else if(act==='worttaste') wortTippe(t.dataset.z);
+  else if(act==='wortweg') wortTippe('');
+  else if(act==='wortok') wortPruefe();
+  else if(act==='worttipp'){ S.data.wort.tipp = true; persist(); document.getElementById('wortTipp').innerHTML = wortTipp(); }
   else if(act==='zeichen'){ const f = document.getElementById(S.view === 'eigene' ? 'ePt' : letztesFeld) || document.getElementById('a0'); f.setRangeText(t.dataset.z, f.selectionStart, f.selectionEnd, 'end'); f.focus(); }
   else if(act==='laut') vorlesen(t.dataset.text, t);
   else if(act==='eselok') speichereEsel();
@@ -2922,7 +3058,7 @@ $app.addEventListener('click', e => {
   else if(act==='blitzweg') blitzAntwort(true);
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
-$app.addEventListener('mousedown', e => { if(e.target.closest('#blitzForm button,[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
+$app.addEventListener('mousedown', e => { if(e.target.closest('#blitzForm button,#wortTasten,[data-act=worttipp],[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
 $app.addEventListener('input', e => { if(e.target.id === 'suche'){ S.suche = e.target.value; erneuereSuche(); }
   else if(e.target.id === 'eigenSuche'){ S.eigen.such = e.target.value; erneuereEigenSuche(); }
   else if(e.target.id === 'ePt' || e.target.id === 'eDe') eigenAbgleich();
