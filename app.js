@@ -271,12 +271,34 @@ const REGELN = {
 };
 /* WIEDERHOLEN NACH TAGEN: Wörter, die sitzen, kommen zusätzlich spätestens so viele Tage nach ihrer letzten Abfrage wieder, auch wenn ihr Abstand in Fragen noch nicht erreicht ist.
    Gezählt werden Kalendertage ab der letzten Abfrage, egal ob beim Lernen, beim Fehlerüben oder im Test.
-   Damit die Frist eingehalten wird, sind sie schon TAGE_VORHER Tage vor deren Ende dran. Überfällige bleiben dran, bis sie abgefragt wurden. */
-const TAGE_FRIST = { richtig3:3, richtig4:5, richtig5:7 };
+   Damit die Frist eingehalten wird, sind sie schon TAGE_VORHER Tage vor deren Ende dran. Überfällige bleiben dran, bis sie abgefragt wurden.
+   Ab 5-mal richtig bleibt der Status "richtig5" (gleiche REGELN in Fragen), nur die Frist wird länger: e.mehr zählt, wie oft die Vokabel danach noch in Folge richtig war (höchstens MEHR_MAX).
+   stand(e) macht daraus richtig6, richtig7 und richtig8 (8-mal oder öfter), nur für die Frist und den Text. Ein Fehler setzt alles zurück. */
+const TAGE_FRIST = { richtig3:3, richtig4:5, richtig5:7, richtig6:14, richtig7:30, richtig8:45 };
+const MEHR_MAX = 3;
+/* SCHWER ODER LEICHT: entscheidet die App für jede Vokabel einzeln aus deren letzten VERLAUF_MAX Antworten (e.verlauf, z. B. "rrfr", die neueste hinten).
+   schwer = mindestens SCHWER_FEHLER davon falsch und zugleich mindestens SCHWER_ANTEIL aller davon
+   leicht = keine davon falsch, bei mindestens LEICHT_AB Antworten
+   mittel = alle anderen, für sie gilt TAGE_FRIST.
+   Weil nur die letzten Antworten zählen, wird eine schwere Vokabel mit der Zeit wieder mittel, wenn sie sitzt.
+   Schwere kommen spätestens nach TAGE_SCHWER, leichte sind einen Schritt weiter (TAGE_LEICHT). Die Abstände in Fragen (REGELN) bleiben für alle gleich.
+   Hat gerade keine Vokabel eine Frist, kommen schwere ab 5-mal richtig außerdem so früh, als hätten sie schon SCHWER_VORRANG Fragen länger gewartet. */
+const TAGE_SCHWER = { richtig3:2, richtig4:3, richtig5:4, richtig6:7, richtig7:14, richtig8:21 };
+const TAGE_LEICHT = { richtig3:3, richtig4:5, richtig5:14, richtig6:30, richtig7:45, richtig8:45 };
+const VERLAUF_MAX = 20, SCHWER_FEHLER = 3, SCHWER_ANTEIL = 0.25, LEICHT_AB = 5, SCHWER_VORRANG = 40;
+function schwierigkeit(e){
+  const n = e.verlauf.length, fehler = e.verlauf.split('f').length - 1;
+  return fehler >= SCHWER_FEHLER && fehler >= SCHWER_ANTEIL * n ? 'schwer' : !fehler && n >= LEICHT_AB ? 'leicht' : 'mittel';
+}
+/* Frist in Tagen, undefined = keine */
+const fristTage = e => ({ schwer:TAGE_SCHWER, mittel:TAGE_FRIST, leicht:TAGE_LEICHT })[schwierigkeit(e)][stand(e)];
+const stand = e => e.status === 'richtig5' ? 'richtig' + (5 + e.mehr) : e.status;
 const TAGE_VORHER = 1;
-const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× oder öfter richtig' };
-const STATUS_TEXT_EN = { neu:'not learned yet', falsch:'wrong', falsch1:'wrong, then 1× right', richtig1:'1× right', richtig2:'2× right', richtig3:'3× right', richtig4:'4× right', richtig5:'5× or more right' };
+const STATUS_TEXT = { neu:'noch nicht gelernt', falsch:'falsch', falsch1:'falsch, dann 1× richtig', richtig1:'1× richtig', richtig2:'2× richtig', richtig3:'3× richtig', richtig4:'4× richtig', richtig5:'5× richtig', richtig6:'6× richtig', richtig7:'7× richtig', richtig8:'8× oder öfter richtig' };
+const STATUS_TEXT_EN = { neu:'not learned yet', falsch:'wrong', falsch1:'wrong, then 1× right', richtig1:'1× right', richtig2:'2× right', richtig3:'3× right', richtig4:'4× right', richtig5:'5× right', richtig6:'6× right', richtig7:'7× right', richtig8:'8× or more right' };
 const statusText = s => T(STATUS_TEXT, STATUS_TEXT_EN)[s];
+/* Status mit Schwierigkeit, z. B. „6× richtig · schwer“. Mittel steht nicht extra da */
+const standText = e => statusText(stand(e)) + ({ schwer:T(' · schwer für dich', ' · hard for you'), leicht:T(' · leicht für dich', ' · easy for you') }[schwierigkeit(e)] || '');
 /* PRIORITÄTEN: Wollen mehrere gleichzeitig drankommen, gewinnt die kleinere Zahl */
 const PRIO = { falsch:0, falsch1:0, richtig1:1, richtig2:1, neu:2, richtig3:3, richtig4:4, richtig5:5 };
 /* ZWEITE PRIORITÄT (Stufe): Bei gleich wichtigem Status haben höhere Stufen Vorrang vor niedrigeren.
@@ -389,6 +411,8 @@ function baueEselsbruecken(d){
 /* ---------- VOKABEL-ORDNER (pro Nutzer, wird nach jeder Antwort gespeichert) ----------
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
      status        neu | falsch | falsch1 | richtig1 | richtig2 | richtig3 | richtig4 | richtig5
+     mehr          0 bis 3: wie oft nach 5-mal richtig noch in Folge richtig, siehe TAGE_FRIST
+     verlauf       die letzten Antworten, r = richtig, f = falsch, die neueste hinten, siehe SCHWER ODER LEICHT
      zuletzt       Nummer der Frage, bei der sie zuletzt dran war
      tag           Datum, an dem sie zuletzt dran war, z. B. 2026-12-29 ('' = noch nie), siehe TAGE_FRIST
      ab, bis       bei welcher Frage-Nummer sie frühestens und spätestens wieder drankommt
@@ -398,14 +422,14 @@ function baueEselsbruecken(d){
      paare         wie oft sie beim Paare finden schon richtig zugeordnet wurde
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
-const neuerEintrag = v => ({ id:v.id, pt:v.pt, de:v.de, status:'neu', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 });
+const neuerEintrag = v => ({ id:v.id, pt:v.pt, de:v.de, status:'neu', mehr:0, verlauf:'', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 });
 function baueOrdner(d){
-  const alt = {}; Object.values(d.stufen || {}).forEach(l => (l || []).forEach(e => { if(e && e.status in STATUS_TEXT) alt[e.id] = e; }));
+  const alt = {}; Object.values(d.stufen || {}).forEach(l => (l || []).forEach(e => { if(e && e.status in NACH_RICHTIG) alt[e.id] = e; }));
   const ordner = {}, frage = d.frage || 0;
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0, paare:a.paare||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, mehr:baueMehr(a), verlauf:baueVerlauf(a), zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0, paare:a.paare||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
@@ -420,18 +444,30 @@ function baueOrdner(d){
   verteileTage(Object.values(ordner).flat());
   return ordner;
 }
+/* Fortschritt von früher hat noch kein „mehr“. War die Vokabel nie falsch, ist die Zahl der richtigen Antworten zugleich die Zahl in Folge, sonst zählt es ab 5-mal */
+function baueMehr(a){
+  if(a.status !== 'richtig5') return 0;
+  return Math.max(0, Math.min(MEHR_MAX, Math.floor(Number(a.mehr ?? (a.falsch ? 0 : a.richtig - 5))) || 0));
+}
+/* Fortschritt von früher hat noch keinen Verlauf. Er wird aus den gespeicherten Zahlen geschätzt: gleicher Anteil Fehler, die Fehler zuerst */
+function baueVerlauf(a){
+  if(typeof a.verlauf === 'string' && /^[rf]+$/.test(a.verlauf)) return a.verlauf.slice(-VERLAUF_MAX);
+  const falsch = Math.max(0, Math.floor(Number(a.falsch)) || 0), alle = falsch + Math.max(0, Math.floor(Number(a.richtig)) || 0), n = Math.min(VERLAUF_MAX, alle);
+  const f = falsch ? Math.max(1, Math.round(falsch / alle * n)) : 0;
+  return 'f'.repeat(f) + 'r'.repeat(n - f);
+}
 /* Gespeichertes Datum prüfen. Liegt es in der Zukunft (Uhr war verstellt), gilt heute, sonst käme die Vokabel zu lange nicht dran */
 function tagOk(tag){ const heute = heutigerTag(); return /^\d{4}-\d\d-\d\d$/.test(tag || '') && !isNaN(Date.parse(tag)) ? (tag > heute ? heute : tag) : ''; }
 /* Fortschritt von früher hat noch kein Datum. Damit nicht alle Vokabeln am selben Tag fällig werden, verteilen sie sich einmalig auf die Tage ihrer Frist:
    Die am längsten nicht abgefragten sind sofort dran, die zuletzt abgefragten am spätesten */
 function verteileTage(liste){
-  Object.keys(TAGE_FRIST).forEach(status => {
-    const tage = TAGE_FRIST[status], ohne = liste.filter(e => e.status === status && !e.tag).sort((a,b) => a.zuletzt - b.zuletzt);
+  new Set(liste.map(fristTage)).forEach(tage => {
+    const ohne = !tage ? [] : liste.filter(e => fristTage(e) === tage && !e.tag).sort((a,b) => a.zuletzt - b.zuletzt);
     ohne.forEach((e, i) => { e.tag = heutigerTag(tage - TAGE_VORHER - Math.floor(i * tage / ohne.length)); });
   });
 }
 /* Tage bis zum Ende der Frist: 0 = heute ist der letzte Tag, negativ = überfällig, Infinity = keine Frist */
-const tageRest = e => e.status in TAGE_FRIST && e.tag ? TAGE_FRIST[e.status] - Math.round((Date.parse(heutigerTag()) - Date.parse(e.tag)) / 86400000) : Infinity;
+const tageRest = e => fristTage(e) && e.tag ? fristTage(e) - Math.round((Date.parse(heutigerTag()) - Date.parse(e.tag)) / 86400000) : Infinity;
 const tagFaellig = e => tageRest(e) <= TAGE_VORHER;
 /* ---------- ZEITEN-ORDNER (pro Nutzer, wird mit dem Vokabel-Ordner gespeichert) ----------
    d.zeiten hat einen Ordner für jede Stufe:
@@ -918,7 +954,7 @@ async function nimmBild(datei){
    d.heute = { tag, ms, richtig, falsch } = Lernzeit und Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
    d.lernzeiten["2026-12-29"] = Lernzeit dieses Tages in Millisekunden (Anzeige im Kalender), ein Eintrag pro Tag, an dem gelernt wurde.
    Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
-   (Lernen, Fehler üben, Tests), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
+   (Lernen, Fehler üben, Tests, Blitzrunde), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
 const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
 let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
 const tagVon = t => { const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; };
@@ -944,9 +980,12 @@ const REKORDE = [
   { id:'richtig', name:['Meiste richtige Antworten', 'Most right answers'], text:String, wert:h => h.richtig, bild:'<path d="M5 12.5l4.5 4.5L19 7.5"/>' },
   { id:'falsch', name:['Wenigste falsche Antworten', 'Fewest wrong answers'], text:String, wert:h => h.falsch, wenig:true, bild:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>' }
 ];
+/* Der Rekord der Blitzrunde gilt für eine einzelne Runde, nicht für einen Tag. Deshalb steht er nicht in REKORDE und wird in blitzEnde geprüft (d.rekorde.blitz) */
+const BLITZ_BILD = '<path d="M13 2.5 5.5 13.5H11l-1 8 7.5-11H12z"/>';
+const BLITZ_REKORD = { id:'blitz', name:['Meiste Wörter in einer Blitzrunde', 'Most words in one lightning round'], text:String, bild:BLITZ_BILD };
 function baueRekorde(d){
   const rekorde = {};
-  REKORDE.forEach(({ id }) => {
+  [...REKORDE, BLITZ_REKORD].forEach(({ id }) => {
     const r = (d.rekorde || {})[id];
     if(r && TAG_RE.test(r.tag) && Number.isInteger(r.wert) && r.wert >= 0) rekorde[id] = { wert:r.wert, tag:r.tag };
   });
@@ -974,7 +1013,7 @@ const heuteMs = d => heuteStand(d).ms;
 const heuteRichtig = d => heuteStand(d).richtig;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
-  const lernt = S.data && S.view === 'quiz' && S.item && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
+  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
   if(S.data && !document.hidden && pruefeRekorde(S.data)) persist(); // vor dem Weiterzählen, damit um Mitternacht erst der alte Tag gewertet wird
   if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; S.data.lernzeiten[S.data.heute.tag] = S.data.heute.ms; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
@@ -1019,7 +1058,7 @@ const neuAbstand = fehler => Math.min(NEU_BIS, NEU_AB + NEU_PRO_FEHLER*fehler);
    5-mal richtige haben keine Frist in Fragen: Sie kommen frühestens nach 40 Fragen und nur, wenn gerade nichts Wichtigeres erlaubt ist.
    Nach Tagen fällige (TAGE_FRIST) sind immer erlaubt. 3- und 4-mal richtige gelten dann auch nach Fragen als fällig.
       5-mal richtige kommen, sobald alle anderen Fristen trotzdem zu schaffen sind, also vor neuen (außer der garantierten) und vor allen, die noch Zeit haben.
-      Zuerst die, deren Frist am frühesten endet oder am längsten vorbei ist.
+      Zuerst die, deren Frist am frühesten endet oder am längsten vorbei ist, bei Gleichstand schwere zuerst.
    4. Ist gar keine erlaubt, kommt als Ausnahme eine neue, auch vor ihrem Abstand. Nur wenn es keine neue mehr gibt,
       kommt die, deren Abstand am weitesten ist. */
 function nextLearn(){
@@ -1049,7 +1088,7 @@ function nextLearn(){
     const g = liste.map(j => 1 / (1 + Math.max(0, j.bis - n)) + Math.max(0, n - j.bis)); let z = Math.random() * g.reduce((a,b) => a+b, 0);
     return liste.find((j,i) => (z -= g[i]) < 0) || liste[liste.length-1];
   };
-  const dringend = j => (j.bis === Infinity ? j.ab : j.bis) - STUFEN_VORRANG * stufe(j.e); // kleiner = kommt früher, ohne Frist zählt die Wartezeit
+  const dringend = j => (j.bis === Infinity ? j.ab - (schwierigkeit(j.e) === 'schwer' ? SCHWER_VORRANG : 0) : j.bis) - STUFEN_VORRANG * stufe(j.e); // kleiner = kommt früher, ohne Frist zählt die Wartezeit
   let gut = erlaubt;
   for(let p = 0; p <= 5; p++){
     const liste = jobs.filter(j => j.prio <= p || j.e === frisch), // der Platz für die garantierte neue ist immer eingeplant
@@ -1060,7 +1099,7 @@ function nextLearn(){
     }
     gut = weiter;
   }
-  const faellig = mischen(gut.filter(j => tagFaellig(j.e))); // alles mit einer Frist in Fragen schafft es noch: Jetzt sind die nach Tagen fälligen dran, bei gleicher Frist zufällig
+  const faellig = mischen(gut.filter(j => tagFaellig(j.e))).sort((a,b) => (schwierigkeit(b.e) === 'schwer') - (schwierigkeit(a.e) === 'schwer')); // alles mit einer Frist in Fragen schafft es noch: Jetzt sind die nach Tagen fälligen dran, bei gleicher Frist schwere zuerst, sonst zufällig
   if(faellig.length) return wort(faellig.reduce((a,b) => tageRest(b.e) < tageRest(a.e) ? b : a).e);
   const besterStatus = Math.min(...gut.map(j => j.prio)); // Priorität 1: Status
   gut = gut.filter(j => j.prio === besterStatus);
@@ -1267,12 +1306,12 @@ function evaluatePt(answer){
   if(treffer !== v) S.hinweis = T(`Gesucht war „${anzeigePt(v)}“, „${anzeigePt(treffer)}“ passt hier aber auch.`, `We were looking for “${anzeigePt(v)}”, but “${anzeigePt(treffer)}” fits here too.`);
   return true;
 }
+/* Übersetzung vergleichen: „café“ zählt wie „cafe“, Umlaute bleiben Pflicht. Auf Englisch geht ein Verb auch ohne „to“, und das Apostroph der Handy-Tastatur zählt mit */
+const ohneE = s => { const w = norm(s).replace(/é/g, 'e'); return T(w, w.replace(/[’‘`´]/g, "'").replace(/^to /, '')); };
 function evaluate(answers){
   if(S.luecke) return answers.map(evaluateLuecke);
   if(S.item.gruppe) return answers.map(a => endungStimmt(a, S.item));
   if(S.richtung === 'de') return S.item.auchPt ? evaluateBeidePt(S.item, answers) : answers.map(evaluatePt);
-  /* „café“ zählt wie „cafe“, Umlaute bleiben Pflicht. Auf Englisch geht ein Verb auch ohne „to“, und das Apostroph der Handy-Tastatur zählt mit */
-  const ohneE = s => { const w = norm(s).replace(/é/g, 'e'); return T(w, w.replace(/[’‘`´]/g, "'").replace(/^to /, '')); };
   const targets = uebersetzungen(VOCAB.find(v => v.id === S.item.id)).map(l => l.map(ohneE));
   const used = new Set();
   return answers.map(a => {
@@ -1360,12 +1399,13 @@ function applyResult(correct){
   }
   pruefeRekorde(d); // der Tag davor, falls gerade ein neuer beginnt
   d.heute = { ...heuteStand(d) };
+  e.verlauf = (e.verlauf + (correct ? 'r' : 'f')).slice(-VERLAUF_MAX);
   if(correct){
     d.heute.richtig++; pruefeLerntag(d);
-    d.right++; e.richtig++; e.status = NACH_RICHTIG[e.status];
+    d.right++; e.richtig++; if(e.status === 'richtig5') e.mehr = Math.min(MEHR_MAX, e.mehr + 1); e.status = NACH_RICHTIG[e.status];
     if(warFehler) S.msg = istFehler(e) ? T('Noch 1× in Folge richtig, dann ist sie aus dem Fehler-Speicher.', 'Get it right 1 more time in a row and it leaves the mistake list.') : T(`Geschafft: Die ${nomenVon(S.item)} ist aus dem Fehler-Speicher entfernt.`, `Done: the ${nomenVon(S.item)} has been removed from the mistake list.`);
   }else{
-    d.heute.falsch++; d.miss++; e.falsch++; e.status = 'falsch';
+    d.heute.falsch++; d.miss++; e.falsch++; e.status = 'falsch'; e.mehr = 0;
     S.msg = T(`Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`, `It is in the mistake list. You need to get it right ${NEEDED}× in a row.`);
   }
   planen(e, d.frage); e.tag = heutigerTag();
@@ -1678,6 +1718,7 @@ function homeSeite(seite){
     </div>
     <div class="spielreihe">
       ${wortFeld(d)}
+      ${blitzKnopf(d)}
     </div>
     ${heuteFeld(d)}
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
@@ -1791,7 +1832,7 @@ function sucheTreffer(){
     return `<div class="fund${gold ? ' goldlvl' : ''}">
       <div class="fundkopf"><span><b lang="pt">${esc(ptBeide(v))}</b>${gen(v)}${person(v)}${v.auchPt ? ` <span class="small">${T('oder', 'or')} <b lang="pt">${esc(v.auchPt.join(', '))}</b></span>` : ''}</span>${laut(v, true)}</div>
       ${de.length ? `<p>${esc(de.join(', '))}${gold && v.frage ? ` <span class="small muted">(${esc(frageText(v.frage))})</span>` : ''}</p>` : `<p class="small muted">${T(`Übersetzung ab Gold in ${stufenName(STUFEN[stufe])}`, `Translation once ${stufenName(STUFEN[stufe])} is gold`)}</p>`}
-      <p class="small muted">${esc(stufenName(STUFEN[stufe]))} · <span class="${istFehler(e) ? 'st bad' : 'st'}">${statusText(e.status)}</span></p>
+      <p class="small muted">${esc(stufenName(STUFEN[stufe]))} · <span class="${istFehler(e) ? 'st bad' : 'st'}">${standText(e)}</span></p>
     </div>`;
   }).join('')}</div>`;
 }
@@ -1819,7 +1860,7 @@ function viewProgress(){
   const eigene = eigeneOffen(d), levels = STUFEN.filter((st, i) => st.vokabeln.length || eigene.includes(i));
   const chips = (list, got, gold) => list.length
     ? `<div class="chips">${list.map(v => got
-        ? `<span class="chip got"><b>${esc(ptBeide(v))}</b>${gen(v)}${person(v)} ${gold ? esc(woerter(v).join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${statusText(eintrag(d, v.id).status)}</small> ${laut(v, true)}</span>`
+        ? `<span class="chip got"><b>${esc(ptBeide(v))}</b>${gen(v)}${person(v)} ${gold ? esc(woerter(v).join(', ')) + ' ' : ''}<small class="${istFehler(eintrag(d, v.id)) ? 'st bad' : 'st'}">${standText(eintrag(d, v.id))}</small> ${laut(v, true)}</span>`
         : `<span class="chip miss"><b>${esc(ptBeide(v))}</b>${gen(v)}${person(v)} <small>${statusText('neu')}</small> ${laut(v, true)}</span>`).join('')}</div>`
     : `<p class="small muted">${got ? T('Hier ist noch nichts.', 'Nothing here yet.') : T('Nichts mehr offen. Alles gelernt.', 'Nothing left. Everything learned.')}</p>`;
   const sections = levels.map(st => {
@@ -1968,7 +2009,7 @@ function viewEigene(){
   const zeilen = liste.map(e => { const v = st.vokabeln.find(x => x.id === e.id), s = eintrag(d, e.id); return `<div class="fund">
       <div class="fundkopf"><span><b lang="pt">${esc(v.pt)}</b>${gen(v)}</span>${laut(v, true)}</div>
       <p>${esc(e.schreib.join(', '))}</p>
-      <p class="small muted"><span class="${istFehler(s) ? 'st bad' : 'st'}">${statusText(s.status)}</span></p>
+      <p class="small muted"><span class="${istFehler(s) ? 'st bad' : 'st'}">${standText(s)}</span></p>
       ${E.loesch === e.id ? `<p class="small">${T('Wirklich löschen? Auch der Lernstand dieser Vokabel geht verloren.', 'Really delete it? The learning progress of this word will be lost too.')}</p><div class="row"><button class="btn danger solid small" type="button" data-act="eigenweg" data-id="${e.id}">${T('Löschen', 'Delete')}</button><button class="btn ghost small" type="button" data-act="eigenwegnein" data-id="${e.id}">${T('Abbrechen', 'Cancel')}</button></div>`
         : `<div class="row"><button class="btn ghost small" type="button" data-act="eigenaendern" data-id="${e.id}" aria-label="${T(`„${esc(v.pt)}“ ändern`, `Change “${esc(v.pt)}”`)}">${T('Ändern', 'Change')}</button><button class="btn ghost small" type="button" data-act="eigenfrage" data-id="${e.id}" aria-label="${T(`„${esc(v.pt)}“ löschen`, `Delete “${esc(v.pt)}”`)}">${T('Löschen', 'Delete')}</button></div>`}
     </div>`; }).join('');
@@ -2321,8 +2362,8 @@ const rekordZeichen = x => `<span class="rangbild" aria-hidden="true"><svg viewB
 function rekordFeld(){
   return `<div class="field" id="rekordFeld">
       <h3>${T('Deine Rekorde', 'Your records')}</h3>
-      <p class="small muted">${T('Deine besten Werte an einem Tag.', 'Your best results in one day.')}</p>
-      <ul class="rekorde">${REKORDE.map(x => { const r = S.data.rekorde[x.id]; return `<li>${rekordZeichen(x)}<b>${r ? x.text(r.wert) : `<span aria-hidden="true">–</span><span class="nurvorlesen">${T('Noch kein Rekord', 'No record yet')}</span>`}</b><small>${T(...x.name)}</small></li>`; }).join('')}</ul>
+      <p class="small muted">${T('Deine besten Werte an einem Tag und in der Blitzrunde.', 'Your best results in one day and in the lightning round.')}</p>
+      <ul class="rekorde">${[...REKORDE, BLITZ_REKORD].map(x => { const r = S.data.rekorde[x.id]; return `<li${x === BLITZ_REKORD ? ' class="ganz"' : ''}>${rekordZeichen(x)}<b>${r ? x.text(r.wert) : `<span aria-hidden="true">–</span><span class="nurvorlesen">${T('Noch kein Rekord', 'No record yet')}</span>`}</b><small>${T(...x.name)}</small></li>`; }).join('')}</ul>
       <p class="small muted">${T(`Bei den falschen Antworten gelten nur Tage mit mindestens ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten, und erst, wenn der Tag vorbei ist.`, `For wrong answers, only days with at least ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers count, and only once the day is over.`)}</p>
     </div>`;
 }
@@ -2610,13 +2651,14 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene, wort:viewWort };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
   $app.innerHTML = views[S.view]();
   richteHinweis();
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
+  if(S.view === 'blitz'){ const el = $app.querySelector('#blitzFeld,#blitzTitel,[data-act=blitzlos]'); el.focus({ preventScroll:true }); }
   if(S.view === 'testend' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
     if(S.paare){ const b = document.getElementById('nextBtn') || $app.querySelector('.paar'); b.focus({ preventScroll:!b.id }); }
@@ -2626,6 +2668,114 @@ function render(){
       const b = document.getElementById('nextBtn'); if(b) b.focus();
     }else{ const f = document.getElementById('a0'); if(f) f.focus(); }
   }
+}
+
+/* ---------- BLITZRUNDE ----------
+   So viele Übersetzungen eintippen wie möglich, immer Portugiesisch → Deutsch. Hat ein Wort mehrere Übersetzungen, reicht eine davon.
+   Nach jeder Antwort kommt sofort das nächste Wort, die Lösung des letzten steht klein darunter.
+   Zeit (Jupiters Wunsch): Start mit BLITZ_ZEIT, richtig bringt BLITZ_PLUS dazu, falsch und „Weiß ich nicht“ kosten BLITZ_MINUS. Nach BLITZ_MAX ist spätestens Schluss.
+   Es kommen nur schon abgefragte Wörter aus den Stufen bis zur erreichten, ohne Verb-Endungen, und jedes erst dann zum zweiten Mal, wenn alle dran waren.
+   Zuerst die, die beim Lernen nicht gleich dran sind, sonst würde die Runde dort die Lösung verraten.
+   Die Runde zählt nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter.
+   Der Rekord steht in d.rekorde.blitz. Wer vorher beendet oder die Seite wechselt, bricht die Runde ab, sie zählt dann nicht.
+   blitz = { phase:'start' | 'laeuft' | 'ende', stapel:[ids], id, bis:Uhrzeit des Endes, spaetestens:Uhrzeit, zu der BLITZ_MAX um ist, richtig, offen:[{ id, antwort }] = falsch oder übersprungen, alt:Rekord davor, neu } */
+const BLITZ_ZEIT = 60000, BLITZ_PLUS = 2000, BLITZ_MINUS = 3000, BLITZ_MAX = 5 * 60000, BLITZ_MIN = 10, BLITZ_KNAPP = 10, BLITZ_SPERRE = 800; // Knapp = letzte Sekunden in Rot; Sperre: so lange startet nach dem Ende kein versehentlicher Tipp die nächste Runde
+let blitz = null, blitzTimer = 0;
+const blitzLaeuft = () => !!blitz && blitz.phase === 'laeuft' && S.view === 'blitz';
+const blitzRekord = d => d.rekorde.blitz ? d.rekorde.blitz.wert : 0;
+function blitzWoerter(d){ const da = new Set(vocabUpTo(d.level).filter(v => !v.gruppe).map(v => v.id)); return eintraege(d).filter(e => e.status !== 'neu' && da.has(e.id)); }
+const blitzSymbol = `<svg class="blitzbild" viewBox="0 0 24 24" aria-hidden="true">${BLITZ_BILD}</svg>`;
+function blitzKnopf(d){
+  const frei = blitzWoerter(d).length >= BLITZ_MIN, rekord = blitzRekord(d);
+  return `<button class="spiel" type="button" data-act="blitz" ${frei ? '' : 'disabled'}>${blitzSymbol}<span><b>${T('Blitzrunde', 'Lightning round')}</b><small>${!frei ? T(`ab ${BLITZ_MIN} gelernten Vokabeln`, `from ${BLITZ_MIN} learned words`) : rekord ? T(`Rekord: ${rekord}`, `Record: ${rekord}`) : T(`${BLITZ_ZEIT / 1000} Sekunden`, `${BLITZ_ZEIT / 1000} seconds`)}</small></span></button>`;
+}
+function zeigeBlitz(){
+  if(blitzWoerter(data()).length < BLITZ_MIN) return;
+  clearInterval(blitzTimer); blitz = { phase:'start' }; S.view = 'blitz'; render(); scrollTo(0, 0);
+}
+function blitzStapel(ohne){
+  const d = data(), ruhig = e => !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE, alle = mischen(blitzWoerter(d)).filter(e => e.id !== ohne);
+  return [...alle.filter(ruhig), ...alle.filter(e => !ruhig(e))].map(e => e.id);
+}
+function blitzLos(){
+  if(!blitz || blitz.phase === 'laeuft' || (blitz.phase === 'ende' && Date.now() - blitz.bis < BLITZ_SPERRE)) return;
+  if(TON) TON.cancel();
+  blitz = { phase:'laeuft', stapel:blitzStapel(), id:null, bis:Date.now() + BLITZ_ZEIT, spaetestens:Date.now() + BLITZ_MAX, richtig:0, offen:[] };
+  blitz.id = blitz.stapel.shift();
+  render(); // das Feld bekommt den Fokus noch im Klick, sonst ginge die Handy-Tastatur nicht auf
+  $app.querySelector('.card').scrollIntoView();
+  clearInterval(blitzTimer); blitzTimer = setInterval(blitzUhr, 100);
+}
+function blitzUhr(){
+  if(!blitzLaeuft()){ clearInterval(blitzTimer); blitz = null; return; } // Seite verlassen
+  const rest = Math.max(0, blitz.bis - Date.now());
+  if(!rest) return blitzEnde();
+  const s = Math.ceil(rest / 1000), uhr = document.getElementById('blitzUhr');
+  if(uhr.textContent !== String(s)) uhr.textContent = s;
+  uhr.parentElement.classList.toggle('knapp', s <= BLITZ_KNAPP);
+  document.getElementById('blitzBalken').style.width = Math.min(1, rest / BLITZ_ZEIT) * 100 + '%';
+}
+const blitzStimmt = antwort => { const n = ohneE(antwort); return !!n && uebersetzungen(vokabel(blitz.id)).flat().some(w => ohneE(w) === n); };
+/* Das Eingabefeld bleibt dasselbe und nur die Texte wechseln, damit die Handy-Tastatur offen bleibt */
+function blitzAntwort(weg = false){
+  if(!blitzLaeuft()) return;
+  if(Date.now() >= blitz.bis) return blitzEnde();
+  const feld = document.getElementById('blitzFeld'), antwort = weg ? '' : feld.value.trim();
+  if(!antwort && !weg){ feld.focus(); return; }
+  const v = vokabel(blitz.id), gut = !weg && blitzStimmt(antwort), letzte = document.getElementById('blitzLetzte');
+  if(gut) blitz.richtig++; else blitz.offen.push({ id:v.id, antwort });
+  const vorher = blitz.bis;
+  blitz.bis = Math.max(Date.now(), Math.min(blitz.spaetestens, blitz.bis + (gut ? BLITZ_PLUS : -BLITZ_MINUS)));
+  const zeit = !gut ? ` (−${BLITZ_MINUS / 1000} ${T('Sek.', 'sec')})` : blitz.bis - vorher === BLITZ_PLUS ? ` (+${BLITZ_PLUS / 1000} ${T('Sek.', 'sec')})` : ''; // kurz vor BLITZ_MAX kommt nichts mehr dazu
+  letzte.className = `blitzletzte ${gut ? 'ok' : 'bad'}`;
+  letzte.innerHTML = `${gut ? T('Richtig', 'Right') : weg ? T('Übersprungen', 'Skipped') : T('Falsch', 'Wrong')}${zeit}: <b lang="pt">${esc(anzeigePt(v))}</b> = ${esc(anzeigeDe(v))}`;
+  if(!blitz.stapel.length) blitz.stapel = blitzStapel(v.id);
+  blitz.id = blitz.stapel.shift();
+  document.getElementById('blitzZahl').textContent = blitz.richtig;
+  document.getElementById('blitzWort').innerHTML = blitzWort();
+  feld.value = ''; feld.focus();
+  blitzUhr(); // die neue Zeit sofort zeigen, vielleicht ist sie jetzt um
+}
+function blitzEnde(){
+  clearInterval(blitzTimer);
+  if(blitzStimmt(document.getElementById('blitzFeld').value)) blitz.richtig++; // beim Abpfiff schon richtig getippt
+  const d = data(), alt = blitzRekord(d);
+  Object.assign(blitz, { phase:'ende', alt, neu:blitz.richtig > alt });
+  if(blitz.neu) d.rekorde.blitz = { wert:blitz.richtig, tag:heutigerTag() };
+  persist(); render(); scrollTo(0, 0);
+}
+const blitzWort = () => { const v = vokabel(blitz.id); return esc(anzeigePt(v)) + gen(v) + person(v); };
+function viewBlitz(){
+  const n = blitz.richtig, rekord = blitzRekord(data());
+  if(blitz.phase === 'laeuft') return `${topbar()}
+  <div class="card blitz">
+    <div class="blitzkopf"><span class="blitzzeit" role="timer" aria-label="${T('Sekunden übrig', 'Seconds left')}"><b id="blitzUhr">${BLITZ_ZEIT / 1000}</b><small>${T('Sek.', 'sec')}</small></span><span class="blitzstand"><b id="blitzZahl">${n}</b><small>${T('richtig', 'right')}</small></span><button class="btn ghost small" data-act="home">${T('Beenden', 'Quit')}</button></div>
+    <div class="progress" aria-hidden="true"><i id="blitzBalken" style="width:100%"></i></div>
+    <div class="word" id="blitzWort" lang="pt" aria-live="polite">${blitzWort()}</div>
+    <form id="blitzForm" class="bars" novalidate>
+      <input class="bar" id="blitzFeld" type="text" lang="${SPRACHE}" placeholder="${T('Übersetzung', 'Translation')}" aria-label="${T('Übersetzung', 'Translation')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+      <div class="blitzknoepfe"><button class="btn" type="submit">${T('Prüfen', 'Check')}</button><button class="btn ghost" type="button" data-act="blitzweg">${T('Weiß ich nicht', 'Don’t know')}</button></div>
+    </form>
+    <p class="blitzletzte" id="blitzLetzte" role="status">${T('Eine Übersetzung reicht.', 'One translation is enough.')}</p>
+  </div>`;
+  if(blitz.phase === 'ende') return `${topbar()}
+  <div class="card">
+    <h2 id="blitzTitel" tabindex="-1">${T('Zeit um!', 'Time’s up!')}</h2>
+    <p class="blitzergebnis"><b>${n}</b><span>${n === 1 ? T('Übersetzung geschafft', 'translation done') : T('Übersetzungen geschafft', 'translations done')}</span></p>
+    ${blitz.neu ? `<div class="result ok">${blitz.alt ? T('Neuer Rekord!', 'New record!') : T('Dein erster Rekord!', 'Your first record!')}${blitz.alt ? `<small>${T(`Bisher waren es ${blitz.alt}.`, `It was ${blitz.alt} before.`)}</small>` : ''}</div>`
+      : n ? `<p class="muted">${n === blitz.alt ? T(`Genau so viele wie bei deinem Rekord (${blitz.alt}).`, `Exactly as many as your record (${blitz.alt}).`) : T(`Dein Rekord: ${blitz.alt}`, `Your record: ${blitz.alt}`)}</p>`
+      : `<p class="muted">${T('Diesmal hat es nicht geklappt. Versuch es gleich noch einmal!', 'It did not work out this time. Try again!')}</p>`}
+    ${blitz.offen.length ? `<div class="field"><h3>${T('Das war noch offen', 'Still to practise')}</h3><div class="list">${blitz.offen.map(({ id, antwort }) => { const v = vokabel(id); return `<div class="item"><div><div class="pt">${esc(anzeigePt(v))}${gen(v)}${person(v)} ${laut(v, true)}</div><div class="small">${esc(anzeigeDe(v))}</div>${antwort ? `<div class="small muted">${T('Deine Antwort:', 'Your answer:')} ${esc(antwort)}</div>` : ''}</div></div>`; }).join('')}</div></div>` : ''}
+    <div class="actions"><button class="btn" data-act="blitzlos">${T('Noch einmal', 'Play again')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+    <p class="note">${T('Nur zum Üben: Die Blitzrunde ändert nichts an deinem Lernstand.', 'Just for practice: the lightning round does not change your learning progress.')}</p>
+  </div>`;
+  return `${topbar()}
+  <div class="card">
+    <div><h2>${T('Blitzrunde', 'Lightning round')}</h2><p class="muted">${T(`Du startest mit ${BLITZ_ZEIT / 1000} Sekunden. Tippe so viele Übersetzungen ein, wie du schaffst.`, `You start with ${BLITZ_ZEIT / 1000} seconds. Type in as many translations as you can.`)}</p></div>
+    <p class="blitzergebnis">${blitzSymbol}<b>${rekord || '–'}</b><span>${rekord ? T('Dein Rekord', 'Your record') : T('Noch kein Rekord', 'No record yet')}</span></p>
+    <ul class="blitzregeln"><li>${T(`Richtig: ${BLITZ_PLUS / 1000} Sekunden dazu.`, `Right: ${BLITZ_PLUS / 1000} extra seconds.`)}</li><li>${T(`Falsch oder „Weiß ich nicht“: ${BLITZ_MINUS / 1000} Sekunden weniger.`, `Wrong or “Don’t know”: ${BLITZ_MINUS / 1000} seconds less.`)}</li><li>${T(`Nach ${BLITZ_MAX / 60000} Minuten ist spätestens Schluss.`, `The round ends after ${BLITZ_MAX / 60000} minutes at the latest.`)}</li><li>${T('Es kommen nur Vokabeln, die du schon gelernt hast.', 'Only words you have already learned come up.')}</li><li>${T('Hat ein Wort mehrere Übersetzungen, reicht eine.', 'If a word has several translations, one is enough.')}</li><li>${T('An deinem Lernstand ändert die Runde nichts.', 'The round does not change your learning progress.')}</li></ul>
+    <div class="actions"><button class="btn" data-act="blitzlos">${T('Los geht’s', 'Let’s go')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+  </div>`;
 }
 
 /* ---------- TUTORIAL ----------
@@ -2691,6 +2841,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'gold', titel:['Das Besondere an Gold', 'What makes gold special'], text:[`Bei Gold-Stufen siehst du in der Vokabelliste, in der Suche und im Fehler-Speicher auch die Übersetzungen. Du bekommst ${pastelText(PASTEL_GOLD)}, und für höhere Ränge brauchst du Gold-Stufen.`, `For gold levels, the word list, the search and the mistake list also show the translations. You get ${pastelText(PASTEL_GOLD)}, and you need gold levels to reach higher ranks.`] },
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
+  { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! It does not change your learning progress.`] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
@@ -2700,7 +2851,7 @@ const TUTORIAL = [
   { ansicht:'account', ziel:() => alle('#rangFeld'), titel:['Dein Rang', 'Your rank'], text:['Du fängst als Turista an und kannst bis zum Lisboeta aufsteigen. Hier steht, was dir für den nächsten Rang noch fehlt.', 'You start as a Turista and can climb all the way to Lisboeta. This shows what you still need for the next rank.'] },
   { ansicht:'account', ziel:() => alle('.kv'), titel:['Deine Zahlen', 'Your numbers'], text:['Wie lange du insgesamt gelernt hast, wie viele Fragen richtig waren und an wie vielen Tagen du gelernt hast.', 'How long you have learned in total, how many questions you got right and on how many days you learned.'] },
   { ansicht:'account', ziel:() => alle('.kalenderknopf'), titel:['Dein Kalender', 'Your calendar'], text:['Hier siehst du für jeden Tag, wie lange du gelernt hast. Je länger, desto kräftiger ist das Blau.', 'See how long you learned on each day. The longer you learned, the stronger the blue.'] },
-  { ansicht:'account', ziel:() => alle('#rekordFeld'), titel:['Deine Rekorde', 'Your records'], text:['Hier stehen deine besten Werte an einem Tag. Brichst du einen Rekord, siehst du das kurz oben auf der Seite.', 'These are your best results in one day. When you break a record, you briefly see it at the top of the page.'] },
+  { ansicht:'account', ziel:() => alle('#rekordFeld'), titel:['Deine Rekorde', 'Your records'], text:['Hier stehen deine besten Werte an einem Tag und in der Blitzrunde. Brichst du einen Rekord, siehst du das kurz oben auf der Seite.', 'These are your best results in one day and in the lightning round. When you break a record, you briefly see it at the top of the page.'] },
   { ansicht:'account', ziel:() => alle('#abzeichenFeld'), titel:['Abzeichen', 'Badges'], text:['Für besondere Erfolge bekommst du Abzeichen. Was du noch nicht geschafft hast, ist blass und hat ein Schloss.', 'You earn badges for special achievements. The ones you do not have yet are pale and have a lock.'] },
   { ansicht:'account', ziel:() => alle('#erinnerungFeld'), titel:['Erinnerung am Abend', 'Evening reminder'], text:['Schalte sie ein, dann bekommst du abends eine Nachricht, wenn der Tag noch nicht zählt.', 'Turn it on and you get a notification in the evening if the day does not count yet.'] },
   { ansicht:'account', ziel:() => feldMit('[data-sprache]'), titel:['Sprache', 'Language'], text:['Hier stellst du die ganze Seite auf Deutsch oder Englisch.', 'Switch the whole site between German and English here.'] },
@@ -2902,9 +3053,12 @@ $app.addEventListener('click', e => {
   else if(act==='next') weiter();
   else if(act==='paar') tippePaar(t);
   else if(act==='paareweg') pickNext();
+  else if(act==='blitz') zeigeBlitz();
+  else if(act==='blitzlos') blitzLos();
+  else if(act==='blitzweg') blitzAntwort(true);
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
-$app.addEventListener('mousedown', e => { if(e.target.closest('#wortTasten,[data-act=worttipp],[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
+$app.addEventListener('mousedown', e => { if(e.target.closest('#blitzForm button,#wortTasten,[data-act=worttipp],[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
 $app.addEventListener('input', e => { if(e.target.id === 'suche'){ S.suche = e.target.value; erneuereSuche(); }
   else if(e.target.id === 'eigenSuche'){ S.eigen.such = e.target.value; erneuereEigenSuche(); }
   else if(e.target.id === 'ePt' || e.target.id === 'eDe') eigenAbgleich();
@@ -2950,6 +3104,7 @@ $app.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target;
   if(S.busy) return;
+  if(f.id === 'blitzForm') return blitzAntwort();
   if(f.id === 'eigenForm') return speichereEigene(f);
   if(f.id === 'authForm'){
     const email = f.email.value.trim(), pw = f.password.value;
