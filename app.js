@@ -1296,12 +1296,18 @@ function viewEinstufung(){
   return `${topbar()}
   <div class="card">
     <div><h2>${T('Einstufungstest', 'Placement test')}</h2><p class="muted">${T('Kannst du schon etwas Portugiesisch? Dann überspringe die Stufen, die zu leicht für dich sind.', 'Do you already know some Portuguese? Then skip the levels that are too easy for you.')}</p></div>
+    <h3>${T('Das passiert im Test', 'What happens in the test')}</h3>
     <ul class="regelliste">
-      <li>${T(`Es geht bei Stufe 1 los, mit höchstens ${EINSTUFUNG_FRAGEN} Fragen pro Stufe.`, `It starts at level 1, with up to ${EINSTUFUNG_FRAGEN} questions per level.`)}</li>
-      <li>${T(`Mit ${EINSTUFUNG_RICHTIG} richtigen Antworten kommst du weiter. Beim 2. Fehler in einer Stufe ist der Test zu Ende.`, `${EINSTUFUNG_RICHTIG} right answers take you to the next level. The 2nd mistake in a level ends the test.`)}</li>
-      <li>${T('Hat ein Wort mehrere Übersetzungen, reicht eine davon.', 'If a word has several translations, one of them is enough.')}</li>
-      <li>${T(`Du kannst höchstens bei Stufe ${EINSTUFUNG_BIS + 1} anfangen. Übersprungene Stufen werden silber, Pastéis gibt es dafür nicht.`, `You can start at level ${EINSTUFUNG_BIS + 1} at most. Skipped levels turn silver, but you get no pastéis for them.`)}</li>
-      <li>${T('Mit „Beenden“ kannst du jederzeit aufhören, geschaffte Stufen zählen trotzdem. Zum Schluss entscheidest du selbst, wo du anfängst.', 'You can stop at any time with “Quit”, and the levels you have finished still count. At the end you decide where to start.')}</li>
+      <li>${T(`Du fängst bei Stufe 1 an und übersetzt in jeder Stufe höchstens ${EINSTUFUNG_FRAGEN} Wörter, mal ins Deutsche, mal ins Portugiesische. In Stufe 12 und 13 ergänzt du Verb-Endungen.`, `You start at level 1 and translate up to ${EINSTUFUNG_FRAGEN} words per level, some into English, some into Portuguese. In levels 12 and 13 you fill in verb endings.`)}</li>
+      <li>${T(`Mit ${EINSTUFUNG_RICHTIG} richtigen Antworten kommst du eine Stufe weiter. Beim 2. Fehler in einer Stufe ist der Test zu Ende.`, `${EINSTUFUNG_RICHTIG} right answers take you to the next level. The 2nd mistake in a level ends the test.`)}</li>
+      <li>${T('Hat ein Wort mehrere Übersetzungen, reicht eine davon. Die Akzente müssen stimmen.', 'If a word has several translations, one of them is enough. Accents must be right.')}</li>
+      <li>${T(`Du kannst bis Stufe ${EINSTUFUNG_BIS + 1} kommen, das sind etwa ${EINSTUFUNG_BIS * EINSTUFUNG_RICHTIG} bis ${EINSTUFUNG_BIS * EINSTUFUNG_FRAGEN} Fragen. Mit „Beenden“ hörst du früher auf, geschaffte Stufen zählen trotzdem.`, `You can get up to level ${EINSTUFUNG_BIS + 1}, which takes about ${EINSTUFUNG_BIS * EINSTUFUNG_RICHTIG} to ${EINSTUFUNG_BIS * EINSTUFUNG_FRAGEN} questions. Use “Quit” to stop earlier, the levels you have finished still count.`)}</li>
+    </ul>
+    <h3>${T('Das passiert danach', 'What happens afterwards')}</h3>
+    <ul class="regelliste">
+      <li>${T('Du siehst dein Ergebnis und entscheidest, ob du dort oder doch bei Stufe 1 anfängst.', 'You see your result and decide whether to start there or at level 1 after all.')}</li>
+      <li>${T(`Übersprungene Stufen werden silber. Pastéis gibt es dafür nicht, den Gold-Test kannst du nach ${GOLD_WARTEZEIT / 3600000} Stunden machen.`, `Skipped levels turn silver. You get no pastéis for them, and you can take their gold tests after ${GOLD_WARTEZEIT / 3600000} hours.`)}</li>
+      <li>${T('Ihre Wörter kommen in den nächsten Tagen und Wochen nach und nach zur Kontrolle dran. Falsche daraus liegen gleich im Fehler-Speicher.', 'Their words come up bit by bit over the next days and weeks as a check. Any you got wrong go straight into your mistake list.')}</li>
     </ul>
     <div class="actions">
       <button class="btn" type="button" data-act="einstufunglos">${T('Test starten', 'Start the test')}</button>
