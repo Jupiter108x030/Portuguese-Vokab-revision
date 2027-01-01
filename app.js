@@ -397,7 +397,7 @@ function fixData(d){
   const eigene = setzeEigene(d.eigene); // zuerst, denn alles andere geht die Vokabeln durch
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), pokal:bauePokal(d), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
    d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
@@ -544,25 +544,38 @@ function tagFehlt(d){
   return [min ? T(`${min} ${min === 1 ? 'Minute' : 'Minuten'} lernen`, `${min} ${min === 1 ? 'minute' : 'minutes'} of learning`) : '', n ? T(`${n} richtige ${n === 1 ? 'Antwort' : 'Antworten'}`, `${n} right ${n === 1 ? 'answer' : 'answers'}`) : ''].filter(Boolean).join(T(' und ', ' and '));
 }
 const heuteGelernt = d => !!d.lerntage[heutigerTag()];
-/* Geht alle Tage vom ersten Lerntag (oder Flammenkauf) bis heute durch und gibt { tage, flammen, rekord, gerettet, kisten } zurück: Länge der Serie, Rettungsflammen auf Lager, die längste Serie bisher, die Tage, an denen eine Flamme verbraucht wurde, und so viele Glückskisten gab es bisher (siehe GLÜCKSKISTE).
+/* Geht alle Tage vom ersten Lerntag (oder Flammenkauf) bis heute durch und gibt { tage, flammen, rekord, gerettet, kisten, pokale, gerissen } zurück: Länge der Serie, Rettungsflammen auf Lager, die längste Serie bisher, die Tage, an denen eine Flamme verbraucht wurde, und so viele Glückskisten gab es bisher (siehe GLÜCKSKISTE), und die Monate mit Pokal und die, in denen eine Serie gerissen ist (siehe MONATSPOKALE).
    Zählt heute noch nicht, passiert für heute nichts: Eine Flamme wird erst um Mitternacht verbraucht, und erst dann reißt die Serie */
 function tagesserie(d){
   const heute = heutigerTag(), erster = [...Object.keys(d.lerntage), ...Object.keys(d.flammenkauf)].sort()[0];
-  const gerettet = new Set(), geschenkt = kistenFlammen(d);
+  const gerettet = new Set(), geschenkt = kistenFlammen(d), pokale = [], gerissen = new Set();
   let tage = 0, flammen = 0, rekord = 0, kisten = 0, vor = 0;
-  if(!erster) return { tage, flammen, rekord, gerettet, kisten };
+  if(!erster) return { tage, flammen, rekord, gerettet, kisten, pokale, gerissen };
   while(heutigerTag(vor) > erster) vor++;
-  for(; vor >= 0; vor--){
-    const tag = heutigerTag(vor);
+  for(let tag = heutigerTag(vor), morgen; vor >= 0; vor--, tag = morgen){
+    morgen = heutigerTag(vor - 1);
     flammen = Math.min(FLAMMEN_MAX, flammen + (d.flammenkauf[tag] || 0) + (geschenkt[tag] || 0)); // zuerst, damit eine heute gekaufte Flamme schon den heutigen Tag retten kann
     if(d.lerntage[tag]){ tage++; rekord = Math.max(rekord, tage); if(tage % KISTE_TAGE === 0) kisten++; if(d.doppeltage[tag]) flammen = Math.min(FLAMMEN_MAX, flammen + 1); }
     else if(tag === heute) break;
     else if(!tage) continue; // keine Serie, die gerettet werden müsste: Gekaufte Flammen bleiben auf Lager
     else if(flammen){ flammen--; gerettet.add(tag); } // gerettet: Die Serie wächst nicht und schrumpft nicht
-    else tage = 0;
+    else { tage = 0; gerissen.add(tag.slice(0, 7)); }
+    const monat = tag.slice(0, 7);
+    if(tage && morgen.slice(0, 7) !== monat && !gerissen.has(monat)) pokale.push(monat); // letzter Tag des Monats geschafft oder gerettet
   }
-  return { tage, flammen, rekord, gerettet, kisten };
+  return { tage, flammen, rekord, gerettet, kisten, pokale, gerissen };
 }
+/* ---------- MONATSPOKALE (pro Nutzer, Jupiters Wunsch) ----------
+   Für jeden Monat, in dem keine Tagesserie gerissen ist und an dessen Ende eine läuft, gibt es einen Pokal. Eine Mindestzahl an Tagen gibt es nicht:
+     - Die Serie lief schon vor dem Monat und hält bis zum Ende: Pokal
+     - Zu Beginn lief keine, man fängt im Monat eine an und die hält bis zum Ende: Pokal
+     - Im Monat reißt eine Serie: kein Pokal, auch wenn danach eine neue beginnt und bis zum Ende hält
+   Ein mit einer Rettungsflamme geretteter Tag lässt die Serie nicht reißen, auch nicht am letzten Tag.
+   Den Pokal gibt es, sobald der letzte Tag des Monats zählt, oder um Mitternacht danach, wenn eine Flamme ihn rettet.
+   Die Pokale werden immer aus den Lerntagen berechnet (pokale in tagesserie), deshalb gelten sie auch rückwirkend. Gespeichert wird nur, was schon gemeldet wurde:
+     d.pokal = "2026-12"   (Monat des neuesten Pokals, für den es das Pop-up schon gab, '' = noch keins) */
+const bauePokal = d => /^\d{4}-\d\d$/.test(d.pokal || '') && d.pokal <= heutigerTag().slice(0, 7) ? d.pokal : '';
+const monatText = (monat, teile = { month:'long', year:'numeric' }) => new Date(monat + '-01T12:00').toLocaleDateString(T('de-DE', 'en-GB'), teile);
 /* ---------- GLÜCKSKISTE (pro Nutzer, Jupiters Wunsch) ----------
    Nach je KISTE_TAGE Lerntagen am Stück gibt es eine Kiste mit einer Überraschung aus KISTE_INHALT (Zahlen = Chance in Prozent, zusammen 100).
    Ein geretteter Tag unterbricht die Serie nicht, zählt aber auch nicht mit. Reißt die Serie, beginnt es wieder bei 0, verdiente Kisten bleiben.
@@ -843,12 +856,13 @@ function persist(){
   if(!S.profile) return;
   pruefeRang();
   pruefeAbzeichen();
+  pruefePokal();
   pruefeRekorde(S.data);
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
 function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); abzeichenAnfang(); S.seite = seiteVon(S.data.level); const erstesMal = S.data.tutorialOffen; S.data.tutorialOffen = false; persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(erstesMal) starteTutorial(true); frischeErinnerungAuf(); }
 
-/* ---------- POP-UP: NEUES ABZEICHEN, NEUER RANG, NEUER REKORD ----------
+/* ---------- POP-UP: NEUES ABZEICHEN, NEUER RANG, NEUER REKORD, NEUER POKAL ----------
    Wer ein Abzeichen bekommt, im Rang aufsteigt oder einen Rekord bricht (siehe REKORDE), sieht es kurz oben in der Mitte, egal auf welcher Seite der App. Geprüft wird bei jedem Speichern (persist).
    Abzeichen, die man beim Anmelden schon hat, werden nicht gemeldet. Ein Rang wird gemeldet, sobald er höher ist als der gespeicherte (d.rang).
    Mehrere auf einmal kommen nacheinander, der Rang zuerst, Rekorde zuletzt, Antippen schließt.
@@ -868,7 +882,12 @@ function pruefeRang(){
   S.data.rang = n;
   if(neu) zeigePopups([RAENGE[n]]);
 }
-function zeigePopups(neu){ // Einträge aus ABZEICHEN oder RAENGE, für Rekorde { rekord:Eintrag aus REKORDE, neu, alt }, für eine neue Glückskiste { kiste:true }
+function pruefePokal(){ // auch beim Anmelden: Hat eine Flamme den letzten Tag gerettet, gibt es den Pokal erst am Tag danach
+  const monat = tagesserie(S.data).pokale.at(-1);
+  if(!monat || monat <= S.data.pokal) return;
+  S.data.pokal = monat; zeigePopups([{ pokal:monat }]);
+}
+function zeigePopups(neu){ // Einträge aus ABZEICHEN oder RAENGE, für Rekorde { rekord:Eintrag aus REKORDE, neu, alt }, für eine neue Glückskiste { kiste:true }, für einen Monatspokal { pokal:Monat }
   popupListe.push(...neu);
   if(neu.length && !popupTimer) naechstesPopup();
 }
@@ -878,6 +897,8 @@ function naechstesPopup(){
   if(!a) return;
   $popup.innerHTML = `<div class="popupkarte">${a.kiste
     ? `${kistenBild()}<div><small>${T('Neue Glückskiste', 'New lucky chest')}</small><b>${T(`${KISTE_TAGE} Tage am Stück!`, `${KISTE_TAGE} days in a row!`)}</b><span>${T('Auf der Übersicht kannst du sie öffnen.', 'You can open it on the overview.')}</span></div>`
+    : a.pokal
+    ? `${pokalBild()}<div><small>${T('Neuer Pokal', 'New trophy')}</small><b>${monatText(a.pokal)}</b><span>${T('Deine Tagesserie hat bis zum Ende des Monats gehalten.', 'Your streak lasted until the end of the month.')}</span></div>`
     : a.rekord
     ? `${rekordZeichen(a.rekord)}<div><small>${T('Neuer Rekord', 'New record')}</small><b>${T(...a.rekord.name)}</b><span>${T(`${a.rekord.text(a.neu)} an einem Tag, bisher ${a.rekord.text(a.alt)}`, `${a.rekord.text(a.neu)} in one day, previously ${a.rekord.text(a.alt)}`)}</span></div>`
     : rang
@@ -2643,6 +2664,22 @@ function abzeichenFeld(){
         <b>${T(...a.name)}</b><small>${T(...a.info)}</small>${a.hat ? '' : `<span class="nurvorlesen">${T('Noch nicht geschafft', 'Not earned yet')}</span>`}</li>`).join('')}</ul>
     </div>`;
 }
+/* Monatspokale (Regeln siehe MONATSPOKALE oben): zuerst der Stand für diesen Monat, darunter alle bisherigen, der neueste zuerst */
+const pokalBild = () => `<svg class="pokal" viewBox="0 0 64 64" aria-hidden="true"><path class="henkel" d="M18 13H7c0 12 5 18 14 20M46 13h11c0 12-5 18-14 20"/><path class="fuss" d="M28 40h8v8h-8zM22 47h20v5H22z"/><path class="sockel" d="M16 52h32v8H16z"/><path class="kelch" d="M16 7h32v15c0 11-7 19-16 19s-16-8-16-19z"/><path class="glanz" d="M21 12v11c0 5 2 9 5 11.500"/><path class="stern" d="M32 13l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100-5.400-3-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z"/></svg>`;
+function pokalFeld(){
+  const { tage, pokale, gerissen } = tagesserie(S.data), monat = heutigerTag().slice(0, 7), name = monatText(monat, { month:'long' }), hat = pokale.includes(monat);
+  const [j, m] = monat.split('-').map(Number), ende = new Date(j, m, 0, 12).toLocaleDateString(T('de-DE', 'en-GB'), { day:'numeric', month:'long' }), danach = monatText(monatPlus(monat, 1), { month:'long' });
+  const stand = hat ? T(`Geschafft! Der Pokal für ${name} gehört dir.`, `Done! The trophy for ${name} is yours.`)
+    : gerissen.has(monat) ? T(`Im ${name} ist deine Serie gerissen. Die nächste Chance auf einen Pokal hast du im ${danach}.`, `Your streak broke in ${name}. Your next chance to win a trophy is in ${danach}.`)
+    : tage ? T(`Deine Serie läuft. Hält sie bis zum ${ende}, bekommst du den Pokal.`, `Your streak is running. Keep it going until ${ende} to win the trophy.`)
+    : T(`Fang eine Serie an. Hält sie bis zum ${ende}, bekommst du den Pokal.`, `Start a streak. Keep it going until ${ende} to win the trophy.`);
+  return `<div class="field" id="pokalFeld">
+      <h3>${T('Monatspokale', 'Monthly trophies')}</h3>
+      <div class="pokalstand${hat ? '' : ' offen'}">${pokalBild()}<div><b>${monatText(monat)}</b><p class="small">${stand}</p></div></div>
+      ${pokale.length ? `<ul class="pokale" aria-label="${T('Deine Pokale', 'Your trophies')}">${[...pokale].reverse().map(x => `<li>${pokalBild()}<b>${monatText(x, { month:'long' })}</b><small>${x.slice(0, 4)}</small></li>`).join('')}</ul>` : ''}
+      <p class="small muted">${T('Reißt deine Serie, gibt es für diesen Monat keinen Pokal mehr, auch wenn du danach eine neue anfängst. Tage, die eine Rettungsflamme rettet, sind kein Problem.', 'If your streak breaks, there is no trophy for that month any more, even if you start a new one afterwards. Days saved by a rescue flame are fine.')}</p>
+    </div>`;
+}
 const rekordZeichen = x => `<span class="rangbild" aria-hidden="true"><svg viewBox="0 0 24 24">${x.bild}</svg></span>`;
 function rekordFeld(){
   return `<div class="field" id="rekordFeld">
@@ -2662,6 +2699,7 @@ function viewAccount(){
     <button class="btn ghost kalenderknopf" type="button" data-act="kalender">${KALENDERBILD}${T('Kalender ansehen', 'Open calendar')}</button>
     <button class="btn ghost kalenderknopf" type="button" data-act="rueckblick">${RUECKBLICK_BILD}${T('Wochenrückblick ansehen', 'Open week in review')}</button>
     ${rekordFeld()}
+    ${pokalFeld()}
     ${abzeichenFeld()}
     ${erinnerungFeld()}
     ${sprachFeld()}
@@ -3265,6 +3303,7 @@ const TUTORIAL = [
   { ansicht:'account', ziel:() => alle('[data-act=kalender]'), titel:['Dein Kalender', 'Your calendar'], text:['Hier siehst du für jeden Tag, wie lange du gelernt hast. Je länger, desto kräftiger ist das Blau.', 'See how long you learned on each day. The longer you learned, the stronger the blue.'] },
   { ansicht:'account', ziel:() => alle('[data-act=rueckblick]'), titel:['Dein Wochenrückblick', 'Your week in review'], text:['Jeden Sonntag siehst du auf der Übersicht, wie deine Woche war: wie lange du gelernt hast, welche Wörter neu sind und welche noch schwer sind. Hier findest du den letzten Rückblick wieder.', 'Every Sunday the overview shows you how your week went: how long you learned, which words are new and which are still hard. You can find the latest review here again.'] },
   { ansicht:'account', ziel:() => alle('#rekordFeld'), titel:['Deine Rekorde', 'Your records'], text:['Hier stehen deine besten Werte an einem Tag und in der Blitzrunde. Brichst du einen Rekord, siehst du das kurz oben auf der Seite.', 'These are your best results in one day and in the lightning round. When you break a record, you briefly see it at the top of the page.'] },
+  { ansicht:'account', ziel:() => alle('#pokalFeld'), titel:['Monatspokale', 'Monthly trophies'], text:['Reißt deine Tagesserie in einem Monat nicht und läuft sie am letzten Tag noch, bekommst du einen Pokal. Du kannst sie auch erst mitten im Monat anfangen.', 'If your streak does not break during a month and is still running on the last day, you win a trophy. You can also start it in the middle of the month.'] },
   { ansicht:'account', ziel:() => alle('#abzeichenFeld'), titel:['Abzeichen', 'Badges'], text:['Für besondere Erfolge bekommst du Abzeichen. Was du noch nicht geschafft hast, ist blass und hat ein Schloss.', 'You earn badges for special achievements. The ones you do not have yet are pale and have a lock.'] },
   { ansicht:'account', ziel:() => alle('#erinnerungFeld'), titel:['Erinnerung am Abend', 'Evening reminder'], text:['Schalte sie ein, dann bekommst du abends eine Nachricht, wenn der Tag noch nicht zählt.', 'Turn it on and you get a notification in the evening if the day does not count yet.'] },
   { ansicht:'account', ziel:() => feldMit('[data-sprache]'), titel:['Sprache', 'Language'], text:['Hier stellst du die ganze Seite auf Deutsch oder Englisch.', 'Switch the whole site between German and English here.'] },

@@ -592,6 +592,27 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 .zu .medaille i{background:linear-gradient(90deg,#d3d8de 50%,#c3c9d1 50%)}
 .zu>b{color:var(--muted)}
 .medaille .schloss{position:absolute;right:-2px;top:46px;width:28px;height:28px;padding:5px;border-radius:50%;background:#fff;border:1.5px solid var(--line);color:var(--muted)}
+/* Monatspokale unter „Konto“: oben der Stand für diesen Monat (.offen = noch nicht gewonnen, grau), darunter die gesammelten */
+.pokal{display:block;flex:none;width:64px;height:64px;stroke:#8a6415;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:#e6b93f}
+.pokal .henkel{fill:none;stroke:#c8962a;stroke-width:4.500}
+.pokal .kelch{fill:#f3cb55}
+.pokal .glanz{fill:none;stroke:#fff3c4;stroke-width:3}
+.pokal .stern{fill:#fff3c4;stroke-width:1.400}
+.pokal .sockel{fill:var(--blue);stroke:var(--blue-dark)}
+.offen .pokal{stroke:#a3abb6;fill:#dfe3e8}
+.offen .pokal .henkel{stroke:#c3c9d1}
+.offen .pokal .kelch{fill:#eceff3}
+.offen .pokal :is(.glanz,.stern){stroke:#fff;fill:none}
+.offen .pokal .stern{fill:#fff;stroke:#c3c9d1}
+.offen .pokal .sockel{fill:#c3c9d1;stroke:#a3abb6}
+.pokalstand{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:var(--blue-soft)}
+.pokalstand>div{min-width:0;overflow-wrap:break-word}
+.pokalstand b{font-family:var(--font-head);color:var(--blue-dark)}
+.pokalstand p{margin:2px 0 0}
+.pokale{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6rem),1fr));gap:16px 10px}
+.pokale li{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;overflow-wrap:break-word}
+.pokale b{margin-top:4px;font-family:var(--font-head);font-size:.95rem;line-height:1.2}
+.pokale small{color:var(--muted);font-size:.8rem}
 /* Rekorde unter „Konto“: vier Felder, zwei nebeneinander */
 .rekorde{list-style:none;margin:4px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(7rem,34%)),1fr));gap:10px}
 .rekorde li{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:14px 8px 12px;border-radius:14px;background:var(--blue-soft);text-align:center}
@@ -661,6 +682,6 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js und vokabeln.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der beiden Dateien die Nummer hinter ?v= erhöhen (bei beiden gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=68"></script>
-<script src="app.js?v=68"></script>
+<script src="vokabeln.js?v=69"></script>
+<script src="app.js?v=69"></script>
 </body></html>
