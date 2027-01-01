@@ -1237,14 +1237,16 @@ function applyTest(correct){
    sonst wäre er eine Abkürzung um die Silber-Tests herum.
    Pro Stufe kommen höchstens EINSTUFUNG_FRAGEN zufällige Vokabeln, EINSTUFUNG_AUS_DE davon aus dem Deutschen. Mit EINSTUFUNG_RICHTIG richtigen gilt die Stufe als gekonnt, sobald das nicht mehr geht, ist der Test zu Ende.
    Gibt es mehrere Übersetzungen, reicht eine: Wer neu ist, kann nicht wissen, welche hier alle verlangt werden.
-   Höchstens EINSTUFUNG_BIS Stufen lassen sich überspringen. Stufe 11 kostet Pastéis, und wer bei Stufe 10 anfängt, kann sie sich mit neuen Vokabeln verdienen.
-   Die Antworten zählen nicht als beantwortete Fragen: keine Pastéis, keine Rekorde, kein Abzeichen. Nur die Lernzeit läuft mit.
-   Gespeichert wird erst, wenn man am Ende zustimmt (nimmEinstufung). Übersprungene Stufen sind dann silber, ihre Vokabeln gelten als 5-mal richtig und kommen über die nächsten Tage verteilt
-   zur Kontrolle wieder dran. Was im Test falsch war, liegt im Fehler-Speicher.
+   Höchstens EINSTUFUNG_BIS Stufen lassen sich überspringen, man fängt also spätestens bei Stufe 20 an (Jupiters Wunsch). In Stufe 12 und 13 kommen Verb-Endungen.
+   Stufen, die Pastéis kosten, sind bis zur Anfangsstufe frei (d.stufenfrei), sonst stünde man dort ohne Pastéis fest. Spätere kosten wie immer.
+   Der Test kann lang werden. Mit „Beenden“ kommt man deshalb zum Ergebnis, sobald eine Stufe geschafft ist.
+   Die Antworten zählen nicht als beantwortete Fragen: keine Pastéis und keine Rekorde. Nur die Lernzeit läuft mit.
+   Gespeichert wird erst, wenn man am Ende zustimmt (nimmEinstufung). Übersprungene Stufen sind dann silber, ihre Vokabeln gelten als gekonnt (5-mal richtig oder öfter) und kommen
+   zur Kontrolle wieder dran: verteilt auf mindestens EINSTUFUNG_TAGE Tage und höchstens EINSTUFUNG_PRO_TAG am Tag, zuerst die, die der Test nicht gefragt hat. Was im Test falsch war, liegt im Fehler-Speicher.
      d.einstufung.zahl = so viele Stufen wurden übersprungen (für sie gibt es keine Pastéis)
      d.einstufung.weg  = true: nicht mehr auf der Übersicht anbieten, nur noch unter „Konto“
    S.einstufung = { level, reihe:[{ id, richtung }], richtig, falsch, antworten:{ id:true oder false }, zahl, over } */
-const EINSTUFUNG_FRAGEN = 5, EINSTUFUNG_RICHTIG = 4, EINSTUFUNG_AUS_DE = 2, EINSTUFUNG_BIS = 9;
+const EINSTUFUNG_FRAGEN = 5, EINSTUFUNG_RICHTIG = 4, EINSTUFUNG_AUS_DE = 2, EINSTUFUNG_BIS = 19, EINSTUFUNG_PRO_TAG = 15, EINSTUFUNG_TAGE = 7;
 const baueEinstufung = (d, passed) => { const e = d.einstufung || {}; return { zahl:Math.max(0, Math.min(EINSTUFUNG_BIS, passed, Math.floor(Number(e.zahl)) || 0)), weg:e.weg === true }; };
 const einstufungFrei = d => d.passed === 0;
 function einstufungReihe(level){
@@ -1269,18 +1271,23 @@ function applyEinstufung(correct){
 /* Ergebnis übernehmen: die geschafften Stufen werden silber. Was man vorher schon gelernt hat, behält seinen Stand */
 function nimmEinstufung(){
   const d = data(), E = S.einstufung; if(!E || !E.over || !E.zahl || !einstufungFrei(d)) return;
-  const neu = [];
+  const nie = [], gefragt = [];
   STUFEN.slice(0, E.zahl).forEach(st => {
     d.zeiten[st.name].silber = new Date().toISOString();
     d.stufen[st.name].forEach(e => {
       const a = E.antworten[e.id];
-      if(a === false){ e.status = 'falsch'; e.mehr = 0; }
-      else if(e.status === 'neu'){ e.status = 'richtig5'; if(!a) neu.push(e); }
-      else return;
-      planen(e, d.frage); e.tag = a === undefined ? '' : heutigerTag();
+      if(a === false){ e.status = 'falsch'; e.mehr = 0; planen(e, d.frage); e.tag = heutigerTag(); }
+      else if(e.status === 'neu') (a ? gefragt : nie).push(e);
     });
   });
-  verteileTage(mischen(neu)); // die nicht abgefragten, damit nicht alle am selben Tag drankommen
+  const liste = [...mischen(nie), ...mischen(gefragt)], tage = Math.max(EINSTUFUNG_TAGE, Math.ceil(liste.length / EINSTUFUNG_PRO_TAG));
+  liste.forEach((e, i) => {
+    const inTagen = Math.floor(i * tage / liste.length); // in so vielen Tagen ist sie dran. Dafür die kürzeste Frist, die lang genug ist
+    e.status = 'richtig5'; e.mehr = 0;
+    while(fristTage(e) - TAGE_VORHER < inTagen && e.mehr < MEHR_MAX) e.mehr++;
+    planen(e, d.frage); e.tag = heutigerTag(Math.max(0, fristTage(e) - TAGE_VORHER - inTagen));
+  });
+  d.stufenfrei = Math.max(d.stufenfrei, E.zahl); // auch eine Stufe, die sonst Pastéis kostet, ist als Anfang frei
   d.passed = E.zahl; d.einstufung = { zahl:E.zahl, weg:true };
   S.einstufung = null; S.mode = null; S.item = null;
   checkAufstieg(d); persist(); S.seite = seiteVon(d.level); S.view = 'home'; render(); scrollTo(0, 0);
@@ -1293,8 +1300,8 @@ function viewEinstufung(){
       <li>${T(`Es geht bei Stufe 1 los, mit höchstens ${EINSTUFUNG_FRAGEN} Fragen pro Stufe.`, `It starts at level 1, with up to ${EINSTUFUNG_FRAGEN} questions per level.`)}</li>
       <li>${T(`Mit ${EINSTUFUNG_RICHTIG} richtigen Antworten kommst du weiter. Beim 2. Fehler in einer Stufe ist der Test zu Ende.`, `${EINSTUFUNG_RICHTIG} right answers take you to the next level. The 2nd mistake in a level ends the test.`)}</li>
       <li>${T('Hat ein Wort mehrere Übersetzungen, reicht eine davon.', 'If a word has several translations, one of them is enough.')}</li>
-      <li>${T(`Du kannst bis zu ${EINSTUFUNG_BIS} Stufen überspringen. Sie werden silber, Pastéis gibt es dafür nicht.`, `You can skip up to ${EINSTUFUNG_BIS} levels. They turn silver, but you get no pastéis for them.`)}</li>
-      <li>${T('Am Ende entscheidest du selbst, wo du anfängst. Vorher ändert sich nichts.', 'At the end you decide where to start. Nothing changes before that.')}</li>
+      <li>${T(`Du kannst höchstens bei Stufe ${EINSTUFUNG_BIS + 1} anfangen. Übersprungene Stufen werden silber, Pastéis gibt es dafür nicht.`, `You can start at level ${EINSTUFUNG_BIS + 1} at most. Skipped levels turn silver, but you get no pastéis for them.`)}</li>
+      <li>${T('Mit „Beenden“ kannst du jederzeit aufhören, geschaffte Stufen zählen trotzdem. Zum Schluss entscheidest du selbst, wo du anfängst.', 'You can stop at any time with “Quit”, and the levels you have finished still count. At the end you decide where to start.')}</li>
     </ul>
     <div class="actions">
       <button class="btn" type="button" data-act="einstufunglos">${T('Test starten', 'Start the test')}</button>
@@ -1314,7 +1321,7 @@ function viewEinstufungEnde(){
   return `${topbar()}
   <div class="card">
     <div><h2>${T(`Du kannst bei Stufe ${zahl + 1} anfangen`, `You can start at level ${zahl + 1}`)}</h2><p class="muted">${stand}</p></div>
-    <div class="result ok">${T(`Du kannst ${stufen} überspringen.`, `You can skip ${stufen}.`)}<small>${T('Die Vokabeln daraus kommen in den nächsten Tagen ab und zu zur Kontrolle dran.', 'Their words will come up now and then over the next few days as a check.')}${fehler ? ' ' + T(`${fehler === 1 ? 'Eine falsche Vokabel kommt' : `${fehler} falsche Vokabeln kommen`} in deinen Fehler-Speicher.`, `${fehler === 1 ? '1 wrong word goes' : `${fehler} wrong words go`} into your mistake list.`) : ''}</small></div>
+    <div class="result ok">${T(`Du kannst ${stufen} überspringen.`, `You can skip ${stufen}.`)}<small>${T('Die Vokabeln daraus kommen in der nächsten Zeit nach und nach zur Kontrolle dran.', 'Their words will come up bit by bit over the next while as a check.')}${fehler ? ' ' + T(`${fehler === 1 ? 'Eine falsche Vokabel kommt' : `${fehler} falsche Vokabeln kommen`} in deinen Fehler-Speicher.`, `${fehler === 1 ? '1 wrong word goes' : `${fehler} wrong words go`} into your mistake list.`) : ''}</small></div>
     <div class="actions">
       <button class="btn" id="nextBtn" type="button" data-act="einstufungja">${T(`Bei Stufe ${zahl + 1} anfangen`, `Start at level ${zahl + 1}`)}</button>
       <button class="btn ghost" type="button" data-act="einstufungweg">${T('Lieber bei Stufe 1 anfangen', 'Start at level 1 instead')}</button>
@@ -2860,7 +2867,7 @@ function viewQuiz(){
   const d = data(), left = S.mode==='learn' ? scopeVocab().filter(v => istNeu(d, v.id)).length : wrongIds(d).length;
   return `${topbar()}
   <div class="card">
-    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : einstufung ? ' · ' + esc(stufenName(STUFEN[stufeVon(v)])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${modeName}${S.mode === 'test' ? ' · ' + esc(stufenName(STUFEN[S.test.level])) : einstufung ? ' · ' + esc(stufenName(STUFEN[stufeVon(v)])) : S.mode === 'learn' ? ' · ' + (S.nurStufe ? T('nur ', 'only ') : '') + esc(stufenName(STUFEN[activeLevel()])) : ''}</span><button class="btn ghost small" data-act="${einstufung && S.einstufung.zahl ? 'einstufungstopp' : 'home'}" style="flex:none">${T('Beenden', 'Quit')}</button></div>
     ${S.training && !S.paare ? `<p class="small muted">${T('<b>Verwechslungstraining:</b> Dieses Wort und das letzte hast du öfter verwechselt.', '<b>Mix-up training:</b> you have often mixed up this word and the last one.')}</p>` : ''}
     ${S.paare ? viewPaare() : S.karte ? viewKarte(v) : `${s ? `<div><p class="eyebrow">${T('Lückensatz', 'Fill in the gap')}</p><p class="muted">${f && auswahl ? T('Welche Form des Verbs passt?', 'Which form of the verb fits?') : f ? T('Setze das Verb in der richtigen Form ein.', 'Put the verb in the right form.') : auswahl ? T('Welches Wort passt in diesen Satz?', 'Which word fits in this sentence?') : T('Was fehlt in diesem Satz?', 'What is missing in this sentence?')}${mitHilfe && !S.checked ? ' ' + T('Tippe auf gepunktete Wörter, um die Übersetzung zu sehen.', 'Tap a dotted word to see its translation.') : ''}</p></div>` : f ? `<div><p class="eyebrow">${zeitName(v)} · ${T('Verben auf', 'verbs ending in')} -${v.gruppe}</p><div class="mitlaut"><div class="word" lang="pt">${esc(f.verb.pt)}</div>${S.checked ? laut(v) : ''}</div><p class="muted">${esc(T(f.verb.de, ['to', f.verb.en[0], (f.verb.teil || [])[1]].filter(Boolean).join(' ')))}. ${v.zeit ? T('Welche Endung fehlt in der <b>Vergangenheit</b>?', 'Which ending is missing in the <b>past tense</b>?') : T('Welche Endung fehlt?', 'Which ending is missing?')}</p></div>` : `<div><p class="eyebrow">${ausDe ? T('Deutsch → Portugiesisch', 'English → Portuguese') : T('Portugiesisch → Deutsch', 'Portuguese → English')}</p><div class="mitlaut"><div class="word">${ausDe ? esc(anzeigeDe(v)) + (zeigtG(v) ? gen(v) : '') : esc(anzeigePt(v)) + gen(v)}${person(v)}</div>${ausDe && !S.checked ? '' : laut(wahlZiel(v))}</div><p class="muted">${ausDe && v.auchPt ? T('Dafür gibt es zwei Wörter. Schreibe in jedes Feld eins.', 'There are two words for this. Write one in each field.') : ausDe ? artikelFrage(v) ? T(`Wie heißt das auf Portugiesisch? Wähle auch „${artikelWahl(v).join('“ oder „')}“.`, `What is this in Portuguese? Also choose “${artikelWahl(v).join('” or “')}”.`) : T('Wie heißt das auf Portugiesisch?', 'What is this in Portuguese?') : einstufung ? T('Was heißt das auf Deutsch? Eine Übersetzung reicht.', 'What does this mean in English? One translation is enough.') : n === 1 ? T('Es gibt 1 Übersetzung.', 'There is 1 translation.') : T(`Es gibt ${n} Übersetzungen. Trage jede in ein eigenes Feld ein.`, `There are ${n} translations. Enter each one in its own field.`)}</p></div>`}
     <div class="bars" id="bars">${s ? lueckenText : f ? luecke : wahl ? `<div class="mitwahl">${bars}${wahl}</div>` : artikelFrage(v) ? `<div class="mitwahl">${artikelFeld(v)}${bars}</div>` : bars}</div>
@@ -3124,7 +3131,7 @@ function tutEsel(){
 const TUTORIAL = [
   { ansicht:'home', titel:['Willkommen bei VerbaGo!', 'Welcome to VerbaGo!'], text:['Ich zeige dir kurz, was du hier alles machen kannst. Der helle Teil ist immer der, um den es gerade geht.', 'Here is a quick tour of everything you can do. The bright part is always the one being explained.'] },
   { ansicht:'home', ziel:() => alle('[data-act=learn]'), titel:['Hier lernst du', 'Learn here'], text:['Du siehst ein Wort und tippst die Übersetzung ein. Nach der ersten Runde steht hier „Weiterlernen“, dann machst du da weiter, wo du aufgehört hast.', 'You see a word and type in the translation. After your first round this button says “Keep learning” and you carry on where you left off.'] },
-  { ansicht:'home', ziel:() => alle('[data-act=einstufung]'), titel:['Du kannst schon etwas?', 'Already know some words?'], text:[`Dann mach zuerst den Einstufungstest. Kannst du die Wörter einer Stufe schon, überspringst du sie, bis zu ${EINSTUFUNG_BIS} Stufen. Fängst du gerade erst an, lass ihn einfach aus.`, `Then take the placement test first. If you already know the words of a level, you skip it, up to ${EINSTUFUNG_BIS} levels. If you are just starting out, simply leave it.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=einstufung]'), titel:['Du kannst schon etwas?', 'Already know some words?'], text:[`Dann mach zuerst den Einstufungstest. Kannst du die Wörter einer Stufe schon, überspringst du sie. So kannst du bis zu Stufe ${EINSTUFUNG_BIS + 1} kommen. Fängst du gerade erst an, lass ihn einfach aus.`, `Then take the placement test first. If you already know the words of a level, you skip it. This can take you up to level ${EINSTUFUNG_BIS + 1}. If you are just starting out, simply leave it.`] },
   { ansicht:'home', karte:true, titel:['Steckbrief für neue Vokabeln', 'A profile for each new word'], text:['Kommt eine Vokabel zum ersten Mal, siehst du zuerst ihren Steckbrief: das Wort zum Anhören, die Übersetzung und einen Beispielsatz. Erst danach kommt die Frage dazu.', 'When a word comes up for the first time, you see its profile first: the word with audio, its translation and an example sentence. The question comes after that.'] },
   { ansicht:'home', titel:['Hilfen beim Lernen', 'Help while you learn'], text:['Der Lautsprecher liest dir die portugiesischen Wörter vor. Nach jeder Antwort siehst du außerdem einen Beispielsatz mit Übersetzung.', 'The speaker button reads the Portuguese words out loud. After each answer you also see an example sentence with its translation.'] },
   { ansicht:'home', luecke:true, titel:['Lückensätze', 'Gap sentences'], text:[`Kannst du eine Vokabel schon gut, fehlt sie manchmal in einem portugiesischen Satz und du setzt sie ein. Bis Stufe ${HILFE_BIS} sind Wörter, die du noch nicht hattest, gepunktet unterstrichen. Probier es aus: Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.`, `Once you know a word well, it is sometimes missing from a Portuguese sentence and you fill it in. Up to level ${HILFE_BIS}, words you have not had yet have a dotted underline. Try it: tap a dotted word to see its translation.`] },
@@ -3356,6 +3363,7 @@ $app.addEventListener('click', e => {
   else if(act==='weissnicht'){ document.querySelectorAll('#bars .bar, #wahl').forEach(f => { f.value = ''; }); S.artikel = ''; doCheck(); }
   else if(act==='einstufung'){ S.view = 'einstufung'; render(); scrollTo(0, 0); }
   else if(act==='einstufunglos'){ startEinstufung(); scrollTo(0, 0); }
+  else if(act==='einstufungstopp'){ S.einstufung.over = true; pickNext(); }
   else if(act==='einstufungja') nimmEinstufung();
   else if(act==='einstufungweg'){ S.data.einstufung.weg = true; S.einstufung = null; S.mode = null; S.item = null; persist(); S.view = 'home'; render(); scrollTo(0, 0); }
   else if(act==='next') weiter();
