@@ -397,7 +397,7 @@ function fixData(d){
   const eigene = setzeEigene(d.eigene); // zuerst, denn alles andere geht die Vokabeln durch
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
    d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
@@ -433,6 +433,7 @@ const verwPaare = d => Object.entries(d.verwechselt).filter(([, p]) => p.n >= VE
    d.stufen["Stufe 1"] = Liste mit einem Eintrag pro Vokabel:
      status        neu | falsch | falsch1 | richtig1 | richtig2 | richtig3 | richtig4 | richtig5
      mehr          0 bis 3: wie oft nach 5-mal richtig noch in Folge richtig, siehe TAGE_FRIST
+     erst          Datum, an dem sie zum ersten Mal beantwortet wurde ('' = noch nie oder vor dem Wochenrückblick), siehe WOCHENRÜCKBLICK
      verlauf       die letzten Antworten, r = richtig, f = falsch, die neueste hinten, siehe SCHWER ODER LEICHT
      zuletzt       Nummer der Frage, bei der sie zuletzt dran war
      tag           Datum, an dem sie zuletzt dran war, z. B. 2026-12-29 ('' = noch nie), siehe TAGE_FRIST
@@ -443,14 +444,14 @@ const verwPaare = d => Object.entries(d.verwechselt).filter(([, p]) => p.n >= VE
      paare         wie oft sie beim Paare finden schon richtig zugeordnet wurde
    d.frage = Nummer der letzten Frage beim Lernen, d.letzteNeu = Frage mit der letzten neuen Vokabel.
    Nur aus diesem Ordner entscheidet das System, welche Vokabel als Nächstes kommt. */
-const neuerEintrag = v => ({ id:v.id, pt:v.pt, de:v.de, status:'neu', mehr:0, verlauf:'', zuletzt:0, tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 });
+const neuerEintrag = v => ({ id:v.id, pt:v.pt, de:v.de, status:'neu', mehr:0, verlauf:'', zuletzt:0, erst:'', tag:'', ab:0, bis:0, richtig:0, falsch:0, ausPt:0, ausDe:0, ausLuecke:0, lueckeBlock:0, paare:0 });
 function baueOrdner(d){
   const alt = {}; Object.values(d.stufen || {}).forEach(l => (l || []).forEach(e => { if(e && e.status in NACH_RICHTIG) alt[e.id] = e; }));
   const ordner = {}, frage = d.frage || 0;
   STUFEN.forEach(st => { ordner[st.name] = st.vokabeln.map(v => {
     const a = alt[v.id];
     if(a){
-      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, mehr:baueMehr(a), verlauf:baueVerlauf(a), zuletzt:a.zuletzt||0, tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0, paare:a.paare||0 };
+      const e = { id:v.id, pt:v.pt, de:v.de, status:a.status, mehr:baueMehr(a), verlauf:baueVerlauf(a), zuletzt:a.zuletzt||0, erst:tagOk(a.erst), tag:tagOk(a.tag), ab:0, bis:0, richtig:a.richtig||0, falsch:a.falsch||0, ausPt:a.ausPt||0, ausDe:a.ausDe||0, ausLuecke:a.ausLuecke||0, lueckeBlock:a.lueckeBlock||0, paare:a.paare||0 };
       if(e.status !== 'neu') planen(e, e.zuletzt); // Abstände immer nach den aktuellen REGELN
       return e;
     }
@@ -1027,6 +1028,35 @@ function baueLernzeiten(d){
   if(d.heute) dazu(d.heute.tag, d.heute.ms);
   return zeiten;
 }
+/* ---------- WOCHENRÜCKBLICK (pro Konto, Jupiters Wunsch) ----------
+   Jeden Sonntag erscheint auf der Übersicht ein Balken zum Rückblick auf die Woche von Montag bis Sonntag. Er bleibt, bis man ihn öffnet oder der nächste Sonntag da ist.
+   In einer Woche ohne Lernen kommt keiner. Unter „Konto“ kann man den letzten Rückblick jederzeit noch einmal ansehen.
+   Gespeichert wird dafür:
+     d.antworten["2027-01-03"] = { richtig, falsch }   Antworten dieses Tages, ein Eintrag pro Tag mit Antworten
+     erst bei jeder Vokabel (siehe VOKABEL-ORDNER)     daraus werden die neuen Wörter der Woche
+     d.rueckblick = { ab, gesehen }                    ab = seit diesem Tag wird gezählt, gesehen = Sonntag des zuletzt geöffneten Rückblicks
+   Im Einstufungstest übersprungene Vokabeln und Stufen sind nicht neu gelernt und fehlen deshalb. Schwere Wörter sind die von SCHWER ODER LEICHT, immer nach dem jetzigen Stand. */
+function baueAntworten(d){
+  const neu = {}, zahl = n => Math.max(0, Math.floor(Number(n)) || 0);
+  Object.entries({ ...d.antworten, ...(d.heute && { [d.heute.tag]:d.heute }) }).forEach(([tag, a]) => {
+    if(TAG_RE.test(tag) && a && zahl(a.richtig) + zahl(a.falsch)) neu[tag] = { richtig:zahl(a.richtig), falsch:zahl(a.falsch) };
+  });
+  return neu;
+}
+function baueRueckblick(d){
+  const { ab, gesehen } = d.rueckblick || {};
+  return { ab:tagOk(ab) || heutigerTag(), gesehen:tagOk(gesehen) };
+}
+/* Die sieben Tage der Woche, Montag zuerst. Sonntags ist es die laufende Woche, sonst die vorige. vorher = so viele Wochen davor */
+function rueckblickWoche(vorher = 0){
+  const seitSonntag = new Date(heutigerTag() + 'T12:00').getDay() + 7 * vorher;
+  return Array.from({ length:7 }, (_, i) => heutigerTag(seitSonntag + 6 - i));
+}
+const gelerntAm = (d, tage) => tage.some(t => d.lernzeiten[t] || d.antworten[t]);
+/* Gibt es schon einen Rückblick? Der erste kommt am ersten Sonntag, seit gezählt wird */
+const rueckblickDa = d => rueckblickWoche()[6] >= d.rueckblick.ab;
+function rueckblickNeu(d){ const w = rueckblickWoche(); return rueckblickDa(d) && d.rueckblick.gesehen < w[6] && gelerntAm(d, w); }
+
 /* ---------- REKORDE (pro Konto, zu sehen unter „Konto“) ----------
    Die besten Werte an einem einzelnen Tag. Jeder Rekord zählt für sich, sie können also von verschiedenen Tagen stammen.
      d.rekorde.zeit = { wert:100, tag:"2026-12-29" }   ebenso fragen, richtig, falsch. Kein Eintrag = noch kein Rekord.
@@ -1633,6 +1663,7 @@ const mitFrage = (text, v) => v.frage ? `${text} (${esc(frageText(v.frage))})` :
 function applyResult(correct){
   const d = data(), id = S.item.id;
   const e = eintrag(d, id), learn = S.mode === 'learn', warFehler = istFehler(e);
+  if(e.status === 'neu') e.erst = heutigerTag();
   const zuFrueh = !!S.training && correct && e.ab > d.frage + 1 && !tagFaellig(e); // Verwechslungstraining vor dem eigenen Abstand: Status und Frist bleiben
   if(S.luecke && S.mode !== 'test') e.lueckeBlock = blockNr(e);
   if(S.mode !== 'test') e[S.luecke ? 'ausLuecke' : S.richtung === 'de' ? 'ausDe' : 'ausPt']++;
@@ -1656,6 +1687,7 @@ function applyResult(correct){
     d.heute.falsch++; d.miss++; e.falsch++; e.status = 'falsch'; e.mehr = 0;
     S.msg = T(`Sie liegt im Fehler-Speicher. Du brauchst ${NEEDED}× in Folge richtig.`, `It is in the mistake list. You need to get it right ${NEEDED}× in a row.`);
   }
+  d.antworten[d.heute.tag] = { richtig:d.heute.richtig, falsch:d.heute.falsch };
   if(zuFrueh){ e.ab = Math.max(e.ab, d.frage + VERWECHSELT_PAUSE); e.bis = Math.max(e.bis, e.ab); }
   else{ planen(e, d.frage); e.tag = heutigerTag(); }
   S.neuePasteis = zaehlePasteis(d, correct);
@@ -1957,6 +1989,7 @@ function homeSeite(seite){
     ${cur.eigene && !stufeVoll(cur) ? `<button class="testbar" type="button" data-act="eigene" data-level="${d.level}"><span>${T('Eigene Vokabeln eintragen', 'Add your own words')}<small>${T(`${cur.vokabeln.length} von ${EIGEN_ZAHL} eingetragen. Mit allen ${EIGEN_ZAHL} gibt es den Test.`, `${cur.vokabeln.length} of ${EIGEN_ZAHL} added. The test needs all ${EIGEN_ZAHL}.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
     ${wartet ? `<button class="testbar" type="button" data-act="pasteis"><span>${T(`Stufe ${d.passed + 1} freischalten`, `Unlock level ${d.passed + 1}`)}<small>${T(`Kostet einmal ${pastelText(preisVon(wartet))}.`, `Costs ${pastelText(preisVon(wartet))} once.`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
     ${kistenOffen(d) ? `<button class="testbar kistenbar" type="button" data-act="kiste">${kistenBild()}<span>${T('Glückskiste öffnen', 'Open lucky chest')}<small>${T(`Für ${KISTE_TAGE} Lerntage am Stück. Was wohl drin ist?`, `For ${KISTE_TAGE} days of learning in a row. What could be inside?`)}</small></span><span aria-hidden="true">›</span></button>` : ''}
+    ${rueckblickNeu(d) ? `<button class="testbar rueckblickbar" type="button" data-act="rueckblick">${RUECKBLICK_BILD}<span>${T('Wochen\u00adrückblick', 'Week in review')}<small>${T('Sieh dir an, was neu dazukam und was noch schwer ist.', 'See what was new and what is still hard.')}</small></span><span aria-hidden="true">›</span></button>` : ''}
     <div class="actions">
       <button class="btn" data-act="learn">${finished ? T('Weiter wiederholen', 'Keep reviewing') : (done ? T('Weiterlernen', 'Keep learning') : T('Lernen starten', 'Start learning'))}</button>
       <button class="btn ghost flach" data-act="wrongquiz" ${wrongN?'':'disabled'}>${T('Nur falsche Vokabeln lernen', 'Only learn wrong words')} (${wrongN})</button>
@@ -2627,6 +2660,7 @@ function viewAccount(){
     <dl class="kv"><dt>Name</dt><dd>${esc(S.profile.name)}</dd><dt>${T('E-Mail', 'Email')}</dt><dd>${esc(S.profile.email)}</dd><dt>${T('Gesamte Lernzeit', 'Total learning time')}</dt><dd>${lernzeitText(S.data.lernzeit)}</dd><dt>${T('Fragen beantwortet', 'Questions answered')}</dt><dd>${S.data.right + S.data.miss}</dd><dt>${T('Davon richtig', 'Of these right')}</dt><dd>${S.data.right}</dd><dt>${T('Davon falsch', 'Of these wrong')}</dt><dd>${S.data.miss}</dd><dt>${T('Lerntage insgesamt', 'Learning days in total')}</dt><dd>${anzahlLerntage(S.data)}<div class="heute">${heuteGelernt(S.data) ? T('Geschafft, der Tag zählt', 'Done, today counts') : tagFehlt(S.data)}</div></dd></dl>
     <p class="small muted">${T(`Ein Tag verlängert deine Serie, wenn du mindestens ${TAG_MS / 60000} Minuten lernst und mindestens ${TAG_RICHTIG} Fragen richtig beantwortest.`, `A day extends your streak if you learn for at least ${TAG_MS / 60000} minutes and answer at least ${TAG_RICHTIG} questions correctly.`)} ${T(`Ab ${FLAMME_MS / 60000} Minuten und ${FLAMME_RICHTIG} richtigen Antworten an einem Tag bekommst du zusätzlich eine Rettungsflamme. Sie rettet deine Serie automatisch, wenn du einen Tag auslässt. Du kannst höchstens ${FLAMMEN_MAX} sammeln.`, `With at least ${FLAMME_MS / 60000} minutes and ${FLAMME_RICHTIG} right answers in one day you also get a rescue flame. It saves your streak automatically if you miss a day. You can collect up to ${FLAMMEN_MAX}.`)}</p>
     <button class="btn ghost kalenderknopf" type="button" data-act="kalender">${KALENDERBILD}${T('Kalender ansehen', 'Open calendar')}</button>
+    <button class="btn ghost kalenderknopf" type="button" data-act="rueckblick">${RUECKBLICK_BILD}${T('Wochenrückblick ansehen', 'Open week in review')}</button>
     ${rekordFeld()}
     ${abzeichenFeld()}
     ${erinnerungFeld()}
@@ -2655,6 +2689,64 @@ function viewAccount(){
   </div>`;
 }
 
+/* Seite „Wochenrückblick“, Regeln siehe oben bei WOCHENRÜCKBLICK */
+const RUECKBLICK_WOERTER = 12; // so viele Wörter stehen gleich da, der Rest klappt auf
+const RUECKBLICK_BILD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17M6 17v-4M10 17V8M14 17v-6M18 17V4"/></svg>';
+function zeigeRueckblick(){
+  const d = data();
+  if(rueckblickNeu(d)){ d.rueckblick.gesehen = rueckblickWoche()[6]; persist(); }
+  S.view = 'rueckblick'; render(); scrollTo(0, 0); $app.querySelector('#rueckblickTitel').focus({ preventScroll:true });
+}
+function viewRueckblick(){
+  const d = data(), tage = rueckblickWoche(), [montag, sonntag] = [tage[0], tage[6]];
+  const datum = (tag, teile = { day:'numeric', month:'long' }) => new Date(tag + 'T12:00').toLocaleDateString(T('de-DE', 'en-GB'), teile);
+  const kopf = `<h2 id="rueckblickTitel" tabindex="-1">${T('Dein Wochenrückblick', 'Your week in review')}</h2>`;
+  const knoepfe = `<div class="actions"><button class="btn" data-act="learn">${T('Weiterlernen', 'Keep learning')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>`;
+  if(!rueckblickDa(d)){
+    const tag = datum(heutigerTag(new Date(heutigerTag() + 'T12:00').getDay() - 7), { weekday:'long', day:'numeric', month:'long' });
+    return `${topbar()}
+  <div class="card rueckblick">${kopf}
+    <p>${T(`Deinen ersten Rückblick gibt es am ${tag}. Danach kommt jeden Sonntag ein neuer.`, `You get your first review on ${tag}. After that there is a new one every Sunday.`)}</p>
+    ${knoepfe}
+  </div>`;
+  }
+  const ms = liste => liste.reduce((n, t) => n + kalenderTag(d, t).ms, 0), in_ = tag => tag >= montag && tag <= sonntag;
+  const antworten = tage.map(t => d.antworten[t]).filter(Boolean), richtig = antworten.reduce((n, a) => n + a.richtig, 0), alle = antworten.reduce((n, a) => n + a.richtig + a.falsch, 0);
+  const vorher = rueckblickWoche(1), zeit = ms(tage), zeitVorher = ms(vorher), lerntage = tage.filter(t => d.lerntage[t]).length;
+  const { gerettet } = tagesserie(d), da = eintraege(d).filter(e => vokabel(e.id));
+  const neu = da.filter(e => in_(e.erst)).sort((a, b) => a.erst < b.erst ? -1 : a.erst > b.erst ? 1 : 0);
+  const fehler = e => e.verlauf.split('f').length - 1;
+  const schwer = da.filter(e => schwierigkeit(e) === 'schwer').sort((a, b) => fehler(b) / b.verlauf.length - fehler(a) / a.verlauf.length || fehler(b) - fehler(a));
+  const silber = STUFEN.filter((st, i) => i >= d.einstufung.zahl && d.zeiten[st.name].silber && in_(tagVon(new Date(d.zeiten[st.name].silber))));
+  const istGold = id => !!d.gold[stufeVon(vokabel(id))];
+  const chip = (e, stand) => { const v = vokabel(e.id); return `<span class="chip ${stand ? 'miss' : 'got'}"><b>${esc(ptBeide(v))}</b>${gen(v)}${person(v)} ${istGold(e.id) ? esc(woerter(v).join(', ')) + ' ' : ''}${stand ? `<small>${stand}</small> ` : ''}${laut(v, true)}</span>`; };
+  const woerterFeld = (liste, stand = () => '') => {
+    const chips = l => `<div class="chips">${l.map(e => chip(e, stand(e))).join('')}</div>`, rest = liste.slice(RUECKBLICK_WOERTER);
+    return chips(liste.slice(0, RUECKBLICK_WOERTER)) + (rest.length ? `<details><summary>${T(`${rest.length} weitere ansehen`, `See ${rest.length} more`)}</summary>${chips(rest)}</details>` : '');
+  };
+  const zahl = (wert, name) => `<li><b>${wert}</b><small>${name}</small></li>`;
+  return `${topbar()}
+  <div class="card rueckblick">
+    <div>${kopf}<p class="muted">${datum(montag)} ${T('bis', 'to')} ${datum(sonntag, { day:'numeric', month:'long', year:'numeric' })}</p></div>
+    ${gelerntAm(d, tage) ? '' : `<p>${T('In dieser Woche hast du nicht gelernt.', 'You did not learn in this week.')}</p>`}
+    <div class="kalender">${wochentage()}<ol>${tage.map(t => kalenderKasten(d, t, gerettet.has(t)).html).join('')}</ol></div>
+    <ul class="rekorde">
+      ${zahl(lernzeitText(zeit), zeitVorher ? T(`gelernt, in der Woche davor ${lernzeitText(zeitVorher)}`, `learned, ${lernzeitText(zeitVorher)} the week before`) : T('gelernt', 'learned'))}
+      ${zahl(T(`${lerntage} von 7`, `${lerntage} of 7`), T('Lerntage geschafft', 'learning days done'))}
+      ${zahl(alle, alle === 1 ? T('Frage beantwortet', 'question answered') : T('Fragen beantwortet', 'questions answered'))}
+      ${zahl(alle ? `${Math.floor(richtig / alle * 100)} %` : '–', T('davon richtig', 'of these right'))}
+    </ul>
+    ${d.rueckblick.ab > montag && !(S.profile.seit >= d.rueckblick.ab) ? `<p class="small muted">${T(`Fragen und neue Wörter werden erst seit dem ${datum(d.rueckblick.ab)} für den Rückblick gezählt. Ab nächster Woche ist er vollständig.`, `Questions and new words have only been counted for the review since ${datum(d.rueckblick.ab)}. From next week it will be complete.`)}</p>` : ''}
+    ${silber.length ? `<p class="geschafft">${T('Silber-Test bestanden', 'Silver test passed')}: <b>${silber.map(st => esc(stufenName(st))).join(', ')}</b></p>` : ''}
+    <section><h3>${T('Neu dazugekommen', 'New this week')}${neu.length ? ` (${neu.length})` : ''}</h3>
+      ${neu.length ? woerterFeld(neu) : `<p class="muted">${T('In dieser Woche kamen keine neuen Wörter dazu.', 'There were no new words this week.')}</p>`}</section>
+    <section><h3>${T('Noch schwer für dich', 'Still hard for you')}${schwer.length ? ` (${schwer.length})` : ''}</h3>
+      ${schwer.length ? `<p class="small muted">${T('Diese Wörter waren zuletzt oft falsch. Beim Lernen kommen sie von selbst öfter dran.', 'You often got these words wrong lately. They come up more often by themselves while you learn.')}</p>${woerterFeld(schwer, e => T(`${fehler(e)} von ${e.verlauf.length} falsch`, `${fehler(e)} of ${e.verlauf.length} wrong`))}` : `<p class="muted">${T('Zurzeit ist kein Wort schwer für dich. Stark!', 'No word is hard for you right now. Great!')}</p>`}</section>
+    ${[...neu, ...schwer].every(e => istGold(e.id)) ? '' : `<p class="small muted">${T('Die Übersetzung steht dabei, sobald die Stufe eines Worts Gold ist.', 'The translation is shown once the level of a word is gold.')}</p>`}
+    ${knoepfe}
+  </div>`;
+}
+
 /* ---------- KALENDER ----------
    Zeigt immer einen Monat und an jedem Tag die Lernzeit in Minuten (d.lernzeiten). Je länger, desto kräftiger das Blau, ab KALENDER_VOLL so stark wie möglich.
    Der erste Monat ist der, in dem das Konto erstellt wurde, der letzte der aktuelle. In die Zukunft kann man nicht blättern.
@@ -2674,6 +2766,16 @@ function kalenderTag(d, tag){
   if(d.lernzeiten[tag]) return { ms:d.lernzeiten[tag], genau:true };
   return { ms:d.doppeltage[tag] ? FLAMME_MS : d.lerntage[tag] ? TAG_MS : 0, genau:false };
 }
+const RETTFLAMME = `<i class="rettflamme">${FLAMME}</i>`;
+/* Das Feld eines Tages, im Kalender und im Wochenrückblick. platz = zusätzliches CSS */
+function kalenderKasten(d, tag, flammenTag, platz = ''){
+  const { ms, genau } = kalenderTag(d, tag), min = Math.floor(ms / 60000), heute = tag === heutigerTag();
+  const name = new Date(tag + 'T12:00').toLocaleDateString(T('de-DE', 'en-GB'), { weekday:'long', day:'numeric', month:'long' });
+  const text = `${name}: ${!ms ? T('nichts gelernt', 'no learning') : genau ? lernzeitText(ms) : T(`mindestens ${min} Min.`, `at least ${min} min`)}${flammenTag ? T(', Rettungsflamme eingesetzt', ', rescue flame used') : ''}`;
+  const html = `<li class="${heute ? 'heutetag' : ''}" style="${platz}${ms ? kalenderFarbe(ms) : ''}" title="${text}"${heute ? ' aria-current="date"' : ''}><span class="nurvorlesen">${text}</span><b aria-hidden="true">${Number(tag.slice(8))}</b>${ms ? `<span${flammenTag ? ' class="mitmin"' : ''} aria-hidden="true">${genau ? min || '&lt;1' : min + '+'}${flammenTag ? RETTFLAMME : `<small>${T('Min.', 'min')}</small>`}</span>` : flammenTag ? `<span aria-hidden="true">${RETTFLAMME}</span>` : ''}</li>`;
+  return { html, ungenau:!!ms && !genau };
+}
+const wochentage = () => `<div class="wochentage" aria-hidden="true">${T('Mo Di Mi Do Fr Sa So', 'Mon Tue Wed Thu Fri Sat Sun').split(' ').map(x => `<span>${x}</span>`).join('')}</div>`;
 /* Erster Tag im Kalender: Tag der Kontoerstellung. Ist der unbekannt, der erste Tag mit Lernzeit */
 const kalenderStart = d => [S.profile.seit, ...Object.keys(d.lernzeiten), ...Object.keys(d.lerntage), heutigerTag()].filter(Boolean).sort()[0];
 const monatPlus = (monat, n) => { const [j, m] = monat.split('-').map(Number); return tagVon(new Date(j, m - 1 + n, 1, 12)).slice(0, 7); };
@@ -2682,17 +2784,15 @@ function viewKalender(){
   const monat = S.monat = !S.monat || S.monat > letzter ? letzter : S.monat < erster ? erster : S.monat;
   const [j, m] = monat.split('-').map(Number), ort = T('de-DE', 'en-GB');
   const leer = (new Date(j, m - 1, 1, 12).getDay() + 6) % 7, anzahl = new Date(j, m, 0, 12).getDate(); // leer = freie Plätze vor dem 1., die Woche beginnt am Montag
-  const { gerettet } = tagesserie(d), flamme = `<i class="rettflamme">${FLAMME}</i>`;
+  const { gerettet } = tagesserie(d);
   let ungenau = false, mitFlamme = false;
   const tage = Array.from({ length:anzahl }, (_, i) => {
     const tag = `${monat}-${String(i + 1).padStart(2, '0')}`, platz = i ? '' : `grid-column-start:${leer + 1};`;
     if(tag < start || tag > heute) return `<li class="aus" style="${platz}" aria-hidden="true"><b>${i + 1}</b></li>`;
-    const { ms, genau } = kalenderTag(d, tag), min = Math.floor(ms / 60000);
-    if(ms && !genau) ungenau = true;
-    const flammenTag = gerettet.has(tag); if(flammenTag) mitFlamme = true;
-    const name = new Date(j, m - 1, i + 1, 12).toLocaleDateString(ort, { weekday:'long', day:'numeric', month:'long' });
-    const text = `${name}: ${!ms ? T('nichts gelernt', 'no learning') : genau ? lernzeitText(ms) : T(`mindestens ${min} Min.`, `at least ${min} min`)}${flammenTag ? T(', Rettungsflamme eingesetzt', ', rescue flame used') : ''}`;
-    return `<li class="${tag === heute ? 'heutetag' : ''}" style="${platz}${ms ? kalenderFarbe(ms) : ''}" title="${text}"${tag === heute ? ' aria-current="date"' : ''}><span class="nurvorlesen">${text}</span><b aria-hidden="true">${i + 1}</b>${ms ? `<span${flammenTag ? ' class="mitmin"' : ''} aria-hidden="true">${genau ? min || '&lt;1' : min + '+'}${flammenTag ? flamme : `<small>${T('Min.', 'min')}</small>`}</span>` : flammenTag ? `<span aria-hidden="true">${flamme}</span>` : ''}</li>`;
+    const k = kalenderKasten(d, tag, gerettet.has(tag), platz);
+    if(k.ungenau) ungenau = true;
+    if(gerettet.has(tag)) mitFlamme = true;
+    return k.html;
   }).join('');
   const knopf = (n, text, weg) => `<button class="pfeil" type="button" data-act="monat" data-plus="${n}" aria-label="${text}"${weg ? ' disabled' : ''}><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${n > 0 ? 'M6 2.5 11.5 8 6 13.5' : 'M10 2.5 4.5 8l5.5 5.5'}"/></svg></i></button>`;
   return `${topbar()}
@@ -2700,11 +2800,11 @@ function viewKalender(){
     <h2>${T('Kalender', 'Calendar')}</h2>
     <div class="monatswahl">${knopf(-1, T('Vorheriger Monat', 'Previous month'), monat === erster)}<h3 aria-live="polite">${new Date(j, m - 1, 1, 12).toLocaleDateString(ort, { month:'long', year:'numeric' })}</h3>${knopf(1, T('Nächster Monat', 'Next month'), monat === letzter)}</div>
     <div class="kalender">
-      <div class="wochentage" aria-hidden="true">${T('Mo Di Mi Do Fr Sa So', 'Mon Tue Wed Thu Fri Sat Sun').split(' ').map(x => `<span>${x}</span>`).join('')}</div>
+      ${wochentage()}
       <ol>${tage}</ol>
     </div>
     <div class="farbskala small muted"><span>${T('Minuten', 'Minutes')}</span>${[5, 20, 60, 120, 200].map(x => `<i style="${kalenderFarbe(x * 60000)}">${x}${x === 200 ? '+' : ''}</i>`).join('')}</div>
-    ${mitFlamme ? `<p class="small muted flammentext">${flamme}<span>${T('An diesem Tag hat eine Rettungsflamme deine Serie gerettet.', 'A rescue flame saved your streak on this day.')}</span></p>` : ''}
+    ${mitFlamme ? `<p class="small muted flammentext">${RETTFLAMME}<span>${T('An diesem Tag hat eine Rettungsflamme deine Serie gerettet.', 'A rescue flame saved your streak on this day.')}</span></p>` : ''}
     ${ungenau ? `<p class="small muted">${T('Früher wurden die Minuten pro Tag noch nicht gespeichert. „5+“ und „10+“ heißen: An diesem Tag waren es mindestens so viele Minuten.', 'Minutes per day were not saved at first. “5+” and “10+” mean you learned for at least that many minutes on that day.')}</p>` : ''}
     <button class="btn ghost" data-act="account">${T('Zurück', 'Back')}</button>
   </div>`;
@@ -2960,7 +3060,7 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
@@ -3162,7 +3262,8 @@ const TUTORIAL = [
   { ansicht:'home', ziel:() => alle('[data-act=account]'), tippen:true, titel:['Jetzt zu deinem Konto', 'Now to your account'], text:['Dort gibt es noch mehr zu entdecken. Tippe oben auf „Konto“.', 'There is more to discover there. Tap “Account” at the top.'] },
   { ansicht:'account', ziel:() => alle('#rangFeld'), titel:['Dein Rang', 'Your rank'], text:['Du fängst als Turista an und kannst bis zum Lisboeta aufsteigen. Hier steht, was dir für den nächsten Rang noch fehlt.', 'You start as a Turista and can climb all the way to Lisboeta. This shows what you still need for the next rank.'] },
   { ansicht:'account', ziel:() => alle('.kv'), titel:['Deine Zahlen', 'Your numbers'], text:['Wie lange du insgesamt gelernt hast, wie viele Fragen richtig waren und an wie vielen Tagen du gelernt hast.', 'How long you have learned in total, how many questions you got right and on how many days you learned.'] },
-  { ansicht:'account', ziel:() => alle('.kalenderknopf'), titel:['Dein Kalender', 'Your calendar'], text:['Hier siehst du für jeden Tag, wie lange du gelernt hast. Je länger, desto kräftiger ist das Blau.', 'See how long you learned on each day. The longer you learned, the stronger the blue.'] },
+  { ansicht:'account', ziel:() => alle('[data-act=kalender]'), titel:['Dein Kalender', 'Your calendar'], text:['Hier siehst du für jeden Tag, wie lange du gelernt hast. Je länger, desto kräftiger ist das Blau.', 'See how long you learned on each day. The longer you learned, the stronger the blue.'] },
+  { ansicht:'account', ziel:() => alle('[data-act=rueckblick]'), titel:['Dein Wochenrückblick', 'Your week in review'], text:['Jeden Sonntag siehst du auf der Übersicht, wie deine Woche war: wie lange du gelernt hast, welche Wörter neu sind und welche noch schwer sind. Hier findest du den letzten Rückblick wieder.', 'Every Sunday the overview shows you how your week went: how long you learned, which words are new and which are still hard. You can find the latest review here again.'] },
   { ansicht:'account', ziel:() => alle('#rekordFeld'), titel:['Deine Rekorde', 'Your records'], text:['Hier stehen deine besten Werte an einem Tag und in der Blitzrunde. Brichst du einen Rekord, siehst du das kurz oben auf der Seite.', 'These are your best results in one day and in the lightning round. When you break a record, you briefly see it at the top of the page.'] },
   { ansicht:'account', ziel:() => alle('#abzeichenFeld'), titel:['Abzeichen', 'Badges'], text:['Für besondere Erfolge bekommst du Abzeichen. Was du noch nicht geschafft hast, ist blass und hat ein Schloss.', 'You earn badges for special achievements. The ones you do not have yet are pale and have a lock.'] },
   { ansicht:'account', ziel:() => alle('#erinnerungFeld'), titel:['Erinnerung am Abend', 'Evening reminder'], text:['Schalte sie ein, dann bekommst du abends eine Nachricht, wenn der Tag noch nicht zählt.', 'Turn it on and you get a notification in the evening if the day does not count yet.'] },
@@ -3311,6 +3412,7 @@ $app.addEventListener('click', e => {
   else if(act==='logout') logout();
   else if(act==='account'){ S.view='account'; S.kauf=''; S.bildMenue=''; S.confirmDelete=false; S.err=''; render(); }
   else if(act==='kalender'){ S.view = 'kalender'; S.monat = ''; render(); scrollTo(0, 0); }
+  else if(act==='rueckblick') zeigeRueckblick();
   else if(act==='monat'){
     const n = Number(t.dataset.plus); S.monat = monatPlus(S.monat, n); render();
     ($app.querySelector(`[data-plus="${n}"]:enabled`) || $app.querySelector('[data-act=monat]:enabled') || $app).focus({ preventScroll:true });
