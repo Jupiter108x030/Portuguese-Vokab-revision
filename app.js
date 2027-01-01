@@ -845,7 +845,7 @@ function persist(){
   pruefeRekorde(S.data);
   Promise.resolve(B.saveData(S.profile.id, S.data)).then(() => { S.saveErr = false; }).catch(e => { console.error(e); S.saveErr = true; });
 }
-function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); abzeichenAnfang(); S.seite = seiteVon(S.data.level); const erstesMal = S.data.tutorialOffen; S.data.tutorialOffen = false; persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(erstesMal) starteTutorial(); frischeErinnerungAuf(); }
+function enter(profile){ S.profile = profile; S.data = profile.data; setzeSprache(S.data.sprache); checkAufstieg(S.data); abzeichenAnfang(); S.seite = seiteVon(S.data.level); const erstesMal = S.data.tutorialOffen; S.data.tutorialOffen = false; persist(); S.view = 'home'; S.err = ''; S.info = ''; S.confirmDelete = false; schliesseTutorial(); zeigeBild(); render(); if(erstesMal) starteTutorial(true); frischeErinnerungAuf(); }
 
 /* ---------- POP-UP: NEUES ABZEICHEN, NEUER RANG, NEUER REKORD ----------
    Wer ein Abzeichen bekommt, im Rang aufsteigt oder einen Rekord bricht (siehe REKORDE), sieht es kurz oben in der Mitte, egal auf welcher Seite der App. Geprüft wird bei jedem Speichern (persist).
@@ -1233,7 +1233,8 @@ function applyTest(correct){
   if(testLeft() === 0){ t.over = true; t.passed = true; if(!t.errors) d.ohneFehler[t.gold ? 'gold' : 'silber'] = true; if(t.gold) d.gold[t.level] = true; else { d.passed = t.level + 1; d.zeiten[STUFEN[t.level].name].silber = new Date().toISOString(); } S.fade = t.level; }
 }
 /* ---------- EINSTUFUNGSTEST ----------
-   Für neue Konten, die schon etwas Portugiesisch können: Der Test beginnt bei Stufe 1 und geht Stufe für Stufe nach oben. Er ist freiwillig und nur möglich, solange noch kein Silber-Test bestanden ist,
+   Die Seite öffnet sich bei neuen Konten von selbst nach dem Tutorial, auch nach „Überspringen“ (Jupiters Wunsch).
+   Für alle, die schon etwas Portugiesisch können: Der Test beginnt bei Stufe 1 und geht Stufe für Stufe nach oben. Er ist freiwillig und nur möglich, solange noch kein Silber-Test bestanden ist,
    sonst wäre er eine Abkürzung um die Silber-Tests herum.
    Pro Stufe kommen höchstens EINSTUFUNG_FRAGEN zufällige Vokabeln, EINSTUFUNG_AUS_DE davon aus dem Deutschen. Mit EINSTUFUNG_RICHTIG richtigen gilt die Stufe als gekonnt, sobald das nicht mehr geht, ist der Test zu Ende.
    Gibt es mehrere Übersetzungen, reicht eine: Wer neu ist, kann nicht wissen, welche hier alle verlangt werden.
@@ -1311,8 +1312,9 @@ function viewEinstufung(){
     </ul>
     <div class="actions">
       <button class="btn" type="button" data-act="einstufunglos">${T('Test starten', 'Start the test')}</button>
-      <button class="btn ghost" type="button" data-act="einstufungweg">${T('Nein, ich fange bei Stufe 1 an', 'No, I will start at level 1')}</button>
+      <button class="btn ghost" type="button" data-act="einstufungweg">${T('Beenden', 'Quit')}</button>
     </div>
+    <p class="note">${T('Der Test ist freiwillig. Mit „Beenden“ fängst du bei Stufe 1 an. Unter „Konto“ findest du ihn wieder, bis du deinen ersten Silber-Test bestanden hast.', 'The test is optional. “Quit” takes you to level 1. You can find it again under “Account” until you pass your first silver test.')}</p>
   </div>`;
 }
 function viewEinstufungEnde(){
@@ -3173,15 +3175,16 @@ const TUTORIAL = [
 const $tut = document.createElement('div');
 $tut.className = 'tutorial'; $tut.hidden = true;
 document.body.append($tut);
-let tut = null; // laufendes Tutorial: { nr }
+let tut = null; // laufendes Tutorial: { nr, vonSelbst }, vonSelbst = bei einem neuen Konto von allein gestartet
 const tutZiel = s => s.ziel ? s.ziel() : [];
-function starteTutorial(){ $tut.innerHTML = '<button class="tutloch" type="button" data-tut="weiter"></button><svg class="tutpfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div class="tutkasten" role="dialog" aria-modal="true" aria-labelledby="tutTitel" aria-describedby="tutText"></div>'; tut = { nr:0 }; $tut.hidden = false; $app.inert = true; const tipp = document.getElementById('bildHinweis'); if(tipp) tipp.remove(); zeigeSchritt(0, 1); }
+function starteTutorial(vonSelbst = false){ $tut.innerHTML = '<button class="tutloch" type="button" data-tut="weiter"></button><svg class="tutpfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 11l7-7 7 7"/></svg><div class="tutkasten" role="dialog" aria-modal="true" aria-labelledby="tutTitel" aria-describedby="tutText"></div>'; tut = { nr:0, vonSelbst }; $tut.hidden = false; $app.inert = true; const tipp = document.getElementById('bildHinweis'); if(tipp) tipp.remove(); zeigeSchritt(0, 1); }
 function schliesseTutorial(){ tut = null; $tut.hidden = true; $tut.innerHTML = ''; $app.inert = false; }
 function beendeTutorial(ganz){ // ganz = bis zum Schluss angesehen
+  const zumTest = tut.vonSelbst && einstufungFrei(data()) && !data().einstufung.weg;
   schliesseTutorial();
   if(ganz) save(hinweisKey(S.profile.id), true); // der Tipp zum Hintergrundbild ist damit auch erledigt
-  S.view = 'home'; render(); scrollTo(0, 0);
-  $app.querySelector('[data-act=learn]').focus({ preventScroll:true });
+  S.view = zumTest ? 'einstufung' : 'home'; render(); scrollTo(0, 0); // neue Konten sehen danach gleich den Einstufungstest (Jupiters Wunsch)
+  $app.querySelector(zumTest ? '[data-act=einstufunglos]' : '[data-act=learn]').focus({ preventScroll:true });
 }
 /* Zeigt Schritt nr. Gibt es sein Ziel gerade nicht, geht es in derselben Richtung (1 oder -1) einen weiter */
 function zeigeSchritt(nr, richtung){
