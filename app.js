@@ -561,19 +561,20 @@ function tagesserie(d){
     else if(flammen){ flammen--; gerettet.add(tag); } // gerettet: Die Serie wächst nicht und schrumpft nicht
     else { tage = 0; gerissen.add(tag.slice(0, 7)); }
     const monat = tag.slice(0, 7);
-    if(tage && morgen.slice(0, 7) !== monat && !gerissen.has(monat)) pokale.push(monat); // letzter Tag des Monats geschafft oder gerettet
+    if(tage >= POKAL_TAGE && morgen.slice(0, 7) !== monat && !gerissen.has(monat)) pokale.push(monat); // letzter Tag des Monats geschafft oder gerettet
   }
   return { tage, flammen, rekord, gerettet, kisten, pokale, gerissen };
 }
 /* ---------- MONATSPOKALE (pro Nutzer, Jupiters Wunsch) ----------
-   Für jeden Monat, in dem keine Tagesserie gerissen ist und an dessen Ende eine läuft, gibt es einen Pokal. Eine Mindestzahl an Tagen gibt es nicht:
+   Für jeden Monat, in dem keine Tagesserie gerissen ist und an dessen Ende sie mindestens POKAL_TAGE Tage lang ist, gibt es einen Pokal. Tage aus dem Vormonat zählen zur Länge mit:
      - Die Serie lief schon vor dem Monat und hält bis zum Ende: Pokal
-     - Zu Beginn lief keine, man fängt im Monat eine an und die hält bis zum Ende: Pokal
+     - Zu Beginn lief keine, man fängt im Monat eine an und die hält bis zum Ende: Pokal, wenn sie dann lang genug ist
      - Im Monat reißt eine Serie: kein Pokal, auch wenn danach eine neue beginnt und bis zum Ende hält
    Ein mit einer Rettungsflamme geretteter Tag lässt die Serie nicht reißen, auch nicht am letzten Tag.
    Den Pokal gibt es, sobald der letzte Tag des Monats zählt, oder um Mitternacht danach, wenn eine Flamme ihn rettet.
    Die Pokale werden immer aus den Lerntagen berechnet (pokale in tagesserie), deshalb gelten sie auch rückwirkend. Gespeichert wird nur, was schon gemeldet wurde:
      d.pokal = "2026-12"   (Monat des neuesten Pokals, für den es das Pop-up schon gab, '' = noch keins) */
+const POKAL_TAGE = 14;
 const bauePokal = d => /^\d{4}-\d\d$/.test(d.pokal || '') && d.pokal <= heutigerTag().slice(0, 7) ? d.pokal : '';
 const monatText = (monat, teile = { month:'long', year:'numeric' }) => new Date(monat + '-01T12:00').toLocaleDateString(T('de-DE', 'en-GB'), teile);
 /* ---------- GLÜCKSKISTE (pro Nutzer, Jupiters Wunsch) ----------
@@ -2669,15 +2670,18 @@ const pokalBild = () => `<svg class="pokal" viewBox="0 0 64 64" aria-hidden="tru
 function pokalFeld(){
   const { tage, pokale, gerissen } = tagesserie(S.data), monat = heutigerTag().slice(0, 7), name = monatText(monat, { month:'long' }), hat = pokale.includes(monat);
   const [j, m] = monat.split('-').map(Number), ende = new Date(j, m, 0, 12).toLocaleDateString(T('de-DE', 'en-GB'), { day:'numeric', month:'long' }), danach = monatText(monatPlus(monat, 1), { month:'long' });
+  const moeglich = tage + new Date(j, m, 0, 12).getDate() - Number(heutigerTag().slice(8)) + (heuteGelernt(S.data) ? 0 : 1); // so lang kann die Serie am Monatsende höchstens sein
   const stand = hat ? T(`Geschafft! Der Pokal für ${name} gehört dir.`, `Done! The trophy for ${name} is yours.`)
     : gerissen.has(monat) ? T(`Im ${name} ist deine Serie gerissen. Die nächste Chance auf einen Pokal hast du im ${danach}.`, `Your streak broke in ${name}. Your next chance to win a trophy is in ${danach}.`)
-    : tage ? T(`Deine Serie läuft. Hält sie bis zum ${ende}, bekommst du den Pokal.`, `Your streak is running. Keep it going until ${ende} to win the trophy.`)
-    : T(`Fang eine Serie an. Hält sie bis zum ${ende}, bekommst du den Pokal.`, `Start a streak. Keep it going until ${ende} to win the trophy.`);
+    : moeglich < POKAL_TAGE ? T(`Für ${name} reicht es nicht mehr, denn am ${ende} muss deine Serie mindestens ${POKAL_TAGE} Tage lang sein. Lern weiter, die Tage zählen schon für den Pokal im ${danach}.`, `There is not enough time left for ${name}, because your streak has to be at least ${POKAL_TAGE} days long on ${ende}. Keep learning, the days already count towards the trophy for ${danach}.`)
+    : tage >= POKAL_TAGE ? T(`Deine Serie ist schon lang genug. Hält sie bis zum ${ende}, bekommst du den Pokal.`, `Your streak is already long enough. Keep it going until ${ende} to win the trophy.`)
+    : tage ? T(`Deine Serie läuft. Hält sie bis zum ${ende} und ist dann mindestens ${POKAL_TAGE} Tage lang, bekommst du den Pokal.`, `Your streak is running. Keep it going until ${ende} and reach at least ${POKAL_TAGE} days by then to win the trophy.`)
+    : T(`Fang eine Serie an. Ist sie am ${ende} mindestens ${POKAL_TAGE} Tage lang, bekommst du den Pokal.`, `Start a streak. If it is at least ${POKAL_TAGE} days long on ${ende}, you win the trophy.`);
   return `<div class="field" id="pokalFeld">
       <h3>${T('Monatspokale', 'Monthly trophies')}</h3>
       <div class="pokalstand${hat ? '' : ' offen'}">${pokalBild()}<div><b>${monatText(monat)}</b><p class="small">${stand}</p></div></div>
       ${pokale.length ? `<ul class="pokale" aria-label="${T('Deine Pokale', 'Your trophies')}">${[...pokale].reverse().map(x => `<li>${pokalBild()}<b>${monatText(x, { month:'long' })}</b><small>${x.slice(0, 4)}</small></li>`).join('')}</ul>` : ''}
-      <p class="small muted">${T('Reißt deine Serie, gibt es für diesen Monat keinen Pokal mehr, auch wenn du danach eine neue anfängst. Tage, die eine Rettungsflamme rettet, sind kein Problem.', 'If your streak breaks, there is no trophy for that month any more, even if you start a new one afterwards. Days saved by a rescue flame are fine.')}</p>
+      <p class="small muted">${T(`Am Ende des Monats muss deine Serie mindestens ${POKAL_TAGE} Tage lang sein, Tage aus dem Monat davor zählen mit. Reißt sie, gibt es für diesen Monat keinen Pokal mehr, auch wenn du danach eine neue anfängst. Tage, die eine Rettungsflamme rettet, lassen sie nicht reißen, machen sie aber auch nicht länger.`, `At the end of the month your streak has to be at least ${POKAL_TAGE} days long, and days from the month before count too. If it breaks, there is no trophy for that month any more, even if you start a new one afterwards. Days saved by a rescue flame do not break it, but they do not make it longer either.`)}</p>
     </div>`;
 }
 const rekordZeichen = x => `<span class="rangbild" aria-hidden="true"><svg viewBox="0 0 24 24">${x.bild}</svg></span>`;
@@ -3303,7 +3307,7 @@ const TUTORIAL = [
   { ansicht:'account', ziel:() => alle('[data-act=kalender]'), titel:['Dein Kalender', 'Your calendar'], text:['Hier siehst du für jeden Tag, wie lange du gelernt hast. Je länger, desto kräftiger ist das Blau.', 'See how long you learned on each day. The longer you learned, the stronger the blue.'] },
   { ansicht:'account', ziel:() => alle('[data-act=rueckblick]'), titel:['Dein Wochenrückblick', 'Your week in review'], text:['Jeden Sonntag siehst du auf der Übersicht, wie deine Woche war: wie lange du gelernt hast, welche Wörter neu sind und welche noch schwer sind. Hier findest du den letzten Rückblick wieder.', 'Every Sunday the overview shows you how your week went: how long you learned, which words are new and which are still hard. You can find the latest review here again.'] },
   { ansicht:'account', ziel:() => alle('#rekordFeld'), titel:['Deine Rekorde', 'Your records'], text:['Hier stehen deine besten Werte an einem Tag und in der Blitzrunde. Brichst du einen Rekord, siehst du das kurz oben auf der Seite.', 'These are your best results in one day and in the lightning round. When you break a record, you briefly see it at the top of the page.'] },
-  { ansicht:'account', ziel:() => alle('#pokalFeld'), titel:['Monatspokale', 'Monthly trophies'], text:['Reißt deine Tagesserie in einem Monat nicht und läuft sie am letzten Tag noch, bekommst du einen Pokal. Du kannst sie auch erst mitten im Monat anfangen.', 'If your streak does not break during a month and is still running on the last day, you win a trophy. You can also start it in the middle of the month.'] },
+  { ansicht:'account', ziel:() => alle('#pokalFeld'), titel:['Monatspokale', 'Monthly trophies'], text:[`Reißt deine Tagesserie in einem Monat nicht und ist sie am letzten Tag mindestens ${POKAL_TAGE} Tage lang, bekommst du einen Pokal. Du kannst sie auch erst im Monat anfangen.`, `If your streak does not break during a month and is at least ${POKAL_TAGE} days long on the last day, you win a trophy. You can also start it during the month.`] },
   { ansicht:'account', ziel:() => alle('#abzeichenFeld'), titel:['Abzeichen', 'Badges'], text:['Für besondere Erfolge bekommst du Abzeichen. Was du noch nicht geschafft hast, ist blass und hat ein Schloss.', 'You earn badges for special achievements. The ones you do not have yet are pale and have a lock.'] },
   { ansicht:'account', ziel:() => alle('#erinnerungFeld'), titel:['Erinnerung am Abend', 'Evening reminder'], text:['Schalte sie ein, dann bekommst du abends eine Nachricht, wenn der Tag noch nicht zählt.', 'Turn it on and you get a notification in the evening if the day does not count yet.'] },
   { ansicht:'account', ziel:() => feldMit('[data-sprache]'), titel:['Sprache', 'Language'], text:['Hier stellst du die ganze Seite auf Deutsch oder Englisch.', 'Switch the whole site between German and English here.'] },
