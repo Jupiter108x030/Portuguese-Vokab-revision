@@ -232,7 +232,7 @@ function hilfeWeg(){
 function zeigeHilfe(wort){
   const offen = wort.hasAttribute('aria-expanded');
   hilfeWeg(); if(offen) return;
-  const satz = wort.closest('.lueckensatz'), blase = document.createElement('span');
+  const satz = wort.closest('.lueckensatz,.geschichtentext'), blase = document.createElement('span');
   blase.className = 'hilfeblase'; blase.lang = SPRACHE; blase.setAttribute('role', 'status'); blase.textContent = wort.dataset.text;
   satz.append(blase); wort.setAttribute('aria-expanded', 'true');
   const w = wort.getClientRects()[0], r = satz.getBoundingClientRect();
@@ -397,7 +397,7 @@ function fixData(d){
   const eigene = setzeEigene(d.eigene); // zuerst, denn alles andere geht die Vokabeln durch
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), pokal:bauePokal(d), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), geschichten:baueGeschichten(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), mehrzahl:baueMehrzahl(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), pokal:bauePokal(d), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
    d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
@@ -1037,7 +1037,7 @@ async function nimmBild(datei){
    d.heute = { tag, ms, richtig, falsch } = Lernzeit und Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
    d.lernzeiten["2026-12-29"] = Lernzeit dieses Tages in Millisekunden (Anzeige im Kalender), ein Eintrag pro Tag, an dem gelernt wurde.
    Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
-   (Lernen, Fehler üben, Tests, Blitzrunde), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
+   (Lernen, Fehler üben, Tests, Blitzrunde, Mini-Geschichten, Mehrzahl, Buchstabensalat), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
 const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
 let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
 const tagVon = t => { const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; };
@@ -1125,7 +1125,7 @@ const heuteMs = d => heuteStand(d).ms;
 const heuteRichtig = d => heuteStand(d).richtig;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
-  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
+  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft() || geschichteLaeuft() || mehrzahlLaeuft() || salatLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
   if(S.data && !document.hidden && pruefeRekorde(S.data)) persist(); // vor dem Weiterzählen, damit um Mitternacht erst der alte Tag gewertet wird
   if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; S.data.lernzeiten[S.data.heute.tag] = S.data.heute.ms; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
@@ -2025,6 +2025,9 @@ function homeSeite(seite){
     <div class="spielreihe">
       ${wortFeld(d)}
       ${blitzKnopf(d)}
+      ${geschichtenKnopf(d)}
+      ${mehrzahlKnopf(d)}
+      ${salatKnopf(d)}
     </div>
     ${heuteFeld(d)}
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
@@ -3102,14 +3105,16 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz, geschichten:viewGeschichten, geschichte:viewGeschichte, mehrzahl:viewMehrzahl, salat:viewSalat };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
   $app.innerHTML = views[S.view]();
   richteHinweis();
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
+  if(S.view === 'salat'){ const el = $app.querySelector('#salatWeiter,#salatTitel,#salatKacheln button'); el.focus({ preventScroll:el.id !== 'salatWeiter' }); }
   if(S.view === 'blitz'){ const el = $app.querySelector('#blitzFeld,#blitzTitel,[data-act=blitzlos]'); el.focus({ preventScroll:true }); }
+  if(S.view === 'mehrzahl'){ const el = $app.querySelector('#nextBtn,#mehrzahlTitel,#a0:enabled') || $app.querySelector('[data-act=mehrzahllos]'); el.focus({ preventScroll:el.id !== 'nextBtn' }); }
   if(S.view === 'testend' || S.view === 'einstufungende' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
     if(S.paare){ const b = document.getElementById('nextBtn') || $app.querySelector('.paar'); b.focus({ preventScroll:!b.id }); }
@@ -3144,10 +3149,12 @@ function zeigeBlitz(){
   if(blitzWoerter(data()).length < BLITZ_MIN) return;
   clearInterval(blitzTimer); blitz = { phase:'start' }; S.view = 'blitz'; render(); scrollTo(0, 0);
 }
-function blitzStapel(ohne){
-  const d = data(), ruhig = e => !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE, alle = mischen(blitzWoerter(d)).filter(e => e.id !== ohne);
+/* Gemischt, aber bald fällige Wörter zuletzt, sonst würde das Spiel beim Lernen die Lösung verraten */
+function spielStapel(d, eintraege){
+  const ruhig = e => !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE, alle = mischen(eintraege);
   return [...alle.filter(ruhig), ...alle.filter(e => !ruhig(e))].map(e => e.id);
 }
+const blitzStapel = ohne => { const d = data(); return spielStapel(d, blitzWoerter(d).filter(e => e.id !== ohne)); };
 function blitzLos(){
   if(!blitz || blitz.phase === 'laeuft' || (blitz.phase === 'ende' && Date.now() - blitz.bis < BLITZ_SPERRE)) return;
   if(TON) TON.cancel();
@@ -3231,6 +3238,348 @@ function viewBlitz(){
   </div>`;
 }
 
+/* ---------- MINI-GESCHICHTEN (Texte in geschichten.js) ----------
+   Kurze portugiesische Texte aus Wörtern, die man schon kennt, mit drei Fragen dazu. Jede wird ab einer bestimmten Stufe frei (ab), und zwar sobald man diese Stufe erreicht hat.
+   Wörter, die noch nicht dran waren, sind gepunktet unterstrichen, Antippen zeigt die Übersetzung (wie bei den Lückensätzen, hier auf jeder Stufe).
+   Die Übersetzung der ganzen Geschichte gibt es erst nach der letzten Frage, sonst würde sie die Antworten verraten.
+   Die Fragen ändern nichts an Status, Abständen, Fehler-Speicher und Pastéis. Nur die Lernzeit läuft weiter, bis alle Fragen beantwortet sind.
+   d.geschichten[id] = so viele Antworten waren beim besten Mal richtig (0 bis 3). Kein Eintrag = noch nicht geschafft.
+   geschichte = { g:Geschichte, reihen:[gemischte Reihenfolge der Antworten je Frage], antworten:[gewählte Antwort oder null] } */
+const ALLE_GESCHICHTEN = typeof GESCHICHTEN !== 'undefined' ? GESCHICHTEN : [];
+let geschichte = null;
+function baueGeschichten(d){
+  const alt = d.geschichten || {}, neu = {};
+  ALLE_GESCHICHTEN.forEach(g => { const n = Number(alt[g.id]); if(alt[g.id] != null && Number.isInteger(n) && n >= 0) neu[g.id] = Math.min(n, g.fragen.length); });
+  return neu;
+}
+/* In Geschichten nach Stufe HILFE_BIS sind diese kleinen Wörter nicht mehr unterstrichen, sonst wäre fast jedes zweite Wort markiert */
+const KLEINE_WOERTER = new Set('o a os as um uma e é está estão tem com mas de do da dos das em no na nos nas ao num numa'.split(' '));
+const geschichteFrei = (d, g) => d.level >= g.ab - 1;
+const geschichteFertig = () => geschichte.antworten.every(a => a !== null);
+const geschichteLaeuft = () => S.view === 'geschichte' && !!geschichte && !geschichteFertig();
+const GESCHICHTE_BILD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.2C10 4.7 7 4.3 3 4.6v13.6c4-.3 7 .1 9 1.6 2-1.5 5-1.9 9-1.6V4.6c-4-.3-7 .1-9 1.6zM12 6.2v13.6M6 8.6c1.3 0 2.3.1 3.3.4M6 12c1.3 0 2.3.1 3.3.4M18 8.6c-1.3 0-2.3.1-3.3.4M18 12c-1.3 0-2.3.1-3.3.4"/></svg>';
+function geschichtenKnopf(d){
+  const frei = ALLE_GESCHICHTEN.filter(g => geschichteFrei(d, g)), neu = frei.filter(g => !(g.id in d.geschichten)).length, gesamt = ALLE_GESCHICHTEN.length;
+  if(!gesamt) return '';
+  const stand = !frei.length ? T(`ab Stufe ${ALLE_GESCHICHTEN[0].ab}`, `from level ${ALLE_GESCHICHTEN[0].ab}`) : neu ? T(neu === 1 ? '1 neue zum Lesen' : `${neu} neue zum Lesen`, `${neu} new to read`) : T(`${frei.length} von ${gesamt} gelesen`, `${frei.length} of ${gesamt} read`);
+  return `<button class="spiel" type="button" data-act="geschichten">${GESCHICHTE_BILD}<span><b>${T('Mini-Geschichten', 'Mini stories')}</b><small>${stand}</small></span></button>`;
+}
+function zeigeGeschichten(){ geschichte = null; S.view = 'geschichten'; render(); scrollTo(0, 0); document.getElementById('geschichtenTitel').focus({ preventScroll:true }); }
+function zeigeGeschichte(id){
+  const g = ALLE_GESCHICHTEN.find(x => x.id === id);
+  if(!g || !geschichteFrei(data(), g)) return;
+  geschichte = { g, reihen:g.fragen.map(f => mischen(f.a.map((_, i) => i))), antworten:g.fragen.map(() => null) };
+  S.view = 'geschichte'; render(); scrollTo(0, 0); document.getElementById('geschichteTitel').focus({ preventScroll:true });
+}
+function viewGeschichten(){
+  const d = data();
+  return `${topbar()}
+  <div class="card">
+    <div><h2 id="geschichtenTitel" tabindex="-1">${T('Mini-Geschichten', 'Mini stories')}</h2><p class="muted">${T('Kurze Texte aus Wörtern, die du schon kennst. Mit jeder höheren Stufe kommen neue dazu.', 'Short texts made of words you already know. Higher levels unlock more of them.')}</p></div>
+    <div class="list">${ALLE_GESCHICHTEN.map(g => {
+      const frei = geschichteFrei(d, g), n = d.geschichten[g.id], titel = frei ? `<b lang="pt">${esc(g.titel[0])}</b>` : `<b>${T(`Ab Stufe ${g.ab}`, `From level ${g.ab}`)}</b>`;
+      const stand = !frei ? T('Noch gesperrt', 'Still locked') : n === undefined ? T('Neu', 'New') : T(`${n} von ${g.fragen.length} richtig`, `${n} of ${g.fragen.length} right`);
+      return `<button class="geschichtenzeile${n === undefined ? '' : ' gelesen'}" type="button" data-act="geschichte" data-id="${g.id}"${frei ? '' : ' disabled'}>${frei ? GESCHICHTE_BILD : SCHLOSS}<span>${titel}<small>${stand}</small></span>${frei ? '<i aria-hidden="true">›</i>' : ''}</button>`;
+    }).join('')}</div>
+    <div class="actions"><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+  </div>`;
+}
+/* Ein Absatz, neue Wörter zum Antippen. Bekannt sind alle Vokabeln aus den Stufen vor „ab“ und vor der eigenen Stufe */
+function geschichtenText(pt, g){
+  const stufe = Math.max(g.ab - 2, data().level - 1), bekannt = bekannteWoerter(stufe), hilfen = new Map(Object.entries(g.hilfe || {}));
+  STUFEN.slice(0, stufe + 1).forEach(st => st.vokabeln.forEach(v => { if(v.w) [v.w, v.pt + 's', v.w + 's'].forEach(x => bekannt.add(x)); }));
+  const re = new RegExp('(?:' + [...hilfen.keys()].sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}-])|' + HILFE_RE.source, 'giu');
+  let html = '', ab = 0;
+  for(const m of pt.matchAll(re)){
+    const w = m[0].toLowerCase(), eigen = hilfen.get(w), hilfe = bekannt.has(w) || (!eigen && g.ab > HILFE_BIS && KLEINE_WOERTER.has(w)) ? '' : eigen ? T(...eigen) : hilfeZu(m[0], pt, bekannt, {});
+    html += esc(pt.slice(ab, m.index)) + (hilfe ? `<span class="hilfe" role="button" tabindex="0" data-act="hilfe" data-text="${esc(hilfe)}">${esc(m[0])}</span>` : esc(m[0]));
+    ab = m.index + m[0].length;
+  }
+  return (html + esc(pt.slice(ab))).replace(/\n/g, '<br>');
+}
+/* Alles unter dem Text. Wird nach jeder Antwort allein erneuert, damit die Seite nicht springt */
+function geschichtenFragen(){
+  const { g, reihen, antworten } = geschichte, fertig = geschichteFertig(), richtig = antworten.filter(a => a === 0).length;
+  const naechste = ALLE_GESCHICHTEN.find(x => x !== g && geschichteFrei(data(), x) && !(x.id in data().geschichten));
+  return `<h3>${T('Hast du alles verstanden?', 'Did you understand everything?')}</h3>
+    ${g.fragen.map((f, i) => `<div class="geschichtenfrage" role="group" aria-labelledby="gf${i}"><p id="gf${i}"><b>${i + 1}. ${esc(T(...f.f))}</b></p>${reihen[i].map(a => {
+      const da = antworten[i] !== null, art = !da ? '' : a === 0 ? ' ok' : a === antworten[i] ? ' bad' : '';
+      return `<button class="antwort${art}" type="button" data-act="geschichteantwort" data-frage="${i}" data-a="${a}"${da ? ' disabled' : ''}>${esc(T(...f.a[a]))}${art === ' ok' ? `<span aria-label="${T('richtig', 'right')}">✓</span>` : art ? `<span aria-label="${T('falsch', 'wrong')}">✗</span>` : ''}</button>`;
+    }).join('')}</div>`).join('')}
+    ${fertig ? `<div class="result ${richtig === g.fragen.length ? 'ok' : 'neutral'}" id="geschichteErgebnis" tabindex="-1">${richtig === g.fragen.length ? T('Super, alles richtig!', 'Great, all right!') : T(`${richtig} von ${g.fragen.length} richtig`, `${richtig} of ${g.fragen.length} right`)}</div>
+    <details class="uebersetzung"><summary>${T('Übersetzung ansehen', 'See the translation')}</summary>${g.text.map(a => `<p>${esc(T(a[1], a[2]))}</p>`).join('')}</details>` : ''}
+    <div class="actions">${fertig && naechste ? `<button class="btn" data-act="geschichte" data-id="${naechste.id}">${T('Nächste Geschichte', 'Next story')}</button>` : ''}<button class="btn ghost" data-act="geschichten">${T('Alle Geschichten', 'All stories')}</button></div>`;
+}
+function viewGeschichte(){
+  const { g } = geschichte;
+  return `${topbar()}
+  <div class="card">
+    <div><p class="eyebrow">${T('Mini-Geschichte', 'Mini story')}</p><h2 id="geschichteTitel" lang="pt" tabindex="-1">${esc(g.titel[0])}</h2><p class="muted">${esc(T(g.titel[1], g.titel[2]))}</p></div>
+    <p class="small muted">${T('Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.', 'Tap a dotted word to see its translation.')}</p>
+    ${g.text.map(a => `<div class="mitlaut geschichtenabsatz"><p class="geschichtentext" lang="pt">${geschichtenText(a[0], g)}</p>${lautKnopf(esc(a[0].replace(/– ?/g, '').replace(/\n/g, ' ')), true)}</div>`).join('')}
+    <div class="geschichtenfragen" id="geschichtenFragen">${geschichtenFragen()}</div>
+  </div>`;
+}
+function geschichteAntwort(frage, a){
+  if(!geschichteLaeuft() || geschichte.antworten[frage] !== null) return;
+  geschichte.antworten[frage] = a;
+  const fertig = geschichteFertig();
+  if(fertig){ const d = data(), { g, antworten } = geschichte; d.geschichten[g.id] = Math.max(d.geschichten[g.id] || 0, antworten.filter(x => x === 0).length); persist(); }
+  const feld = document.getElementById('geschichtenFragen'); feld.innerHTML = geschichtenFragen();
+  (fertig ? document.getElementById('geschichteErgebnis') : feld.querySelector('.antwort:enabled')).focus({ preventScroll:!fertig });
+}
+
+/* ---------- MEHRZAHL ÜBEN ----------
+   Eigene Übung auf der Übersicht (Jupiters Wunsch): Aus „o pão“ wird „os pães“. Der Artikel steht schon da, getippt wird nur das Wort („os pães“ zählt auch).
+   Eine Runde hat MEHRZAHL_RUNDE Nomen, nur schon abgefragte aus den Stufen bis zur erreichten, und nur solche mit pl in vokabeln.js.
+   Zuerst kommen die, die zuletzt falsch waren (höchstens MEHRZAHL_FALSCH), dann bis MEHRZAHL_KNIFFLIG knifflige (nicht einfach ein -s dran), der Rest sind einfache.
+   Alle Akzente müssen stimmen, wie beim Lernen. Nach jeder Antwort steht die passende Regel da.
+   Die Übung zählt nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter.
+   d.mehrzahl = [ids], deren Mehrzahl zuletzt falsch war. Ist sie wieder richtig, fällt die id heraus.
+   mehrzahl = { phase:'start' | 'laeuft' | 'ende', stapel:[ids], nr, richtig, antwort, geprueft, gut, offen:[{ id, antwort }] } */
+const MEHRZAHL_RUNDE = 10, MEHRZAHL_MIN = 10, MEHRZAHL_FALSCH = 5, MEHRZAHL_KNIFFLIG = 7;
+let mehrzahl = null;
+const mehrzahlLaeuft = () => !!mehrzahl && mehrzahl.phase === 'laeuft' && S.view === 'mehrzahl';
+function baueMehrzahl(d){ return Array.isArray(d.mehrzahl) ? [...new Set(d.mehrzahl)].filter(id => VOCAB.some(v => v.id === id && v.pl)) : []; }
+const plFormen = v => v.pl.split('|');
+const plArtikel = v => v.g === 'f' ? 'as' : 'os';
+const plKnifflig = v => plFormen(v)[0] !== v.pt + 's';
+/* Regeln: erste passende gilt. passt(Einzahl, Mehrzahl) bekommt das Wort, das sich verändert, bei „casa de banho“ also „casa“ und „casas“ */
+const PL_REGELN = [
+  { passt:(e, m) => e === m, bsp:['o lápis', 'os lápis'], text:['Endet ein Wort auf ein unbetontes -s, bleibt es gleich.', 'If a word ends in an unstressed -s, it stays the same.'] },
+  { passt:(e, m) => e.endsWith('ão') && m.endsWith('ões'), bsp:['o avião', 'os aviões'], text:['Die meisten Wörter auf -ão bekommen -ões.', 'Most words in -ão change to -ões.'] },
+  { passt:(e, m) => e.endsWith('ão') && m.endsWith('ães'), bsp:['o pão', 'os pães'], text:['Nur wenige Wörter auf -ão bekommen -ães. Die muss man sich merken.', 'Only a few words in -ão change to -ães. You have to memorise them.'] },
+  { passt:(e, m) => e.endsWith('ão') && m.endsWith('ãos'), bsp:['a mão', 'as mãos'], text:['Einige Wörter auf -ão bekommen nur ein -s. Die muss man sich merken.', 'Some words in -ão only take an -s. You have to memorise them.'] },
+  { passt:e => e.endsWith('m'), bsp:['o homem', 'os homens'], text:['Aus -m am Ende wird -ns.', 'A final -m changes to -ns.'] },
+  { passt:e => e.endsWith('l'), bsp:['o jornal', 'os jornais'], text:['Aus -l am Ende wird -is: -al wird zu -ais, -el zu -éis oder -eis, -ol zu -óis.', 'A final -l changes to -is: -al becomes -ais, -el becomes -éis or -eis, -ol becomes -óis.'] },
+  { passt:e => /[rzs]$/.test(e), bsp:['a flor', 'as flores'], text:['Nach -r, -z und betontem -s am Ende kommt -es dazu.', 'After a final -r, -z or stressed -s, add -es.'] },
+  { passt:() => true, bsp:['a casa', 'as casas'], text:['Endet ein Wort auf einen Vokal, kommt meistens nur ein -s dazu.', 'If a word ends in a vowel, you usually just add -s.'] }
+];
+/* Zusätze zu einzelnen Wörtern, bei denen die Regel allein nicht reicht */
+const PL_EXTRA = {
+  'avô':['„os avôs“ sind die Großväter. „os avós“ zählt auch, das heißt meistens „die Großeltern“.', '“os avôs” are the grandfathers. “os avós” counts too, it usually means “the grandparents”.'],
+  'avó':['„as avós“ sind die Großmütter, „os avós“ die Großeltern.', '“as avós” are the grandmothers, “os avós” the grandparents.'],
+  'pai':['„os pais“ heißt meistens „die Eltern“.', '“os pais” usually means “the parents”.'],
+  'mês':['Der Akzent fällt dabei weg.', 'The accent is dropped.'],
+  'raiz':['Dabei kommt ein Akzent auf das i.', 'The i gets an accent.'],
+  'verão':['„verãos“ kommt seltener vor und zählt auch.', '“verãos” is less common and counts too.'],
+  'pôr do sol':['Nur „pôr“ verändert sich und verliert dabei den Akzent.', 'Only “pôr” changes, and it loses its accent.'],
+  'guarda-chuva':['„guarda“ bleibt gleich, denn es kommt vom Verb „guardar“.', '“guarda” stays the same because it comes from the verb “guardar”.']
+};
+function plRegel(v){
+  const e = v.pt.split(/[ -]/), m = plFormen(v)[0].split(/[ -]/), anders = e.map((w, i) => i).filter(i => e[i] !== m[i]), i = anders[0] ?? 0;
+  const regel = PL_REGELN.find(r => r.passt(e[i], m[i])), extra = PL_EXTRA[v.pt];
+  const teile = extra || e.length < 2 || !anders.length ? '' : anders.length > 1 ? T('Hier stehen beide Wörter in der Mehrzahl.', 'Both words take the plural here.') : T(`Nur „${e[i]}“ steht in der Mehrzahl, der Rest bleibt gleich.`, `Only “${e[i]}” takes the plural, the rest stays the same.`);
+  return [T(...regel.text), teile, extra && T(...extra)].filter(Boolean).join(' ');
+}
+function mehrzahlWoerter(d){ const da = new Set(vocabUpTo(d.level).filter(v => v.pl).map(v => v.id)); return eintraege(d).filter(e => e.status !== 'neu' && da.has(e.id)).map(e => vokabel(e.id)); }
+const MEHRZAHL_BILD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.5V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3M5.5 8.5h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9.5 11.7v5.6M6.7 14.5h5.6"/></svg>';
+function mehrzahlKnopf(d){
+  const frei = mehrzahlWoerter(d).length >= MEHRZAHL_MIN, n = d.mehrzahl.length;
+  return `<button class="spiel" type="button" data-act="mehrzahl" ${frei ? '' : 'disabled'}>${MEHRZAHL_BILD}<span><b>${T('Mehrzahl üben', 'Practise plurals')}</b><small>${!frei ? T(`ab ${MEHRZAHL_MIN} gelernten Nomen`, `from ${MEHRZAHL_MIN} learned nouns`) : n ? T(`${n} noch einmal üben`, `${n} to practise again`) : 'o pão, os pães'}</small></span></button>`;
+}
+function zeigeMehrzahl(){
+  if(mehrzahlWoerter(data()).length < MEHRZAHL_MIN) return;
+  mehrzahl = { phase:'start' }; S.view = 'mehrzahl'; render(); scrollTo(0, 0);
+}
+/* Wörter, die beim Lernen gleich dran sind, kommen zuletzt, sonst würde die Übung dort die Lösung verraten */
+function mehrzahlStapel(){
+  const d = data(), ruhig = v => { const e = eintrag(d, v.id); return !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE; };
+  const gemischt = mischen(mehrzahlWoerter(d)), alle = [...gemischt.filter(ruhig), ...gemischt.filter(v => !ruhig(v))], runde = [];
+  const nimm = (passt, bis) => alle.forEach(v => { if(runde.length < bis && !runde.includes(v) && passt(v)) runde.push(v); });
+  nimm(v => d.mehrzahl.includes(v.id), MEHRZAHL_FALSCH);
+  nimm(plKnifflig, MEHRZAHL_KNIFFLIG);
+  nimm(v => !plKnifflig(v), MEHRZAHL_RUNDE);
+  nimm(() => true, MEHRZAHL_RUNDE);
+  return mischen(runde).map(v => v.id);
+}
+function mehrzahlLos(){
+  if(!mehrzahl || mehrzahl.phase === 'laeuft') return;
+  mehrzahl = { phase:'laeuft', stapel:mehrzahlStapel(), nr:0, richtig:0, antwort:'', geprueft:false, gut:false, offen:[] };
+  render(); $app.querySelector('.card').scrollIntoView(); // das Feld bekommt den Fokus noch im Klick, sonst ginge die Handy-Tastatur nicht auf
+}
+function mehrzahlPruefe(weg = false){
+  if(!mehrzahlLaeuft() || mehrzahl.geprueft) return;
+  const feld = document.getElementById('a0'), v = vokabel(mehrzahl.stapel[mehrzahl.nr]), d = data();
+  const antwort = weg ? '' : feld.value.trim().replace(new RegExp(`^${plArtikel(v)}\\s+(?=\\S)`, 'i'), '');
+  if(!antwort && !weg){ feld.focus(); return; }
+  const gut = plFormen(v).includes(norm(antwort));
+  Object.assign(mehrzahl, { antwort, gut, geprueft:true });
+  if(gut) mehrzahl.richtig++; else mehrzahl.offen.push({ id:v.id, antwort });
+  d.mehrzahl = d.mehrzahl.filter(id => id !== v.id); if(!gut) d.mehrzahl.push(v.id);
+  persist(); render();
+}
+function mehrzahlWeiter(){
+  if(!mehrzahlLaeuft() || !mehrzahl.geprueft) return;
+  Object.assign(mehrzahl, { nr:mehrzahl.nr + 1, antwort:'', geprueft:false, gut:false });
+  if(mehrzahl.nr >= mehrzahl.stapel.length){ mehrzahl.phase = 'ende'; render(); scrollTo(0, 0); } else render();
+}
+const plGross = (v, form = plFormen(v)[0]) => gross(form, v);
+const plPaar = v => `<span lang="pt">${artikelVon(v)} ${esc(anzeigePt(v))} → <b>${plArtikel(v)} ${esc(plGross(v))}</b></span>`;
+function mehrzahlErgebnis(v){
+  const m = mehrzahl, regel = `<small>${esc(plRegel(v))}</small>`, sinn = `<small><span lang="pt">${esc(anzeigePt(v))}</span> = ${esc(anzeigeDe(v))}</small>`;
+  if(m.gut) return `<div class="result ok">${T('Richtig!', 'Correct!')} ${plPaar(v)}${sinn}${regel}</div>`;
+  const gleich = z => z.toLowerCase(), loesung = plGross(v), u = m.antwort && m.antwort.length <= 80 ? unterschied(m.antwort, loesung, gleich) : null;
+  const vergleich = u && u.kosten <= MARKIEREN_BIS * Math.max(m.antwort.length, loesung.length)
+    ? `<dl class="vergleich"><dt>${T('Du', 'You')}</dt><dd lang="pt">${markiert(m.antwort, u.a)}</dd><dt>${T('Richtig', 'Correct')}</dt><dd lang="pt">${markiert(loesung, u.b)}</dd></dl>` : '';
+  const akzent = m.antwort && plFormen(v).some(f => ohneAkzent(f) === ohneAkzent(norm(m.antwort))) ? `<small>${T('Nur die Akzente stimmen nicht.', 'Only the accents are wrong.')}</small>` : '';
+  return `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${plPaar(v)}${vergleich}${akzent}${sinn}${regel}</div>`;
+}
+function viewMehrzahl(){
+  const m = mehrzahl;
+  if(m.phase === 'laeuft'){
+    const v = vokabel(m.stapel[m.nr]), zahl = m.stapel.length;
+    return `${topbar()}
+  <div class="card">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${T('Mehrzahl üben', 'Practise plurals')} · ${m.nr + 1}/${zahl}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
+    <div class="progress" aria-hidden="true"><i style="width:${Math.round((m.nr + (m.geprueft ? 1 : 0)) / zahl * 100)}%"></i></div>
+    <div><p class="muted">${T('Wie heißt die Mehrzahl?', 'What is the plural?')}</p><div class="mitlaut"><div class="word" lang="pt">${artikelVon(v)} ${esc(anzeigePt(v))}</div>${m.geprueft ? lautKnopf(esc(`${plArtikel(v)} ${plFormen(v)[0]}`)) : ''}</div></div>
+    <form id="mehrzahlForm" class="bars" novalidate>
+      <div class="plzeile"><span lang="pt" aria-hidden="true">${plArtikel(v)}</span><input class="bar${m.geprueft ? m.gut ? ' ok' : ' bad' : ''}" id="a0" type="text" lang="pt" aria-label="${T(`Mehrzahl, nach dem Artikel „${plArtikel(v)}“`, `Plural, after the article “${plArtikel(v)}”`)}" placeholder="${T('Mehrzahl', 'Plural')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="${esc(m.antwort)}" ${m.geprueft ? 'disabled' : ''}></div>
+      ${m.geprueft ? '' : `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>
+      <button class="btn" type="submit">${T('Prüfen', 'Check')}</button><button class="btn ghost" type="button" data-act="mehrzahlweg">${T('Weiß ich nicht', 'I don’t know')}</button>`}
+    </form>
+    ${m.geprueft ? `<div role="status">${mehrzahlErgebnis(v)}</div>
+    <button class="btn" id="nextBtn" type="button" data-act="mehrzahlweiter">${m.nr + 1 < zahl ? T('Weiter', 'Next') : T('Zum Ergebnis', 'See result')}</button>` : ''}
+  </div>`;
+  }
+  if(m.phase === 'ende') return `${topbar()}
+  <div class="card">
+    <h2 id="mehrzahlTitel" tabindex="-1">${m.offen.length ? T('Runde geschafft!', 'Round finished!') : T('Alles richtig!', 'All correct!')}</h2>
+    <p class="blitzergebnis"><b>${m.richtig}</b><span>${T(`von ${m.stapel.length} richtig`, `of ${m.stapel.length} correct`)}</span></p>
+    ${m.offen.length ? `<div class="field"><h3>${T('Das kommt in der nächsten Runde wieder', 'These come back in the next round')}</h3><div class="list">${m.offen.slice(0, MEHRZAHL_FALSCH).map(mehrzahlZeile).join('')}</div>
+      ${m.offen.length > MEHRZAHL_FALSCH ? `<h3>${T('Das kommt später wieder', 'These come back later')}</h3><div class="list">${m.offen.slice(MEHRZAHL_FALSCH).map(mehrzahlZeile).join('')}</div>` : ''}</div>` : ''}
+    <div class="actions"><button class="btn" data-act="mehrzahllos">${T('Noch eine Runde', 'Another round')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+  </div>`;
+  return `${topbar()}
+  <div class="card">
+    <div><h2>${T('Mehrzahl üben', 'Practise plurals')}</h2><p class="muted">${T(`Du siehst ein Nomen in der Einzahl und tippst die Mehrzahl ein. Eine Runde hat ${MEHRZAHL_RUNDE} Nomen, die du schon gelernt hast. Was falsch war, kommt später wieder.`, `You see a noun in the singular and type in its plural. A round has ${MEHRZAHL_RUNDE} nouns you have already learned. Wrong ones come back later.`)}</p></div>
+    <div class="actions"><button class="btn" data-act="mehrzahllos">${T('Los geht’s', 'Let’s go')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+    <div class="field"><h3>${T('Die Regeln', 'The rules')}</h3><ul class="plregeln">${[...PL_REGELN].reverse().map(r => `<li><b lang="pt">${r.bsp[0]} → ${r.bsp[1]}</b><span>${T(...r.text)}</span></li>`).join('')}</ul></div>
+    <p class="note">${T('An deinem Lernstand ändert die Übung nichts.', 'This exercise does not change your learning progress.')}</p>
+  </div>`;
+}
+const mehrzahlZeile = ({ id, antwort }) => { const v = vokabel(id); return `<div class="item"><div><div class="pt">${plPaar(v)}</div>${antwort ? `<div class="small muted">${T('Deine Antwort:', 'Your answer:')} ${esc(antwort)}</div>` : ''}</div>${lautKnopf(esc(`${plArtikel(v)} ${plFormen(v)[0]}`), true)}</div>`; };
+
+/* ---------- BUCHSTABENSALAT ----------
+   Man sieht die Übersetzung und die durcheinandergewürfelten Buchstaben und tippt das portugiesische Wort zusammen („a c s a“ → „casa“).
+   Eine Runde hat SALAT_RUNDE Wörter. Es kommen nur schon abgefragte Wörter (wie bei der Blitzrunde), die aus einem einzigen Wort bestehen, ohne Pronomen.
+   Akzente und ç stehen auf den Buchstaben. Liegt das Wort falsch da, darf man weiter umlegen. „Tipp“ legt den nächsten richtigen Buchstaben fest hin.
+   „Ohne Hilfe“ zählt ein Wort, das ohne Tipp und beim ersten Mal richtig dalag.
+   Die Runde zählt nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter. Gespeichert wird nichts.
+   salat = { ids, nr, kacheln:[Buchstaben], felder:[Nummer der Kachel oder null], fest:Set der Felder mit Tipp, hilfe, art:'' | 'allein' | 'hilfe' | 'offen' (leer = noch nicht gelöst), ergebnis:[{ id, art }], ende } */
+const SALAT_MIN = 3, SALAT_MAX = 12, SALAT_RUNDE = 10, SALAT_AB = 5; // SALAT_AB = so viele passende Wörter braucht es mindestens
+const SALAT_RE = new RegExp(`^\\p{L}{${SALAT_MIN},${SALAT_MAX}}$`, 'u');
+let salat = null;
+const salatLaeuft = () => !!salat && !salat.ende && S.view === 'salat';
+const salatWoerter = d => blitzWoerter(d).filter(e => { const v = vokabel(e.id); return !v.p && SALAT_RE.test(ptOf(v).normalize('NFC')); });
+const salatZeichen = id => [...ptOf(vokabel(id)).toLowerCase().normalize('NFC')];
+function salatKnopf(d){
+  const frei = salatWoerter(d).length >= SALAT_AB;
+  return `<button class="spiel" type="button" data-act="salat"${frei ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="8" height="8" rx="1.8" transform="rotate(-12 6.5 7.5)"/><rect class="voll" x="13" y="5" width="8" height="8" rx="1.8" transform="rotate(14 17 9)"/><rect x="7.5" y="13.5" width="8" height="8" rx="1.8" transform="rotate(6 11.5 17.5)"/></svg><span><b>${T('Buchstabensalat', 'Word scramble')}</b><small>${frei ? T('Wörter zusammensetzen', 'Put words together') : T('Lerne erst noch ein paar Wörter', 'Learn a few more words first')}</small></span></button>`;
+}
+function zeigeSalat(){
+  const d = data(), alle = salatWoerter(d); if(alle.length < SALAT_AB) return;
+  if(TON) TON.cancel();
+  const vorher = new Set(salat ? salat.ids : []), neu = spielStapel(d, alle); // bei „Noch einmal“ möglichst andere Wörter
+  salat = { ids:[...neu.filter(id => !vorher.has(id)), ...neu.filter(id => vorher.has(id))].slice(0, SALAT_RUNDE), nr:0, ergebnis:[], ende:false };
+  S.view = 'salat'; salatNeu(); render(); $app.scrollIntoView();
+}
+function salatNeu(){
+  const wort = salatZeichen(salat.ids[salat.nr]); let k;
+  do k = mischen(wort); while(k.join('') === wort.join('') && new Set(wort).size > 1); // nie schon fertig sortiert
+  Object.assign(salat, { kacheln:k, felder:wort.map(() => null), fest:new Set(), hilfe:false, art:'' });
+}
+const salatFalsch = () => !salat.art && !salat.felder.includes(null);
+function salatFelder(){
+  const falsch = salatFalsch();
+  return salat.felder.map((k, i) => {
+    const z = k === null ? '' : esc(salat.kacheln[k]), fest = salat.fest.has(i);
+    return z && !fest && !salat.art ? `<button type="button" class="${falsch ? 'falsch' : ''}" data-act="salatweg" data-i="${i}" aria-label="${T(`${z.toUpperCase()} zurücklegen`, `Take back ${z.toUpperCase()}`)}">${z}</button>`
+      : `<span class="${!z ? '' : salat.art && salat.art !== 'offen' ? 'richtig' : 'fest'}"${z ? '' : ` role="img" aria-label="${T('leeres Feld', 'empty space')}"`}>${z}</span>`;
+  }).join('');
+}
+const salatKacheln = () => salat.kacheln.map((z, k) => `<button type="button" data-act="salatleg" data-k="${k}"${salat.felder.includes(k) ? ' disabled' : ''}>${esc(z)}</button>`).join('');
+/* Nach jedem Tippen nur die Buchstaben erneuern. Der Fokus bleibt auf derselben Stelle oder geht auf den nächsten freien Buchstaben */
+function salatZeige(){
+  const a = document.activeElement, war = a && a.closest('#salatFelder,#salatKacheln') ? `[data-act=${a.dataset.act}]${a.dataset.k ? `[data-k="${a.dataset.k}"]` : `[data-i="${a.dataset.i}"]`}:not(:disabled)` : '';
+  document.getElementById('salatFelder').innerHTML = salatFelder(); document.getElementById('salatKacheln').innerHTML = salatKacheln();
+  document.getElementById('salatMeldung').textContent = salatFalsch() ? T('Noch nicht richtig. Tippe oben auf Buchstaben, um sie zurückzulegen.', 'Not right yet. Tap letters at the top to take them back.') : '';
+  if(war){ const el = $app.querySelector(war) || $app.querySelector('#salatKacheln button:not(:disabled),#salatFelder button'); if(el) el.focus({ preventScroll:true }); }
+}
+function salatPruefe(){
+  const wort = salatZeichen(salat.ids[salat.nr]).join('');
+  if(salat.felder.includes(null)) return salatZeige();
+  if(salat.felder.map(k => salat.kacheln[k]).join('') === wort) return salatFertig(salat.hilfe ? 'hilfe' : 'allein');
+  salat.hilfe = true; salatZeige();
+}
+function salatLege(k){
+  const i = salat.felder.indexOf(null); if(salat.art || i < 0 || salat.felder.includes(k)) return;
+  salat.felder[i] = k; salatPruefe();
+}
+function salatNimm(i){ if(salat.art || salat.fest.has(i)) return; salat.felder[i] = null; salatZeige(); }
+function salatTipp(){
+  if(salat.art) return;
+  const wort = salatZeichen(salat.ids[salat.nr]), stimmt = i => salat.felder[i] !== null && salat.kacheln[salat.felder[i]] === wort[i];
+  const i = wort.findIndex((_, n) => !stimmt(n));
+  const passt = salat.kacheln.map((_, k) => k).filter(k => salat.kacheln[k] === wort[i] && !salat.felder.some((f, n) => f === k && stimmt(n))); // Buchstaben, die schon richtig liegen, bleiben dort
+  const k = passt.find(x => !salat.felder.includes(x)) ?? passt[0], alt = salat.felder.indexOf(k);
+  if(alt >= 0) salat.felder[alt] = null;
+  salat.felder[i] = k; salat.fest.add(i); salat.hilfe = true; salatPruefe();
+}
+function salatFertig(art){
+  salat.art = art; salat.ergebnis.push({ id:salat.ids[salat.nr], art });
+  if(art === 'offen'){ // die Lösung hinlegen
+    const frei = new Set(salat.kacheln.keys());
+    salat.felder = salatZeichen(salat.ids[salat.nr]).map(z => { const k = [...frei].find(x => salat.kacheln[x] === z); frei.delete(k); return k; });
+  }
+  render();
+}
+function salatWeiter(){
+  if(!salat.art) return;
+  if(++salat.nr < salat.ids.length) salatNeu(); else salat.ende = true;
+  render(); $app.scrollIntoView();
+}
+function viewSalat(){
+  const s = salat;
+  if(s.ende){
+    const allein = s.ergebnis.filter(e => e.art === 'allein').length, rest = s.ergebnis.filter(e => e.art !== 'allein');
+    return `${topbar()}
+  <div class="card">
+    <h2 id="salatTitel" tabindex="-1">${rest.length ? T('Runde geschafft!', 'Round finished!') : T('Alles ohne Hilfe, super!', 'All without help, great!')}</h2>
+    <p class="blitzergebnis"><b>${allein} ${T('von', 'of')} ${s.ids.length}</b><span>${T('beim ersten Mal und ohne Hilfe', 'on the first try and without help')}</span></p>
+    ${rest.length ? `<div class="field"><h3>${T('Diese Wörter waren schwerer', 'These words were harder')}</h3><div class="list">${rest.map(({ id, art }) => { const v = vokabel(id); return `<div class="item"><div><div class="pt">${esc(anzeigePt(v))}${gen(v)} ${laut(v, true)}</div><div class="small">${esc(anzeigeDe(v))}</div><div class="small muted">${art === 'offen' ? T('Nicht gelöst', 'Not solved') : T('Mit Tipp oder nach mehreren Versuchen', 'With a hint or after several tries')}</div></div></div>`; }).join('')}</div></div>` : ''}
+    <div class="actions"><button class="btn" type="button" data-act="salat">${T('Noch eine Runde', 'Play another round')}</button><button class="btn ghost" type="button" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+    <p class="note">${T('Der Buchstabensalat ändert nichts an deinem Lernstand.', 'The word scramble does not change your learning progress.')}</p>
+  </div>`;
+  }
+  const v = vokabel(s.ids[s.nr]);
+  return `${topbar()}
+  <div class="card salatkarte">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2>${T('Buchstabensalat', 'Word scramble')}</h2><button class="btn ghost small" type="button" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
+    <p class="small muted">${T(`Wort ${s.nr + 1} von ${s.ids.length}. Bring die Buchstaben in die richtige Reihenfolge.`, `Word ${s.nr + 1} of ${s.ids.length}. Put the letters in the right order.`)}</p>
+    <div class="word">${wortSinn(v)}</div>
+    <div class="salatfelder" id="salatFelder" lang="pt" style="--l:${s.felder.length}">${salatFelder()}</div>
+    ${s.art ? `<div class="result ${s.art === 'offen' ? 'bad' : 'ok'}" role="status">${s.art === 'allein' ? T('Richtig!', 'Right!') : s.art === 'hilfe' ? T('Geschafft!', 'You got it!') : T('Das war die Lösung.', 'This was the answer.')}</div>
+    <div class="mitlaut"><div class="word" lang="pt">${ptLoesung(v)}</div>${laut(v)}</div>
+    ${satzFeld(waehleSatz(v), v)}
+    <button class="btn" type="button" id="salatWeiter" data-act="salatweiter">${s.nr + 1 < s.ids.length ? T('Nächstes Wort', 'Next word') : T('Zum Ergebnis', 'See your result')}</button>`
+    : `<div class="salatkacheln" id="salatKacheln" lang="pt" role="group" aria-label="${T('Buchstaben', 'Letters')}">${salatKacheln()}</div>
+    <p class="wortmeldung small" id="salatMeldung" role="status"></p>
+    <div class="salatknoepfe"><button class="btn ghost" type="button" data-act="salattipp">${T('Tipp', 'Hint')}</button><button class="btn ghost" type="button" data-act="salatleer">${T('Alle zurück', 'Clear')}</button><button class="btn ghost" type="button" data-act="salatauf">${T('Weiß ich nicht', 'Don’t know')}</button></div>`}
+  </div>`;
+}
+/* Mit echter Tastatur: Buchstaben tippen (Akzente darf man weglassen), Rücktaste nimmt den letzten zurück */
+document.addEventListener('keydown', e => {
+  if(!salatLaeuft() || salat.art || $app.inert || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if(e.key === 'Backspace'){ e.preventDefault(); const i = salat.felder.findLastIndex((k, n) => k !== null && !salat.fest.has(n)); if(i >= 0) salatNimm(i); }
+  else if([...e.key].length === 1){
+    const z = e.key.toLowerCase(), frei = salat.kacheln.map((_, k) => k).filter(k => !salat.felder.includes(k));
+    const k = frei.find(x => salat.kacheln[x] === z) ?? frei.find(x => grundform(salat.kacheln[x]) === z);
+    if(k !== undefined) salatLege(k);
+  }
+});
+
 /* ---------- TUTORIAL ----------
    Startet genau einmal von selbst: wenn ein neues Konto das allererste Mal auf der Übersicht ist (d.tutorialOffen = true, Jupiters Wunsch).
    Es gilt schon beim Start als gezeigt, auch wenn man mittendrin schließt. Unter „Konto“ lässt es sich noch einmal ansehen.
@@ -3296,6 +3645,9 @@ const TUTORIAL = [
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
   { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! Je ${PASTEL_BLITZ} richtige Wörter gibt es ${pastelText(1)}. An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! Every ${PASTEL_BLITZ} right words earn you ${pastelText(1)}. It does not change your learning progress.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=geschichten]'), titel:['Mini-Geschichten', 'Mini stories'], text:[`Hier liest du kurze Geschichten auf Portugiesisch und beantwortest Fragen dazu. Die erste ist ab Stufe ${(ALLE_GESCHICHTEN[0] || {}).ab} frei, mit höheren Stufen kommen weitere dazu.`, `Read short stories in Portuguese here and answer questions about them. The first one opens at level ${(ALLE_GESCHICHTEN[0] || {}).ab}, and higher levels unlock more.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=mehrzahl]'), titel:['Die Mehrzahl', 'Plurals'], text:[`Kennst du ${MEHRZAHL_MIN} Nomen, kannst du hier ihre Mehrzahl üben: Aus „o pão“ wird „os pães“. Nach jeder Antwort siehst du die Regel dazu. An deinem Lernstand ändert das nichts.`, `Once you know ${MEHRZAHL_MIN} nouns you can practise their plurals here: “o pão” becomes “os pães”. After every answer you see the rule. It does not change your learning progress.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=salat]'), titel:['Der Buchstabensalat', 'The word scramble'], text:['Hier sind die Buchstaben eines gelernten Worts durcheinandergeraten. Aus „a c s a“ machst du „casa“. Die Übersetzung steht dabei, und ein Tipp legt dir den nächsten Buchstaben hin. An deinem Lernstand ändert das nichts.', 'Here the letters of a word you have learned are mixed up. You turn “a c s a” into “casa”. The translation is shown, and a hint places the next letter for you. It does not change your learning progress.'] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt. Nach je ${KISTE_TAGE} Tagen am Stück bekommst du eine Glückskiste mit einer Überraschung.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day. After every ${KISTE_TAGE} days in a row you get a lucky chest with a surprise.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
@@ -3523,9 +3875,23 @@ $app.addEventListener('click', e => {
   else if(act==='next') weiter();
   else if(act==='paar') tippePaar(t);
   else if(act==='paareweg') pickNext();
+  else if(act==='geschichten') zeigeGeschichten();
+  else if(act==='geschichte') zeigeGeschichte(Number(t.dataset.id));
+  else if(act==='geschichteantwort') geschichteAntwort(Number(t.dataset.frage), Number(t.dataset.a));
   else if(act==='blitz') zeigeBlitz();
   else if(act==='blitzlos') blitzLos();
   else if(act==='blitzweg') blitzAntwort(true);
+  else if(act==='mehrzahl') zeigeMehrzahl();
+  else if(act==='mehrzahllos') mehrzahlLos();
+  else if(act==='mehrzahlweg') mehrzahlPruefe(true);
+  else if(act==='mehrzahlweiter') mehrzahlWeiter();
+  else if(act==='salat') zeigeSalat();
+  else if(act==='salatleg') salatLege(Number(t.dataset.k));
+  else if(act==='salatweg') salatNimm(Number(t.dataset.i));
+  else if(act==='salattipp') salatTipp();
+  else if(act==='salatleer'){ salat.felder = salat.felder.map((k, i) => salat.fest.has(i) ? k : null); salatZeige(); }
+  else if(act==='salatauf') salatFertig('offen');
+  else if(act==='salatweiter') salatWeiter();
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
 $app.addEventListener('mousedown', e => { if(e.target.closest('#blitzForm button,#wortTasten,[data-act=worttipp],[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
@@ -3578,6 +3944,7 @@ $app.addEventListener('submit', async e => {
   const f = e.target;
   if(S.busy) return;
   if(f.id === 'blitzForm') return blitzAntwort();
+  if(f.id === 'mehrzahlForm') return mehrzahlPruefe();
   if(f.id === 'eigenForm') return speichereEigene(f);
   if(f.id === 'authForm'){
     const email = f.email.value.trim(), pw = f.password.value;

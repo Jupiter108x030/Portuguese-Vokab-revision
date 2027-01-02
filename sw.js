@@ -2,7 +2,7 @@
    Eigene Dateien kommen immer zuerst frisch aus dem Netz, damit neue Versionen sofort da sind. Der Speicher hilft nur ohne Internet.
    Anmeldung und Lernfortschritt (Firebase) laufen nicht hier durch und brauchen Internet. */
 const SPEICHER = 'verbago-2'; // Nummer erhöhen, um den alten Speicher zu löschen
-const DATEIEN = ['./', 'app.js', 'vokabeln.js', 'manifest.webmanifest', 'symbole/logo.svg', 'symbole/logo-klein.svg', 'symbole/app-192.png', 'schriften/inter-latin.woff2', 'schriften/space-grotesk-latin.woff2'];
+const DATEIEN = ['./', 'app.js', 'vokabeln.js', 'geschichten.js', 'manifest.webmanifest', 'symbole/logo.svg', 'symbole/logo-klein.svg', 'symbole/app-192.png', 'schriften/inter-latin.woff2', 'schriften/space-grotesk-latin.woff2'];
 /* Diese Adressen ändern ihren Inhalt nie, deshalb reicht einmal laden */
 const FEST = ['https://www.gstatic.com/firebasejs/'];
 
