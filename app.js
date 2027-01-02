@@ -1037,7 +1037,7 @@ async function nimmBild(datei){
    d.heute = { tag, ms, richtig, falsch } = Lernzeit und Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
    d.lernzeiten["2026-12-29"] = Lernzeit dieses Tages in Millisekunden (Anzeige im Kalender), ein Eintrag pro Tag, an dem gelernt wurde.
    Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
-   (Lernen, Fehler üben, Tests, Blitzrunde), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
+   (Lernen, Fehler üben, Tests, Blitzrunde, Buchstabensalat), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
 const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
 let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
 const tagVon = t => { const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; };
@@ -1125,7 +1125,7 @@ const heuteMs = d => heuteStand(d).ms;
 const heuteRichtig = d => heuteStand(d).richtig;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
-  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
+  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft() || salatLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
   if(S.data && !document.hidden && pruefeRekorde(S.data)) persist(); // vor dem Weiterzählen, damit um Mitternacht erst der alte Tag gewertet wird
   if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; S.data.lernzeiten[S.data.heute.tag] = S.data.heute.ms; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
@@ -2025,6 +2025,7 @@ function homeSeite(seite){
     <div class="spielreihe">
       ${wortFeld(d)}
       ${blitzKnopf(d)}
+      ${salatKnopf(d)}
     </div>
     ${heuteFeld(d)}
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
@@ -3102,13 +3103,14 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz, salat:viewSalat };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
   $app.innerHTML = views[S.view]();
   richteHinweis();
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
+  if(S.view === 'salat'){ const el = $app.querySelector('#salatWeiter,#salatTitel,#salatKacheln button'); el.focus({ preventScroll:el.id !== 'salatWeiter' }); }
   if(S.view === 'blitz'){ const el = $app.querySelector('#blitzFeld,#blitzTitel,[data-act=blitzlos]'); el.focus({ preventScroll:true }); }
   if(S.view === 'testend' || S.view === 'einstufungende' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
@@ -3144,10 +3146,12 @@ function zeigeBlitz(){
   if(blitzWoerter(data()).length < BLITZ_MIN) return;
   clearInterval(blitzTimer); blitz = { phase:'start' }; S.view = 'blitz'; render(); scrollTo(0, 0);
 }
-function blitzStapel(ohne){
-  const d = data(), ruhig = e => !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE, alle = mischen(blitzWoerter(d)).filter(e => e.id !== ohne);
+/* Gemischt, aber bald fällige Wörter zuletzt, sonst würde das Spiel beim Lernen die Lösung verraten */
+function spielStapel(d, eintraege){
+  const ruhig = e => !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE, alle = mischen(eintraege);
   return [...alle.filter(ruhig), ...alle.filter(e => !ruhig(e))].map(e => e.id);
 }
+const blitzStapel = ohne => { const d = data(); return spielStapel(d, blitzWoerter(d).filter(e => e.id !== ohne)); };
 function blitzLos(){
   if(!blitz || blitz.phase === 'laeuft' || (blitz.phase === 'ende' && Date.now() - blitz.bis < BLITZ_SPERRE)) return;
   if(TON) TON.cancel();
@@ -3231,6 +3235,125 @@ function viewBlitz(){
   </div>`;
 }
 
+/* ---------- BUCHSTABENSALAT ----------
+   Man sieht die Übersetzung und die durcheinandergewürfelten Buchstaben und tippt das portugiesische Wort zusammen („a c s a“ → „casa“).
+   Eine Runde hat SALAT_RUNDE Wörter. Es kommen nur schon abgefragte Wörter (wie bei der Blitzrunde), die aus einem einzigen Wort bestehen, ohne Pronomen.
+   Akzente und ç stehen auf den Buchstaben. Liegt das Wort falsch da, darf man weiter umlegen. „Tipp“ legt den nächsten richtigen Buchstaben fest hin.
+   „Ohne Hilfe“ zählt ein Wort, das ohne Tipp und beim ersten Mal richtig dalag.
+   Die Runde zählt nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter. Gespeichert wird nichts.
+   salat = { ids, nr, kacheln:[Buchstaben], felder:[Nummer der Kachel oder null], fest:Set der Felder mit Tipp, hilfe, art:'' | 'allein' | 'hilfe' | 'offen' (leer = noch nicht gelöst), ergebnis:[{ id, art }], ende } */
+const SALAT_MIN = 3, SALAT_MAX = 12, SALAT_RUNDE = 10, SALAT_AB = 5; // SALAT_AB = so viele passende Wörter braucht es mindestens
+const SALAT_RE = new RegExp(`^\\p{L}{${SALAT_MIN},${SALAT_MAX}}$`, 'u');
+let salat = null;
+const salatLaeuft = () => !!salat && !salat.ende && S.view === 'salat';
+const salatWoerter = d => blitzWoerter(d).filter(e => { const v = vokabel(e.id); return !v.p && SALAT_RE.test(ptOf(v).normalize('NFC')); });
+const salatZeichen = id => [...ptOf(vokabel(id)).toLowerCase().normalize('NFC')];
+function salatKnopf(d){
+  const frei = salatWoerter(d).length >= SALAT_AB;
+  return `<button class="spiel" type="button" data-act="salat"${frei ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="8" height="8" rx="1.8" transform="rotate(-12 6.5 7.5)"/><rect class="voll" x="13" y="5" width="8" height="8" rx="1.8" transform="rotate(14 17 9)"/><rect x="7.5" y="13.5" width="8" height="8" rx="1.8" transform="rotate(6 11.5 17.5)"/></svg><span><b>${T('Buchstabensalat', 'Word scramble')}</b><small>${frei ? T('Wörter zusammensetzen', 'Put words together') : T('Lerne erst noch ein paar Wörter', 'Learn a few more words first')}</small></span></button>`;
+}
+function zeigeSalat(){
+  const d = data(), alle = salatWoerter(d); if(alle.length < SALAT_AB) return;
+  if(TON) TON.cancel();
+  const vorher = new Set(salat ? salat.ids : []), neu = spielStapel(d, alle); // bei „Noch einmal“ möglichst andere Wörter
+  salat = { ids:[...neu.filter(id => !vorher.has(id)), ...neu.filter(id => vorher.has(id))].slice(0, SALAT_RUNDE), nr:0, ergebnis:[], ende:false };
+  S.view = 'salat'; salatNeu(); render(); $app.scrollIntoView();
+}
+function salatNeu(){
+  const wort = salatZeichen(salat.ids[salat.nr]); let k;
+  do k = mischen(wort); while(k.join('') === wort.join('') && new Set(wort).size > 1); // nie schon fertig sortiert
+  Object.assign(salat, { kacheln:k, felder:wort.map(() => null), fest:new Set(), hilfe:false, art:'' });
+}
+const salatFalsch = () => !salat.art && !salat.felder.includes(null);
+function salatFelder(){
+  const falsch = salatFalsch();
+  return salat.felder.map((k, i) => {
+    const z = k === null ? '' : esc(salat.kacheln[k]), fest = salat.fest.has(i);
+    return z && !fest && !salat.art ? `<button type="button" class="${falsch ? 'falsch' : ''}" data-act="salatweg" data-i="${i}" aria-label="${T(`${z.toUpperCase()} zurücklegen`, `Take back ${z.toUpperCase()}`)}">${z}</button>`
+      : `<span class="${!z ? '' : salat.art && salat.art !== 'offen' ? 'richtig' : 'fest'}"${z ? '' : ` role="img" aria-label="${T('leeres Feld', 'empty space')}"`}>${z}</span>`;
+  }).join('');
+}
+const salatKacheln = () => salat.kacheln.map((z, k) => `<button type="button" data-act="salatleg" data-k="${k}"${salat.felder.includes(k) ? ' disabled' : ''}>${esc(z)}</button>`).join('');
+/* Nach jedem Tippen nur die Buchstaben erneuern. Der Fokus bleibt auf derselben Stelle oder geht auf den nächsten freien Buchstaben */
+function salatZeige(){
+  const a = document.activeElement, war = a && a.closest('#salatFelder,#salatKacheln') ? `[data-act=${a.dataset.act}]${a.dataset.k ? `[data-k="${a.dataset.k}"]` : `[data-i="${a.dataset.i}"]`}:not(:disabled)` : '';
+  document.getElementById('salatFelder').innerHTML = salatFelder(); document.getElementById('salatKacheln').innerHTML = salatKacheln();
+  document.getElementById('salatMeldung').textContent = salatFalsch() ? T('Noch nicht richtig. Tippe oben auf Buchstaben, um sie zurückzulegen.', 'Not right yet. Tap letters at the top to take them back.') : '';
+  if(war){ const el = $app.querySelector(war) || $app.querySelector('#salatKacheln button:not(:disabled),#salatFelder button'); if(el) el.focus({ preventScroll:true }); }
+}
+function salatPruefe(){
+  const wort = salatZeichen(salat.ids[salat.nr]).join('');
+  if(salat.felder.includes(null)) return salatZeige();
+  if(salat.felder.map(k => salat.kacheln[k]).join('') === wort) return salatFertig(salat.hilfe ? 'hilfe' : 'allein');
+  salat.hilfe = true; salatZeige();
+}
+function salatLege(k){
+  const i = salat.felder.indexOf(null); if(salat.art || i < 0 || salat.felder.includes(k)) return;
+  salat.felder[i] = k; salatPruefe();
+}
+function salatNimm(i){ if(salat.art || salat.fest.has(i)) return; salat.felder[i] = null; salatZeige(); }
+function salatTipp(){
+  if(salat.art) return;
+  const wort = salatZeichen(salat.ids[salat.nr]), stimmt = i => salat.felder[i] !== null && salat.kacheln[salat.felder[i]] === wort[i];
+  const i = wort.findIndex((_, n) => !stimmt(n));
+  const passt = salat.kacheln.map((_, k) => k).filter(k => salat.kacheln[k] === wort[i] && !salat.felder.some((f, n) => f === k && stimmt(n))); // Buchstaben, die schon richtig liegen, bleiben dort
+  const k = passt.find(x => !salat.felder.includes(x)) ?? passt[0], alt = salat.felder.indexOf(k);
+  if(alt >= 0) salat.felder[alt] = null;
+  salat.felder[i] = k; salat.fest.add(i); salat.hilfe = true; salatPruefe();
+}
+function salatFertig(art){
+  salat.art = art; salat.ergebnis.push({ id:salat.ids[salat.nr], art });
+  if(art === 'offen'){ // die Lösung hinlegen
+    const frei = new Set(salat.kacheln.keys());
+    salat.felder = salatZeichen(salat.ids[salat.nr]).map(z => { const k = [...frei].find(x => salat.kacheln[x] === z); frei.delete(k); return k; });
+  }
+  render();
+}
+function salatWeiter(){
+  if(!salat.art) return;
+  if(++salat.nr < salat.ids.length) salatNeu(); else salat.ende = true;
+  render(); $app.scrollIntoView();
+}
+function viewSalat(){
+  const s = salat;
+  if(s.ende){
+    const allein = s.ergebnis.filter(e => e.art === 'allein').length, rest = s.ergebnis.filter(e => e.art !== 'allein');
+    return `${topbar()}
+  <div class="card">
+    <h2 id="salatTitel" tabindex="-1">${rest.length ? T('Runde geschafft!', 'Round finished!') : T('Alles ohne Hilfe, super!', 'All without help, great!')}</h2>
+    <p class="blitzergebnis"><b>${allein} ${T('von', 'of')} ${s.ids.length}</b><span>${T('beim ersten Mal und ohne Hilfe', 'on the first try and without help')}</span></p>
+    ${rest.length ? `<div class="field"><h3>${T('Diese Wörter waren schwerer', 'These words were harder')}</h3><div class="list">${rest.map(({ id, art }) => { const v = vokabel(id); return `<div class="item"><div><div class="pt">${esc(anzeigePt(v))}${gen(v)} ${laut(v, true)}</div><div class="small">${esc(anzeigeDe(v))}</div><div class="small muted">${art === 'offen' ? T('Nicht gelöst', 'Not solved') : T('Mit Tipp oder nach mehreren Versuchen', 'With a hint or after several tries')}</div></div></div>`; }).join('')}</div></div>` : ''}
+    <div class="actions"><button class="btn" type="button" data-act="salat">${T('Noch eine Runde', 'Play another round')}</button><button class="btn ghost" type="button" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+    <p class="note">${T('Der Buchstabensalat ändert nichts an deinem Lernstand.', 'The word scramble does not change your learning progress.')}</p>
+  </div>`;
+  }
+  const v = vokabel(s.ids[s.nr]);
+  return `${topbar()}
+  <div class="card salatkarte">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2>${T('Buchstabensalat', 'Word scramble')}</h2><button class="btn ghost small" type="button" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
+    <p class="small muted">${T(`Wort ${s.nr + 1} von ${s.ids.length}. Bring die Buchstaben in die richtige Reihenfolge.`, `Word ${s.nr + 1} of ${s.ids.length}. Put the letters in the right order.`)}</p>
+    <div class="word">${wortSinn(v)}</div>
+    <div class="salatfelder" id="salatFelder" lang="pt" style="--l:${s.felder.length}">${salatFelder()}</div>
+    ${s.art ? `<div class="result ${s.art === 'offen' ? 'bad' : 'ok'}" role="status">${s.art === 'allein' ? T('Richtig!', 'Right!') : s.art === 'hilfe' ? T('Geschafft!', 'You got it!') : T('Das war die Lösung.', 'This was the answer.')}</div>
+    <div class="mitlaut"><div class="word" lang="pt">${ptLoesung(v)}</div>${laut(v)}</div>
+    ${satzFeld(waehleSatz(v), v)}
+    <button class="btn" type="button" id="salatWeiter" data-act="salatweiter">${s.nr + 1 < s.ids.length ? T('Nächstes Wort', 'Next word') : T('Zum Ergebnis', 'See your result')}</button>`
+    : `<div class="salatkacheln" id="salatKacheln" lang="pt" role="group" aria-label="${T('Buchstaben', 'Letters')}">${salatKacheln()}</div>
+    <p class="wortmeldung small" id="salatMeldung" role="status"></p>
+    <div class="salatknoepfe"><button class="btn ghost" type="button" data-act="salattipp">${T('Tipp', 'Hint')}</button><button class="btn ghost" type="button" data-act="salatleer">${T('Alle zurück', 'Clear')}</button><button class="btn ghost" type="button" data-act="salatauf">${T('Weiß ich nicht', 'Don’t know')}</button></div>`}
+  </div>`;
+}
+/* Mit echter Tastatur: Buchstaben tippen (Akzente darf man weglassen), Rücktaste nimmt den letzten zurück */
+document.addEventListener('keydown', e => {
+  if(!salatLaeuft() || salat.art || $app.inert || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  if(e.key === 'Backspace'){ e.preventDefault(); const i = salat.felder.findLastIndex((k, n) => k !== null && !salat.fest.has(n)); if(i >= 0) salatNimm(i); }
+  else if([...e.key].length === 1){
+    const z = e.key.toLowerCase(), frei = salat.kacheln.map((_, k) => k).filter(k => !salat.felder.includes(k));
+    const k = frei.find(x => salat.kacheln[x] === z) ?? frei.find(x => grundform(salat.kacheln[x]) === z);
+    if(k !== undefined) salatLege(k);
+  }
+});
+
 /* ---------- TUTORIAL ----------
    Startet genau einmal von selbst: wenn ein neues Konto das allererste Mal auf der Übersicht ist (d.tutorialOffen = true, Jupiters Wunsch).
    Es gilt schon beim Start als gezeigt, auch wenn man mittendrin schließt. Unter „Konto“ lässt es sich noch einmal ansehen.
@@ -3296,6 +3419,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
   { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! Je ${PASTEL_BLITZ} richtige Wörter gibt es ${pastelText(1)}. An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! Every ${PASTEL_BLITZ} right words earn you ${pastelText(1)}. It does not change your learning progress.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=salat]'), titel:['Der Buchstabensalat', 'The word scramble'], text:['Hier sind die Buchstaben eines gelernten Worts durcheinandergeraten. Aus „a c s a“ machst du „casa“. Die Übersetzung steht dabei, und ein Tipp legt dir den nächsten Buchstaben hin. An deinem Lernstand ändert das nichts.', 'Here the letters of a word you have learned are mixed up. You turn “a c s a” into “casa”. The translation is shown, and a hint places the next letter for you. It does not change your learning progress.'] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt. Nach je ${KISTE_TAGE} Tagen am Stück bekommst du eine Glückskiste mit einer Überraschung.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day. After every ${KISTE_TAGE} days in a row you get a lucky chest with a surprise.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
@@ -3526,6 +3650,13 @@ $app.addEventListener('click', e => {
   else if(act==='blitz') zeigeBlitz();
   else if(act==='blitzlos') blitzLos();
   else if(act==='blitzweg') blitzAntwort(true);
+  else if(act==='salat') zeigeSalat();
+  else if(act==='salatleg') salatLege(Number(t.dataset.k));
+  else if(act==='salatweg') salatNimm(Number(t.dataset.i));
+  else if(act==='salattipp') salatTipp();
+  else if(act==='salatleer'){ salat.felder = salat.felder.map((k, i) => salat.fest.has(i) ? k : null); salatZeige(); }
+  else if(act==='salatauf') salatFertig('offen');
+  else if(act==='salatweiter') salatWeiter();
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
 $app.addEventListener('mousedown', e => { if(e.target.closest('#blitzForm button,#wortTasten,[data-act=worttipp],[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
