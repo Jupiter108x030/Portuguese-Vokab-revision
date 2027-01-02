@@ -397,7 +397,7 @@ function fixData(d){
   const eigene = setzeEigene(d.eigene); // zuerst, denn alles andere geht die Vokabeln durch
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), pokal:bauePokal(d), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), mehrzahl:baueMehrzahl(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), pokal:bauePokal(d), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
    d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
@@ -1037,7 +1037,7 @@ async function nimmBild(datei){
    d.heute = { tag, ms, richtig, falsch } = Lernzeit und Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
    d.lernzeiten["2026-12-29"] = Lernzeit dieses Tages in Millisekunden (Anzeige im Kalender), ein Eintrag pro Tag, an dem gelernt wurde.
    Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
-   (Lernen, Fehler üben, Tests, Blitzrunde), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
+   (Lernen, Fehler üben, Tests, Blitzrunde, Mehrzahl), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
 const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
 let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
 const tagVon = t => { const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; };
@@ -1125,7 +1125,7 @@ const heuteMs = d => heuteStand(d).ms;
 const heuteRichtig = d => heuteStand(d).richtig;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
-  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
+  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft() || mehrzahlLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
   if(S.data && !document.hidden && pruefeRekorde(S.data)) persist(); // vor dem Weiterzählen, damit um Mitternacht erst der alte Tag gewertet wird
   if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; S.data.lernzeiten[S.data.heute.tag] = S.data.heute.ms; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
@@ -2025,6 +2025,7 @@ function homeSeite(seite){
     <div class="spielreihe">
       ${wortFeld(d)}
       ${blitzKnopf(d)}
+      ${mehrzahlKnopf(d)}
     </div>
     ${heuteFeld(d)}
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
@@ -3102,7 +3103,7 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz, mehrzahl:viewMehrzahl };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
@@ -3110,6 +3111,7 @@ function render(){
   richteHinweis();
   if(S.view === 'home') S.fade = null; // Verblassen nur einmal zeigen
   if(S.view === 'blitz'){ const el = $app.querySelector('#blitzFeld,#blitzTitel,[data-act=blitzlos]'); el.focus({ preventScroll:true }); }
+  if(S.view === 'mehrzahl'){ const el = $app.querySelector('#nextBtn,#mehrzahlTitel,#a0:enabled') || $app.querySelector('[data-act=mehrzahllos]'); el.focus({ preventScroll:el.id !== 'nextBtn' }); }
   if(S.view === 'testend' || S.view === 'einstufungende' || (S.view === 'feedback' && S.info)) document.getElementById('nextBtn').focus();
   if(S.view==='quiz'){
     if(S.paare){ const b = document.getElementById('nextBtn') || $app.querySelector('.paar'); b.focus({ preventScroll:!b.id }); }
@@ -3231,6 +3233,138 @@ function viewBlitz(){
   </div>`;
 }
 
+/* ---------- MEHRZAHL ÜBEN ----------
+   Eigene Übung auf der Übersicht (Jupiters Wunsch): Aus „o pão“ wird „os pães“. Der Artikel steht schon da, getippt wird nur das Wort („os pães“ zählt auch).
+   Eine Runde hat MEHRZAHL_RUNDE Nomen, nur schon abgefragte aus den Stufen bis zur erreichten, und nur solche mit pl in vokabeln.js.
+   Zuerst kommen die, die zuletzt falsch waren (höchstens MEHRZAHL_FALSCH), dann bis MEHRZAHL_KNIFFLIG knifflige (nicht einfach ein -s dran), der Rest sind einfache.
+   Alle Akzente müssen stimmen, wie beim Lernen. Nach jeder Antwort steht die passende Regel da.
+   Die Übung zählt nicht als Frage: Status, Abstände, Fehler-Speicher und Pastéis bleiben, wie sie sind. Nur die Lernzeit läuft weiter.
+   d.mehrzahl = [ids], deren Mehrzahl zuletzt falsch war. Ist sie wieder richtig, fällt die id heraus.
+   mehrzahl = { phase:'start' | 'laeuft' | 'ende', stapel:[ids], nr, richtig, antwort, geprueft, gut, offen:[{ id, antwort }] } */
+const MEHRZAHL_RUNDE = 10, MEHRZAHL_MIN = 10, MEHRZAHL_FALSCH = 5, MEHRZAHL_KNIFFLIG = 7;
+let mehrzahl = null;
+const mehrzahlLaeuft = () => !!mehrzahl && mehrzahl.phase === 'laeuft' && S.view === 'mehrzahl';
+function baueMehrzahl(d){ return Array.isArray(d.mehrzahl) ? [...new Set(d.mehrzahl)].filter(id => VOCAB.some(v => v.id === id && v.pl)) : []; }
+const plFormen = v => v.pl.split('|');
+const plArtikel = v => v.g === 'f' ? 'as' : 'os';
+const plKnifflig = v => plFormen(v)[0] !== v.pt + 's';
+/* Regeln: erste passende gilt. passt(Einzahl, Mehrzahl) bekommt das Wort, das sich verändert, bei „casa de banho“ also „casa“ und „casas“ */
+const PL_REGELN = [
+  { passt:(e, m) => e === m, bsp:['o lápis', 'os lápis'], text:['Endet ein Wort auf ein unbetontes -s, bleibt es gleich.', 'If a word ends in an unstressed -s, it stays the same.'] },
+  { passt:(e, m) => e.endsWith('ão') && m.endsWith('ões'), bsp:['o avião', 'os aviões'], text:['Die meisten Wörter auf -ão bekommen -ões.', 'Most words in -ão change to -ões.'] },
+  { passt:(e, m) => e.endsWith('ão') && m.endsWith('ães'), bsp:['o pão', 'os pães'], text:['Nur wenige Wörter auf -ão bekommen -ães. Die muss man sich merken.', 'Only a few words in -ão change to -ães. You have to memorise them.'] },
+  { passt:(e, m) => e.endsWith('ão') && m.endsWith('ãos'), bsp:['a mão', 'as mãos'], text:['Einige Wörter auf -ão bekommen nur ein -s. Die muss man sich merken.', 'Some words in -ão only take an -s. You have to memorise them.'] },
+  { passt:e => e.endsWith('m'), bsp:['o homem', 'os homens'], text:['Aus -m am Ende wird -ns.', 'A final -m changes to -ns.'] },
+  { passt:e => e.endsWith('l'), bsp:['o jornal', 'os jornais'], text:['Aus -l am Ende wird -is: -al wird zu -ais, -el zu -éis oder -eis, -ol zu -óis.', 'A final -l changes to -is: -al becomes -ais, -el becomes -éis or -eis, -ol becomes -óis.'] },
+  { passt:e => /[rzs]$/.test(e), bsp:['a flor', 'as flores'], text:['Nach -r, -z und betontem -s am Ende kommt -es dazu.', 'After a final -r, -z or stressed -s, add -es.'] },
+  { passt:() => true, bsp:['a casa', 'as casas'], text:['Endet ein Wort auf einen Vokal, kommt meistens nur ein -s dazu.', 'If a word ends in a vowel, you usually just add -s.'] }
+];
+/* Zusätze zu einzelnen Wörtern, bei denen die Regel allein nicht reicht */
+const PL_EXTRA = {
+  'avô':['„os avôs“ sind die Großväter. „os avós“ zählt auch, das heißt meistens „die Großeltern“.', '“os avôs” are the grandfathers. “os avós” counts too, it usually means “the grandparents”.'],
+  'avó':['„as avós“ sind die Großmütter, „os avós“ die Großeltern.', '“as avós” are the grandmothers, “os avós” the grandparents.'],
+  'pai':['„os pais“ heißt meistens „die Eltern“.', '“os pais” usually means “the parents”.'],
+  'mês':['Der Akzent fällt dabei weg.', 'The accent is dropped.'],
+  'raiz':['Dabei kommt ein Akzent auf das i.', 'The i gets an accent.'],
+  'verão':['„verãos“ kommt seltener vor und zählt auch.', '“verãos” is less common and counts too.'],
+  'pôr do sol':['Nur „pôr“ verändert sich und verliert dabei den Akzent.', 'Only “pôr” changes, and it loses its accent.'],
+  'guarda-chuva':['„guarda“ bleibt gleich, denn es kommt vom Verb „guardar“.', '“guarda” stays the same because it comes from the verb “guardar”.']
+};
+function plRegel(v){
+  const e = v.pt.split(/[ -]/), m = plFormen(v)[0].split(/[ -]/), anders = e.map((w, i) => i).filter(i => e[i] !== m[i]), i = anders[0] ?? 0;
+  const regel = PL_REGELN.find(r => r.passt(e[i], m[i])), extra = PL_EXTRA[v.pt];
+  const teile = extra || e.length < 2 || !anders.length ? '' : anders.length > 1 ? T('Hier stehen beide Wörter in der Mehrzahl.', 'Both words take the plural here.') : T(`Nur „${e[i]}“ steht in der Mehrzahl, der Rest bleibt gleich.`, `Only “${e[i]}” takes the plural, the rest stays the same.`);
+  return [T(...regel.text), teile, extra && T(...extra)].filter(Boolean).join(' ');
+}
+function mehrzahlWoerter(d){ const da = new Set(vocabUpTo(d.level).filter(v => v.pl).map(v => v.id)); return eintraege(d).filter(e => e.status !== 'neu' && da.has(e.id)).map(e => vokabel(e.id)); }
+const MEHRZAHL_BILD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.5V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3M5.5 8.5h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9.5 11.7v5.6M6.7 14.5h5.6"/></svg>';
+function mehrzahlKnopf(d){
+  const frei = mehrzahlWoerter(d).length >= MEHRZAHL_MIN, n = d.mehrzahl.length;
+  return `<button class="spiel" type="button" data-act="mehrzahl" ${frei ? '' : 'disabled'}>${MEHRZAHL_BILD}<span><b>${T('Mehrzahl üben', 'Practise plurals')}</b><small>${!frei ? T(`ab ${MEHRZAHL_MIN} gelernten Nomen`, `from ${MEHRZAHL_MIN} learned nouns`) : n ? T(`${n} noch einmal üben`, `${n} to practise again`) : 'o pão, os pães'}</small></span></button>`;
+}
+function zeigeMehrzahl(){
+  if(mehrzahlWoerter(data()).length < MEHRZAHL_MIN) return;
+  mehrzahl = { phase:'start' }; S.view = 'mehrzahl'; render(); scrollTo(0, 0);
+}
+/* Wörter, die beim Lernen gleich dran sind, kommen zuletzt, sonst würde die Übung dort die Lösung verraten */
+function mehrzahlStapel(){
+  const d = data(), ruhig = v => { const e = eintrag(d, v.id); return !tagFaellig(e) && e.ab > d.frage + PAARE_RUHE; };
+  const gemischt = mischen(mehrzahlWoerter(d)), alle = [...gemischt.filter(ruhig), ...gemischt.filter(v => !ruhig(v))], runde = [];
+  const nimm = (passt, bis) => alle.forEach(v => { if(runde.length < bis && !runde.includes(v) && passt(v)) runde.push(v); });
+  nimm(v => d.mehrzahl.includes(v.id), MEHRZAHL_FALSCH);
+  nimm(plKnifflig, MEHRZAHL_KNIFFLIG);
+  nimm(v => !plKnifflig(v), MEHRZAHL_RUNDE);
+  nimm(() => true, MEHRZAHL_RUNDE);
+  return mischen(runde).map(v => v.id);
+}
+function mehrzahlLos(){
+  if(!mehrzahl || mehrzahl.phase === 'laeuft') return;
+  mehrzahl = { phase:'laeuft', stapel:mehrzahlStapel(), nr:0, richtig:0, antwort:'', geprueft:false, gut:false, offen:[] };
+  render(); $app.querySelector('.card').scrollIntoView(); // das Feld bekommt den Fokus noch im Klick, sonst ginge die Handy-Tastatur nicht auf
+}
+function mehrzahlPruefe(weg = false){
+  if(!mehrzahlLaeuft() || mehrzahl.geprueft) return;
+  const feld = document.getElementById('a0'), v = vokabel(mehrzahl.stapel[mehrzahl.nr]), d = data();
+  const antwort = weg ? '' : feld.value.trim().replace(new RegExp(`^${plArtikel(v)}\\s+(?=\\S)`, 'i'), '');
+  if(!antwort && !weg){ feld.focus(); return; }
+  const gut = plFormen(v).includes(norm(antwort));
+  Object.assign(mehrzahl, { antwort, gut, geprueft:true });
+  if(gut) mehrzahl.richtig++; else mehrzahl.offen.push({ id:v.id, antwort });
+  d.mehrzahl = d.mehrzahl.filter(id => id !== v.id); if(!gut) d.mehrzahl.push(v.id);
+  persist(); render();
+}
+function mehrzahlWeiter(){
+  if(!mehrzahlLaeuft() || !mehrzahl.geprueft) return;
+  Object.assign(mehrzahl, { nr:mehrzahl.nr + 1, antwort:'', geprueft:false, gut:false });
+  if(mehrzahl.nr >= mehrzahl.stapel.length){ mehrzahl.phase = 'ende'; render(); scrollTo(0, 0); } else render();
+}
+const plGross = (v, form = plFormen(v)[0]) => gross(form, v);
+const plPaar = v => `<span lang="pt">${artikelVon(v)} ${esc(anzeigePt(v))} → <b>${plArtikel(v)} ${esc(plGross(v))}</b></span>`;
+function mehrzahlErgebnis(v){
+  const m = mehrzahl, regel = `<small>${esc(plRegel(v))}</small>`, sinn = `<small><span lang="pt">${esc(anzeigePt(v))}</span> = ${esc(anzeigeDe(v))}</small>`;
+  if(m.gut) return `<div class="result ok">${T('Richtig!', 'Correct!')} ${plPaar(v)}${sinn}${regel}</div>`;
+  const gleich = z => z.toLowerCase(), loesung = plGross(v), u = m.antwort && m.antwort.length <= 80 ? unterschied(m.antwort, loesung, gleich) : null;
+  const vergleich = u && u.kosten <= MARKIEREN_BIS * Math.max(m.antwort.length, loesung.length)
+    ? `<dl class="vergleich"><dt>${T('Du', 'You')}</dt><dd lang="pt">${markiert(m.antwort, u.a)}</dd><dt>${T('Richtig', 'Correct')}</dt><dd lang="pt">${markiert(loesung, u.b)}</dd></dl>` : '';
+  const akzent = m.antwort && plFormen(v).some(f => ohneAkzent(f) === ohneAkzent(norm(m.antwort))) ? `<small>${T('Nur die Akzente stimmen nicht.', 'Only the accents are wrong.')}</small>` : '';
+  return `<div class="result bad">${T('Nicht ganz. Richtig wäre:', 'Not quite. The right answer is:')} ${plPaar(v)}${vergleich}${akzent}${sinn}${regel}</div>`;
+}
+function viewMehrzahl(){
+  const m = mehrzahl;
+  if(m.phase === 'laeuft'){
+    const v = vokabel(m.stapel[m.nr]), zahl = m.stapel.length;
+    return `${topbar()}
+  <div class="card">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="eyebrow">${T('Mehrzahl üben', 'Practise plurals')} · ${m.nr + 1}/${zahl}</span><button class="btn ghost small" data-act="home" style="flex:none">${T('Beenden', 'Quit')}</button></div>
+    <div class="progress" aria-hidden="true"><i style="width:${Math.round((m.nr + (m.geprueft ? 1 : 0)) / zahl * 100)}%"></i></div>
+    <div><p class="muted">${T('Wie heißt die Mehrzahl?', 'What is the plural?')}</p><div class="mitlaut"><div class="word" lang="pt">${artikelVon(v)} ${esc(anzeigePt(v))}</div>${m.geprueft ? lautKnopf(esc(`${plArtikel(v)} ${plFormen(v)[0]}`)) : ''}</div></div>
+    <form id="mehrzahlForm" class="bars" novalidate>
+      <div class="plzeile"><span lang="pt" aria-hidden="true">${plArtikel(v)}</span><input class="bar${m.geprueft ? m.gut ? ' ok' : ' bad' : ''}" id="a0" type="text" lang="pt" aria-label="${T(`Mehrzahl, nach dem Artikel „${plArtikel(v)}“`, `Plural, after the article “${plArtikel(v)}”`)}" placeholder="${T('Mehrzahl', 'Plural')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" value="${esc(m.antwort)}" ${m.geprueft ? 'disabled' : ''}></div>
+      ${m.geprueft ? '' : `<div class="zeichen" role="group" aria-label="${T('Sonderzeichen einfügen', 'Insert special characters')}">${SONDERZEICHEN.map(z => `<button type="button" data-act="zeichen" data-z="${z}">${z}</button>`).join('')}</div>
+      <button class="btn" type="submit">${T('Prüfen', 'Check')}</button><button class="btn ghost" type="button" data-act="mehrzahlweg">${T('Weiß ich nicht', 'I don’t know')}</button>`}
+    </form>
+    ${m.geprueft ? `<div role="status">${mehrzahlErgebnis(v)}</div>
+    <button class="btn" id="nextBtn" type="button" data-act="mehrzahlweiter">${m.nr + 1 < zahl ? T('Weiter', 'Next') : T('Zum Ergebnis', 'See result')}</button>` : ''}
+  </div>`;
+  }
+  if(m.phase === 'ende') return `${topbar()}
+  <div class="card">
+    <h2 id="mehrzahlTitel" tabindex="-1">${m.offen.length ? T('Runde geschafft!', 'Round finished!') : T('Alles richtig!', 'All correct!')}</h2>
+    <p class="blitzergebnis"><b>${m.richtig}</b><span>${T(`von ${m.stapel.length} richtig`, `of ${m.stapel.length} correct`)}</span></p>
+    ${m.offen.length ? `<div class="field"><h3>${T('Das kommt in der nächsten Runde wieder', 'These come back in the next round')}</h3><div class="list">${m.offen.slice(0, MEHRZAHL_FALSCH).map(mehrzahlZeile).join('')}</div>
+      ${m.offen.length > MEHRZAHL_FALSCH ? `<h3>${T('Das kommt später wieder', 'These come back later')}</h3><div class="list">${m.offen.slice(MEHRZAHL_FALSCH).map(mehrzahlZeile).join('')}</div>` : ''}</div>` : ''}
+    <div class="actions"><button class="btn" data-act="mehrzahllos">${T('Noch eine Runde', 'Another round')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+  </div>`;
+  return `${topbar()}
+  <div class="card">
+    <div><h2>${T('Mehrzahl üben', 'Practise plurals')}</h2><p class="muted">${T(`Du siehst ein Nomen in der Einzahl und tippst die Mehrzahl ein. Eine Runde hat ${MEHRZAHL_RUNDE} Nomen, die du schon gelernt hast. Was falsch war, kommt später wieder.`, `You see a noun in the singular and type in its plural. A round has ${MEHRZAHL_RUNDE} nouns you have already learned. Wrong ones come back later.`)}</p></div>
+    <div class="actions"><button class="btn" data-act="mehrzahllos">${T('Los geht’s', 'Let’s go')}</button><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+    <div class="field"><h3>${T('Die Regeln', 'The rules')}</h3><ul class="plregeln">${[...PL_REGELN].reverse().map(r => `<li><b lang="pt">${r.bsp[0]} → ${r.bsp[1]}</b><span>${T(...r.text)}</span></li>`).join('')}</ul></div>
+    <p class="note">${T('An deinem Lernstand ändert die Übung nichts.', 'This exercise does not change your learning progress.')}</p>
+  </div>`;
+}
+const mehrzahlZeile = ({ id, antwort }) => { const v = vokabel(id); return `<div class="item"><div><div class="pt">${plPaar(v)}</div>${antwort ? `<div class="small muted">${T('Deine Antwort:', 'Your answer:')} ${esc(antwort)}</div>` : ''}</div>${lautKnopf(esc(`${plArtikel(v)} ${plFormen(v)[0]}`), true)}</div>`; };
+
 /* ---------- TUTORIAL ----------
    Startet genau einmal von selbst: wenn ein neues Konto das allererste Mal auf der Übersicht ist (d.tutorialOffen = true, Jupiters Wunsch).
    Es gilt schon beim Start als gezeigt, auch wenn man mittendrin schließt. Unter „Konto“ lässt es sich noch einmal ansehen.
@@ -3296,6 +3430,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
   { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! Je ${PASTEL_BLITZ} richtige Wörter gibt es ${pastelText(1)}. An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! Every ${PASTEL_BLITZ} right words earn you ${pastelText(1)}. It does not change your learning progress.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=mehrzahl]'), titel:['Die Mehrzahl', 'Plurals'], text:[`Kennst du ${MEHRZAHL_MIN} Nomen, kannst du hier ihre Mehrzahl üben: Aus „o pão“ wird „os pães“. Nach jeder Antwort siehst du die Regel dazu. An deinem Lernstand ändert das nichts.`, `Once you know ${MEHRZAHL_MIN} nouns you can practise their plurals here: “o pão” becomes “os pães”. After every answer you see the rule. It does not change your learning progress.`] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt. Nach je ${KISTE_TAGE} Tagen am Stück bekommst du eine Glückskiste mit einer Überraschung.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day. After every ${KISTE_TAGE} days in a row you get a lucky chest with a surprise.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
@@ -3526,6 +3661,10 @@ $app.addEventListener('click', e => {
   else if(act==='blitz') zeigeBlitz();
   else if(act==='blitzlos') blitzLos();
   else if(act==='blitzweg') blitzAntwort(true);
+  else if(act==='mehrzahl') zeigeMehrzahl();
+  else if(act==='mehrzahllos') mehrzahlLos();
+  else if(act==='mehrzahlweg') mehrzahlPruefe(true);
+  else if(act==='mehrzahlweiter') mehrzahlWeiter();
 });
 /* Sonderzeichen-Tasten, Lautsprecher und Wörterhilfe nehmen dem Eingabefeld nicht den Fokus, damit die Handy-Tastatur offen bleibt */
 $app.addEventListener('mousedown', e => { if(e.target.closest('#blitzForm button,#wortTasten,[data-act=worttipp],[data-act=zeichen],[data-act=laut],[data-act=hilfe],[data-act=sucheaus],[data-act=sucheweg],[data-act=eigensucheweg]')) e.preventDefault(); });
@@ -3578,6 +3717,7 @@ $app.addEventListener('submit', async e => {
   const f = e.target;
   if(S.busy) return;
   if(f.id === 'blitzForm') return blitzAntwort();
+  if(f.id === 'mehrzahlForm') return mehrzahlPruefe();
   if(f.id === 'eigenForm') return speichereEigene(f);
   if(f.id === 'authForm'){
     const email = f.email.value.trim(), pw = f.password.value;
