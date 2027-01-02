@@ -507,6 +507,10 @@ body.wischt{overflow-x:hidden}
 .salatknoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .salatknoepfe .btn{padding-inline:6px;font-size:.9rem}
 #salatTitel:focus{outline:none}
+/* Schmale Handys: lange Namen wie „Buchstabensalat“ sauber trennen */
+.spiel{hyphens:auto}
+.salatkarte h2{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+@media (max-width:350px){.spiel{gap:8px;padding:8px 10px}.spiel>svg{width:22px;height:22px}.salatkarte h2{font-size:1.25rem}}
 /* Wort des Tages: Gitter aus Buchstabenfeldern (--l = Länge des Worts) und eigene Tastatur */
 .wortgitter{display:grid;gap:6px;width:100%;max-width:calc(var(--l)*56px);margin:0 auto}
 .wortzeile{display:grid;grid-template-columns:repeat(var(--l),minmax(0,1fr));gap:6px}
