@@ -232,7 +232,7 @@ function hilfeWeg(){
 function zeigeHilfe(wort){
   const offen = wort.hasAttribute('aria-expanded');
   hilfeWeg(); if(offen) return;
-  const satz = wort.closest('.lueckensatz'), blase = document.createElement('span');
+  const satz = wort.closest('.lueckensatz,.geschichtentext'), blase = document.createElement('span');
   blase.className = 'hilfeblase'; blase.lang = SPRACHE; blase.setAttribute('role', 'status'); blase.textContent = wort.dataset.text;
   satz.append(blase); wort.setAttribute('aria-expanded', 'true');
   const w = wort.getClientRects()[0], r = satz.getBoundingClientRect();
@@ -397,7 +397,7 @@ function fixData(d){
   const eigene = setzeEigene(d.eigene); // zuerst, denn alles andere geht die Vokabeln durch
   const gold = {}; Object.keys(d.gold || {}).forEach(k => { if(d.gold[k] && Number(k) < (d.passed || 0)) gold[k] = true; });
   const passed = Math.max(0, Math.min(STUFEN.length, Math.floor(Number(d.passed)) || 0));
-  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), pokal:bauePokal(d), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
+  return { gold, eigene, tutorialOffen:d.tutorialOffen === true, right:d.right||0, miss:d.miss||0, lernzeit:Math.max(0, Number(d.lernzeit) || 0), heute:{ tag:String((d.heute || {}).tag || ''), ms:Math.max(0, Number((d.heute || {}).ms) || 0), richtig:Math.max(0, Number((d.heute || {}).richtig) || 0), falsch:Math.max(0, Number((d.heute || {}).falsch) || 0) }, lernzeiten:baueLernzeiten(d), antworten:baueAntworten(d), rueckblick:baueRueckblick(d), rekorde:baueRekorde(d), geschichten:baueGeschichten(d), lerntage:baueTage(d.lerntage), doppeltage:baueTage(d.doppeltage), ...baueKasse(d), ohneFehler:baueOhneFehler(d), eselsbruecken:baueEselsbruecken(d), verwechselt:baueVerwechselt(d), wort:baueWort(d), rang:Math.max(0, Math.floor(Number(d.rang)) || 0), pokal:bauePokal(d), passed, einstufung:baueEinstufung(d, passed), zeiten:baueZeiten(d, passed), level:0, frage:d.frage||0, letzteNeu:d.letzteNeu||0, stufen:baueOrdner(d), sex:(d.sex==='f'?'f':'m'), sprache:(d.sprache==='en'?'en':'de') };
 }
 /* ---------- ESELSBRÜCKEN (pro Nutzer) ----------
    d.eselsbruecken[Vokabel-id] = eigener Text zu dieser Vokabel, '' = gelöscht.
@@ -1037,7 +1037,7 @@ async function nimmBild(datei){
    d.heute = { tag, ms, richtig, falsch } = Lernzeit und Antworten des Tages (Anzeige auf der Übersicht), beginnt um Mitternacht Ortszeit bei 0.
    d.lernzeiten["2026-12-29"] = Lernzeit dieses Tages in Millisekunden (Anzeige im Kalender), ein Eintrag pro Tag, an dem gelernt wurde.
    Gezählt wird nur, solange eine Frage oder ihr Ergebnis offen ist
-   (Lernen, Fehler üben, Tests, Blitzrunde), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
+   (Lernen, Fehler üben, Tests, Blitzrunde, Mini-Geschichten), die Seite sichtbar ist und in der letzten Minute etwas getippt oder geklickt wurde. */
 const PAUSE_NACH = 60000, ZEIT_SPEICHERN = 30000;
 let zeitZuletzt = Date.now(), zeitAktiv = 0, zeitOffen = 0;
 const tagVon = t => { const z = n => String(n).padStart(2, '0'); return `${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`; };
@@ -1125,7 +1125,7 @@ const heuteMs = d => heuteStand(d).ms;
 const heuteRichtig = d => heuteStand(d).richtig;
 function zeitTick(){
   const jetzt = Date.now(), dauer = Math.max(0, Math.min(2000, jetzt - zeitZuletzt)); zeitZuletzt = jetzt; // höchstens 2 Sekunden pro Schritt, z. B. nach dem Ruhezustand
-  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
+  const lernt = S.data && ((S.view === 'quiz' && S.item) || blitzLaeuft() || geschichteLaeuft()) && !document.hidden && jetzt - zeitAktiv < PAUSE_NACH;
   if(S.data && !document.hidden && pruefeRekorde(S.data)) persist(); // vor dem Weiterzählen, damit um Mitternacht erst der alte Tag gewertet wird
   if(lernt){ S.data.lernzeit += dauer; S.data.heute = { ...heuteStand(S.data), ms:heuteMs(S.data) + dauer }; S.data.lernzeiten[S.data.heute.tag] = S.data.heute.ms; zeitOffen += dauer; pruefeLerntag(S.data); }
   if(zeitOffen >= ZEIT_SPEICHERN || (zeitOffen && !lernt)) zeitSpeichern();
@@ -2025,6 +2025,7 @@ function homeSeite(seite){
     <div class="spielreihe">
       ${wortFeld(d)}
       ${blitzKnopf(d)}
+      ${geschichtenKnopf(d)}
     </div>
     ${heuteFeld(d)}
     ${S.saveErr ? `<p class="err">${T('Dein Fortschritt konnte nicht gespeichert werden. Prüfe deine Verbindung.', 'Your progress could not be saved. Check your connection.')}</p>` : ''}
@@ -3102,7 +3103,7 @@ function viewWrongs(){
 }
 
 function render(){
-  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz };
+  const views = { auth:viewAuth, forgot:viewForgot, home:viewHome, account:viewAccount, kalender:viewKalender, rueckblick:viewRueckblick, pasteis:viewPasteis, kiste:viewKiste, feedback:viewFeedback, quiz:viewQuiz, wrongs:viewWrongs, progress:viewProgress, testend:viewTestEnd, einstufung:viewEinstufung, einstufungende:viewEinstufungEnde, choice:viewChoice, eigene:viewEigene, wort:viewWort, blitz:viewBlitz, geschichten:viewGeschichten, geschichte:viewGeschichte };
   if(S.view === 'home' && S.fade !== null) S.seite = seiteVon(S.fade); // nach einem Test die Seite dieser Stufe zeigen
   $app.classList.toggle('wide', S.view === 'home');
   if(S.view === 'eigene') ladeWoerterbuch();
@@ -3231,6 +3232,97 @@ function viewBlitz(){
   </div>`;
 }
 
+/* ---------- MINI-GESCHICHTEN (Texte in geschichten.js) ----------
+   Kurze portugiesische Texte aus Wörtern, die man schon kennt, mit drei Fragen dazu. Jede wird ab einer bestimmten Stufe frei (ab), und zwar sobald man diese Stufe erreicht hat.
+   Wörter, die noch nicht dran waren, sind gepunktet unterstrichen, Antippen zeigt die Übersetzung (wie bei den Lückensätzen, hier auf jeder Stufe).
+   Die Übersetzung der ganzen Geschichte gibt es erst nach der letzten Frage, sonst würde sie die Antworten verraten.
+   Die Fragen ändern nichts an Status, Abständen, Fehler-Speicher und Pastéis. Nur die Lernzeit läuft weiter, bis alle Fragen beantwortet sind.
+   d.geschichten[id] = so viele Antworten waren beim besten Mal richtig (0 bis 3). Kein Eintrag = noch nicht geschafft.
+   geschichte = { g:Geschichte, reihen:[gemischte Reihenfolge der Antworten je Frage], antworten:[gewählte Antwort oder null] } */
+const ALLE_GESCHICHTEN = typeof GESCHICHTEN !== 'undefined' ? GESCHICHTEN : [];
+let geschichte = null;
+function baueGeschichten(d){
+  const alt = d.geschichten || {}, neu = {};
+  ALLE_GESCHICHTEN.forEach(g => { const n = Number(alt[g.id]); if(alt[g.id] != null && Number.isInteger(n) && n >= 0) neu[g.id] = Math.min(n, g.fragen.length); });
+  return neu;
+}
+/* In Geschichten nach Stufe HILFE_BIS sind diese kleinen Wörter nicht mehr unterstrichen, sonst wäre fast jedes zweite Wort markiert */
+const KLEINE_WOERTER = new Set('o a os as um uma e é está estão tem com mas de do da dos das em no na nos nas ao num numa'.split(' '));
+const geschichteFrei = (d, g) => d.level >= g.ab - 1;
+const geschichteFertig = () => geschichte.antworten.every(a => a !== null);
+const geschichteLaeuft = () => S.view === 'geschichte' && !!geschichte && !geschichteFertig();
+const GESCHICHTE_BILD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.2C10 4.7 7 4.3 3 4.6v13.6c4-.3 7 .1 9 1.6 2-1.5 5-1.9 9-1.6V4.6c-4-.3-7 .1-9 1.6zM12 6.2v13.6M6 8.6c1.3 0 2.3.1 3.3.4M6 12c1.3 0 2.3.1 3.3.4M18 8.6c-1.3 0-2.3.1-3.3.4M18 12c-1.3 0-2.3.1-3.3.4"/></svg>';
+function geschichtenKnopf(d){
+  const frei = ALLE_GESCHICHTEN.filter(g => geschichteFrei(d, g)), neu = frei.filter(g => !(g.id in d.geschichten)).length, gesamt = ALLE_GESCHICHTEN.length;
+  if(!gesamt) return '';
+  const stand = !frei.length ? T(`ab Stufe ${ALLE_GESCHICHTEN[0].ab}`, `from level ${ALLE_GESCHICHTEN[0].ab}`) : neu ? T(neu === 1 ? '1 neue zum Lesen' : `${neu} neue zum Lesen`, `${neu} new to read`) : T(`${frei.length} von ${gesamt} gelesen`, `${frei.length} of ${gesamt} read`);
+  return `<button class="spiel" type="button" data-act="geschichten">${GESCHICHTE_BILD}<span><b>${T('Mini-Geschichten', 'Mini stories')}</b><small>${stand}</small></span></button>`;
+}
+function zeigeGeschichten(){ geschichte = null; S.view = 'geschichten'; render(); scrollTo(0, 0); document.getElementById('geschichtenTitel').focus({ preventScroll:true }); }
+function zeigeGeschichte(id){
+  const g = ALLE_GESCHICHTEN.find(x => x.id === id);
+  if(!g || !geschichteFrei(data(), g)) return;
+  geschichte = { g, reihen:g.fragen.map(f => mischen(f.a.map((_, i) => i))), antworten:g.fragen.map(() => null) };
+  S.view = 'geschichte'; render(); scrollTo(0, 0); document.getElementById('geschichteTitel').focus({ preventScroll:true });
+}
+function viewGeschichten(){
+  const d = data();
+  return `${topbar()}
+  <div class="card">
+    <div><h2 id="geschichtenTitel" tabindex="-1">${T('Mini-Geschichten', 'Mini stories')}</h2><p class="muted">${T('Kurze Texte aus Wörtern, die du schon kennst. Mit jeder höheren Stufe kommen neue dazu.', 'Short texts made of words you already know. Higher levels unlock more of them.')}</p></div>
+    <div class="list">${ALLE_GESCHICHTEN.map(g => {
+      const frei = geschichteFrei(d, g), n = d.geschichten[g.id], titel = frei ? `<b lang="pt">${esc(g.titel[0])}</b>` : `<b>${T(`Ab Stufe ${g.ab}`, `From level ${g.ab}`)}</b>`;
+      const stand = !frei ? T('Noch gesperrt', 'Still locked') : n === undefined ? T('Neu', 'New') : T(`${n} von ${g.fragen.length} richtig`, `${n} of ${g.fragen.length} right`);
+      return `<button class="geschichtenzeile${n === undefined ? '' : ' gelesen'}" type="button" data-act="geschichte" data-id="${g.id}"${frei ? '' : ' disabled'}>${frei ? GESCHICHTE_BILD : SCHLOSS}<span>${titel}<small>${stand}</small></span>${frei ? '<i aria-hidden="true">›</i>' : ''}</button>`;
+    }).join('')}</div>
+    <div class="actions"><button class="btn ghost" data-act="home">${T('Zur Übersicht', 'To the overview')}</button></div>
+  </div>`;
+}
+/* Ein Absatz, neue Wörter zum Antippen. Bekannt sind alle Vokabeln aus den Stufen vor „ab“ und vor der eigenen Stufe */
+function geschichtenText(pt, g){
+  const stufe = Math.max(g.ab - 2, data().level - 1), bekannt = bekannteWoerter(stufe), hilfen = new Map(Object.entries(g.hilfe || {}));
+  STUFEN.slice(0, stufe + 1).forEach(st => st.vokabeln.forEach(v => { if(v.w) [v.w, v.pt + 's', v.w + 's'].forEach(x => bekannt.add(x)); }));
+  const re = new RegExp('(?:' + [...hilfen.keys()].sort((a, b) => b.length - a.length).join('|') + ')(?![\\p{L}-])|' + HILFE_RE.source, 'giu');
+  let html = '', ab = 0;
+  for(const m of pt.matchAll(re)){
+    const w = m[0].toLowerCase(), eigen = hilfen.get(w), hilfe = bekannt.has(w) || (!eigen && g.ab > HILFE_BIS && KLEINE_WOERTER.has(w)) ? '' : eigen ? T(...eigen) : hilfeZu(m[0], pt, bekannt, {});
+    html += esc(pt.slice(ab, m.index)) + (hilfe ? `<span class="hilfe" role="button" tabindex="0" data-act="hilfe" data-text="${esc(hilfe)}">${esc(m[0])}</span>` : esc(m[0]));
+    ab = m.index + m[0].length;
+  }
+  return (html + esc(pt.slice(ab))).replace(/\n/g, '<br>');
+}
+/* Alles unter dem Text. Wird nach jeder Antwort allein erneuert, damit die Seite nicht springt */
+function geschichtenFragen(){
+  const { g, reihen, antworten } = geschichte, fertig = geschichteFertig(), richtig = antworten.filter(a => a === 0).length;
+  const naechste = ALLE_GESCHICHTEN.find(x => x !== g && geschichteFrei(data(), x) && !(x.id in data().geschichten));
+  return `<h3>${T('Hast du alles verstanden?', 'Did you understand everything?')}</h3>
+    ${g.fragen.map((f, i) => `<div class="geschichtenfrage" role="group" aria-labelledby="gf${i}"><p id="gf${i}"><b>${i + 1}. ${esc(T(...f.f))}</b></p>${reihen[i].map(a => {
+      const da = antworten[i] !== null, art = !da ? '' : a === 0 ? ' ok' : a === antworten[i] ? ' bad' : '';
+      return `<button class="antwort${art}" type="button" data-act="geschichteantwort" data-frage="${i}" data-a="${a}"${da ? ' disabled' : ''}>${esc(T(...f.a[a]))}${art === ' ok' ? `<span aria-label="${T('richtig', 'right')}">✓</span>` : art ? `<span aria-label="${T('falsch', 'wrong')}">✗</span>` : ''}</button>`;
+    }).join('')}</div>`).join('')}
+    ${fertig ? `<div class="result ${richtig === g.fragen.length ? 'ok' : 'neutral'}" id="geschichteErgebnis" tabindex="-1">${richtig === g.fragen.length ? T('Super, alles richtig!', 'Great, all right!') : T(`${richtig} von ${g.fragen.length} richtig`, `${richtig} of ${g.fragen.length} right`)}</div>
+    <details class="uebersetzung"><summary>${T('Übersetzung ansehen', 'See the translation')}</summary>${g.text.map(a => `<p>${esc(T(a[1], a[2]))}</p>`).join('')}</details>` : ''}
+    <div class="actions">${fertig && naechste ? `<button class="btn" data-act="geschichte" data-id="${naechste.id}">${T('Nächste Geschichte', 'Next story')}</button>` : ''}<button class="btn ghost" data-act="geschichten">${T('Alle Geschichten', 'All stories')}</button></div>`;
+}
+function viewGeschichte(){
+  const { g } = geschichte;
+  return `${topbar()}
+  <div class="card">
+    <div><p class="eyebrow">${T('Mini-Geschichte', 'Mini story')}</p><h2 id="geschichteTitel" lang="pt" tabindex="-1">${esc(g.titel[0])}</h2><p class="muted">${esc(T(g.titel[1], g.titel[2]))}</p></div>
+    <p class="small muted">${T('Tippe auf ein gepunktetes Wort, dann siehst du die Übersetzung.', 'Tap a dotted word to see its translation.')}</p>
+    ${g.text.map(a => `<div class="mitlaut geschichtenabsatz"><p class="geschichtentext" lang="pt">${geschichtenText(a[0], g)}</p>${lautKnopf(esc(a[0].replace(/– ?/g, '').replace(/\n/g, ' ')), true)}</div>`).join('')}
+    <div class="geschichtenfragen" id="geschichtenFragen">${geschichtenFragen()}</div>
+  </div>`;
+}
+function geschichteAntwort(frage, a){
+  if(!geschichteLaeuft() || geschichte.antworten[frage] !== null) return;
+  geschichte.antworten[frage] = a;
+  const fertig = geschichteFertig();
+  if(fertig){ const d = data(), { g, antworten } = geschichte; d.geschichten[g.id] = Math.max(d.geschichten[g.id] || 0, antworten.filter(x => x === 0).length); persist(); }
+  const feld = document.getElementById('geschichtenFragen'); feld.innerHTML = geschichtenFragen();
+  (fertig ? document.getElementById('geschichteErgebnis') : feld.querySelector('.antwort:enabled')).focus({ preventScroll:!fertig });
+}
+
 /* ---------- TUTORIAL ----------
    Startet genau einmal von selbst: wenn ein neues Konto das allererste Mal auf der Übersicht ist (d.tutorialOffen = true, Jupiters Wunsch).
    Es gilt schon beim Start als gezeigt, auch wenn man mittendrin schließt. Unter „Konto“ lässt es sich noch einmal ansehen.
@@ -3296,6 +3388,7 @@ const TUTORIAL = [
   { ansicht:'home', ziel:eigeneStufe, rund:true, stufenbild:'silber', titel:['Nur eine Stufe lernen', 'Learn just one level'], text:['Tippe auf eine Stufe, die schon silber oder gold ist. Dann kannst du nur die Vokabeln aus dieser Stufe üben. „Weiterlernen“ mischt dagegen alle deine Stufen.', 'Tap a level that is already silver or gold. Then you can practise only the words of that level. “Keep learning” mixes all your levels instead.'] },
   { ansicht:'home', ziel:() => alle('[data-act=wrongquiz],[data-act=wronglist]'), titel:['Deine Fehler', 'Your mistakes'], text:['Falsche Vokabeln landen im Fehler-Speicher. Mit dem Knopf übst du nur diese, darunter kannst du sie als Liste ansehen.', 'Words you get wrong go into your mistake list. The button practises only those, and below it you can view them as a list.'] },
   { ansicht:'home', ziel:() => alle('[data-act=blitz]'), titel:['Die Blitzrunde', 'The lightning round'], text:[`Kennst du ${BLITZ_MIN} Vokabeln, kannst du hier gegen die Uhr spielen: Du startest mit ${BLITZ_ZEIT / 1000} Sekunden und tippst so viele Übersetzungen ein, wie du schaffst. Richtige Antworten bringen Zeit, falsche kosten Zeit. Knacke deinen Rekord! Je ${PASTEL_BLITZ} richtige Wörter gibt es ${pastelText(1)}. An deinem Lernstand ändert das nichts.`, `Once you know ${BLITZ_MIN} words you can play against the clock here: you start with ${BLITZ_ZEIT / 1000} seconds and type in as many translations as you can. Right answers give you time, wrong ones cost time. Beat your record! Every ${PASTEL_BLITZ} right words earn you ${pastelText(1)}. It does not change your learning progress.`] },
+  { ansicht:'home', ziel:() => alle('[data-act=geschichten]'), titel:['Mini-Geschichten', 'Mini stories'], text:[`Hier liest du kurze Geschichten auf Portugiesisch und beantwortest Fragen dazu. Die erste ist ab Stufe ${(ALLE_GESCHICHTEN[0] || {}).ab} frei, mit höheren Stufen kommen weitere dazu.`, `Read short stories in Portuguese here and answer questions about them. The first one opens at level ${(ALLE_GESCHICHTEN[0] || {}).ab}, and higher levels unlock more.`] },
   { ansicht:'home', ziel:() => alle('.serie'), titel:['Deine Tagesserie', 'Your streak'], text:[`Die Flamme zählt, wie viele Tage hintereinander du gelernt hast. Ein Tag zählt ab ${TAG_MS / 60000} Minuten und ${TAG_RICHTIG} richtigen Antworten. Die kleinen Flammen darunter retten deine Serie, wenn du mal einen Tag auslässt. Nach je ${KISTE_TAGE} Tagen am Stück bekommst du eine Glückskiste mit einer Überraschung.`, `The flame counts how many days in a row you have learned. A day counts from ${TAG_MS / 60000} minutes and ${TAG_RICHTIG} right answers. The small flames below save your streak if you miss a day. After every ${KISTE_TAGE} days in a row you get a lucky chest with a surprise.`] },
   { ansicht:'home', ziel:() => alle('.kasse'), titel:['Pastéis de Nata', 'Pastéis de Nata'], text:['Das ist die Währung hier. Du verdienst sie beim Lernen und tauschst sie gegen Rettungsflammen, Hintergrundbilder und neue Stufen ein.', 'This is the currency here. You earn them by learning and spend them on rescue flames, background pictures and new levels.'] },
   { ansicht:'home', ziel:() => alle('[data-act=feedback]'), titel:['Feedback', 'Feedback'], text:['Dir ist etwas aufgefallen oder du hast eine Idee? Hier kannst du uns schreiben.', 'Noticed something or have an idea? You can write to us here.'] },
@@ -3523,6 +3616,9 @@ $app.addEventListener('click', e => {
   else if(act==='next') weiter();
   else if(act==='paar') tippePaar(t);
   else if(act==='paareweg') pickNext();
+  else if(act==='geschichten') zeigeGeschichten();
+  else if(act==='geschichte') zeigeGeschichte(Number(t.dataset.id));
+  else if(act==='geschichteantwort') geschichteAntwort(Number(t.dataset.frage), Number(t.dataset.a));
   else if(act==='blitz') zeigeBlitz();
   else if(act==='blitzlos') blitzLos();
   else if(act==='blitzweg') blitzAntwort(true);
