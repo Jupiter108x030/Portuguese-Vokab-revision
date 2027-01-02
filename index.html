@@ -448,7 +448,15 @@ body.wischt{overflow-x:hidden}
 .fund .st{color:var(--blue-dark);font-weight:600}
 .fund .st.bad{color:var(--bad)}
 @media (max-width:560px){.suche{gap:8px}.suchsprache{flex-direction:column;gap:6px}.suchsprache .tab{height:44px;padding:0 8px;font-size:.8rem}.suchfeld label{width:34px}.suchfeld .bar{padding:0 4px 0 34px}.suchfeld .bar:not(:placeholder-shown){padding-right:38px}.suchfeld .bar::placeholder{font-size:.8rem}}
-/* Kleine Spiele auf der Übersicht (Wort des Tages, Blitzrunde, Mini-Geschichten): links ein Symbol, rechts Name und Stand */
+/* Mehrzahl üben: Der Artikel steht vor dem Feld, auf der Startseite der Übung stehen die Regeln */
+.plzeile{display:flex;align-items:center;gap:10px}
+.plzeile>span{flex:none;font:700 1.5rem var(--font-head);color:var(--blue-dark)}
+.plzeile .bar{flex:1 1 0;min-width:0}
+#mehrzahlTitel:focus{outline:none}
+.plregeln{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.plregeln b,.plregeln span{display:block}
+.plregeln b{color:var(--blue-dark)}
+/* Kleine Spiele auf der Übersicht (Wort des Tages, Blitzrunde, Mini-Geschichten, Mehrzahl, Buchstabensalat): links ein Symbol, rechts Name und Stand */
 .spielreihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .spiel{appearance:none;display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:8px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--blue-dark);font:600 .9rem/1.25 var(--font-body);text-align:left;cursor:pointer;transition:background .15s}
 .spiel:hover:not(:disabled){background:var(--blue-soft)}
@@ -482,6 +490,23 @@ body.wischt{overflow-x:hidden}
 #geschichteErgebnis:focus,#geschichteTitel:focus,#geschichtenTitel:focus{outline:none}
 .uebersetzung summary{min-height:44px;padding:10px 0;color:var(--blue-dark);font-weight:600;cursor:pointer}
 .uebersetzung p{margin-bottom:10px}
+/* Buchstabensalat: oben die Felder fürs Wort (--l = Länge), darunter die gemischten Buchstaben zum Antippen */
+.salatfelder{display:grid;grid-template-columns:repeat(var(--l),minmax(0,1fr));gap:min(6px,1.2vw);width:100%;max-width:calc(var(--l)*56px);margin:0 auto}
+.salatfelder>*,.salatkacheln button{appearance:none;display:grid;place-items:center;height:50px;padding:0;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:700 clamp(1rem,4.6vw,1.35rem)/1 var(--font-head);text-transform:uppercase;touch-action:manipulation}
+.salatfelder span:empty{border-style:dashed;border-color:#9cc2ee}
+.salatfelder button{border-color:var(--blue);cursor:pointer}
+.salatfelder .falsch{border-color:var(--bad);background:var(--bad-soft);color:#9b2f2f}
+.salatfelder .fest{border-color:#b98a14;background:#fdf3d3;color:#4d3800}
+.salatfelder .richtig{border-color:#257a4a;background:#257a4a;color:#fff}
+.salatkacheln{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.salatkacheln button{width:50px;border-color:var(--blue);background:var(--blue-soft);color:var(--blue-dark);cursor:pointer}
+.salatkacheln button:disabled{opacity:.25;cursor:default}
+.salatkarte .word{text-align:center}
+.salatkarte .mitlaut{justify-content:center}
+.salatkarte .satz .mitlaut{justify-content:space-between}
+.salatknoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.salatknoepfe .btn{padding-inline:6px;font-size:.9rem}
+#salatTitel:focus{outline:none}
 /* Wort des Tages: Gitter aus Buchstabenfeldern (--l = Länge des Worts) und eigene Tastatur */
 .wortgitter{display:grid;gap:6px;width:100%;max-width:calc(var(--l)*56px);margin:0 auto}
 .wortzeile{display:grid;grid-template-columns:repeat(var(--l),minmax(0,1fr));gap:6px}
@@ -705,7 +730,7 @@ div.bildvorschau{filter:none;background:var(--schwarz) var(--flecken) center/960
 
 <!-- VERSION: Browser merken sich app.js, vokabeln.js und geschichten.js etwa 10 Minuten lang, auch beim Neuladen. Deshalb bei jeder Änderung an einer
      der drei Dateien die Nummer hinter ?v= erhöhen (bei allen gleich), dann ist die neue Version nach einmal Neuladen da. -->
-<script src="vokabeln.js?v=70"></script>
-<script src="geschichten.js?v=70"></script>
-<script src="app.js?v=70"></script>
+<script src="vokabeln.js?v=71"></script>
+<script src="geschichten.js?v=71"></script>
+<script src="app.js?v=71"></script>
 </body></html>
